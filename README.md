@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.2" />
   <img src="https://img.shields.io/badge/Jetpack_Compose-Material_3-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose Material 3" />
   <img src="https://img.shields.io/badge/Native-C%2B%2B%20%7C%20NDK%20%7C%20lwIP-00599C?logo=cplusplus&logoColor=white" alt="Native C++ lwIP" />
-  <img src="https://img.shields.io/badge/Android-API_23%E2%80%9336-3DDC84?logo=android&logoColor=white" alt="Android API 23-36" />
+  <img src="https://img.shields.io/badge/Android-API_24%E2%80%9336-3DDC84?logo=android&logoColor=white" alt="Android API 24-36" />
   <img src="https://img.shields.io/badge/Privacy-100%25_On--Device-16A34A" alt="100% On-Device Privacy" />
 </p>
 
@@ -193,7 +193,7 @@ Speed-controller/
 ### Prerequisites
 - **Android Studio** (Meerkat / Narwhal or newer)
 - **JDK 17**
-- **Android SDK** (`compileSdk 37`, `targetSdk 36`, `minSdk 23`)
+- **Android SDK** (`compileSdk 37`, `targetSdk 36`, `minSdk 24`)
 - **Android NDK** (`30.0.16248370`) & **CMake `3.22.1`** (installable via Android Studio SDK Manager → SDK Tools)
 
 ### Build & Run Locally
