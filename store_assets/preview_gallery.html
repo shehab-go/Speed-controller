@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Speed Control VPN — Interactive Showcase</title>
+<meta name="description" content="On-device Android bandwidth limiter & per-app speed controller powered by Kotlin, Jetpack Compose (M3), and a native C++ lwIP VpnService engine.">
+<link rel="icon" type="image/png" href="icon_play_store_512.png">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    background: radial-gradient(circle at 20% 0%, rgba(242,100,34,0.16) 0%, rgba(13,16,23,0) 45%), #0D1017;
+    color: #F4F6FB;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    padding: 36px 24px 80px;
+    line-height: 1.5;
+}
+header {
+    max-width: 1400px;
+    margin: 0 auto 40px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: 24px;
+}
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+.brand img {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    box-shadow: 0 10px 28px rgba(242,100,34,0.42);
+    flex-shrink: 0;
+}
+h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.4px; }
+.sub { color: #9AA3B8; font-size: 14px; margin-top: 4px; }
+.header-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+.ext-link {
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.05);
+    color: #E8ECF5;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: border-color .18s ease, background .18s ease;
+}
+.ext-link:hover {
+    border-color: rgba(242,100,34,0.7);
+    background: rgba(242,100,34,0.14);
+}
+.tabs {
+    display: flex;
+    gap: 8px;
+}
+.tab {
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.05);
+    color: #E2E6F0;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .16s ease;
+}
+.tab.active {
+    background: #F26422;
+    border-color: #F26422;
+    color: #FFFFFF;
+    box-shadow: 0 6px 20px rgba(242,100,34,0.35);
+}
+main { max-width: 1400px; margin: 0 auto; }
+section { margin-bottom: 52px; }
+h2 {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+.badge {
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(242,100,34,0.18);
+    color: #FF9C69;
+    font-weight: 700;
+}
+.fg-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px;
+}
+.fg-card {
+    background: #151A25;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    overflow: hidden;
+    cursor: zoom-in;
+    transition: transform .18s ease, border-color .18s ease;
+}
+.fg-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(242,100,34,0.6);
+}
+.fg-card img { width: 100%; display: block; }
+.slides-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 20px;
+}
+.slide-card {
+    background: #151A25;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px;
+    overflow: hidden;
+    cursor: zoom-in;
+    transition: transform .18s ease, border-color .18s ease;
+}
+.slide-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(242,100,34,0.6);
+}
+.slide-card img { width: 100%; display: block; }
+.cap {
+    padding: 12px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #CBD2E1;
+}
+.hidden { display: none; }
+footer {
+    max-width: 1400px;
+    margin: 24px auto 0;
+    padding-top: 24px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    color: #848EA5;
+    font-size: 13px;
+}
+footer a { color: #FF9C69; text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+#lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 7, 12, 0.92);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 99;
+    padding: 24px;
+    cursor: zoom-out;
+}
+#lightbox.open { display: flex; }
+#lightbox img {
+    max-width: 94vw;
+    max-height: 92vh;
+    border-radius: 14px;
+    box-shadow: 0 30px 90px rgba(0,0,0,0.85);
+}
+</style>
+</head>
+<body>
+<header>
+    <div class="brand">
+        <img src="icon_play_store_512.png" alt="Speed Control VPN Icon">
+        <div>
+            <h1>Speed Control VPN — Store Showcase</h1>
+            <div class="sub">100% On-Device Android Bandwidth Limiter · Kotlin, Jetpack Compose &amp; C++ lwIP</div>
+        </div>
+    </div>
+    <div class="header-right">
+        <a class="ext-link" href="https://github.com/shehab-go/Speed-controller" target="_blank" rel="noopener">GitHub Repo</a>
+        <a class="ext-link" href="../privacy_policy.html">Privacy Policy</a>
+        <div class="tabs">
+            <button class="tab active" onclick="showLang('all', this)">All (EN + AR)</button>
+            <button class="tab" onclick="showLang('en', this)">English (LTR)</button>
+            <button class="tab" onclick="showLang('ar', this)">العربية (RTL)</button>
+        </div>
+    </div>
+</header>
+
+<main>
+    <section>
+        <h2>Feature Graphics <span class="badge">1024 × 500 px · 24-bit RGB PNG</span></h2>
+        <div class="fg-grid">
+            <div class="fg-card lang-en" onclick="openZoom('en/feature_graphic_en.png')">
+                <img src="en/feature_graphic_en.png" alt="English Feature Graphic">
+                <div class="cap">English — en/feature_graphic_en.png</div>
+            </div>
+            <div class="fg-card lang-ar" onclick="openZoom('ar/feature_graphic_ar.png')">
+                <img src="ar/feature_graphic_ar.png" alt="Arabic Feature Graphic">
+                <div class="cap">العربية — ar/feature_graphic_ar.png</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lang-en">
+        <h2>English Showcase (LTR) <span class="badge">7 Editorial Spotlight Slides · 1080 × 1920 px</span></h2>
+        <div class="slides-grid">
+            <div class="slide-card" onclick="openZoom('en/01_hero_live_gauge.png')">
+                <img src="en/01_hero_live_gauge.png" alt="Hero Live Gauge" loading="lazy">
+                <div class="cap">01 · Hero Live Gauge</div>
+            </div>
+            <div class="slide-card" onclick="openZoom('en/02_tactile_stepper.png')">
+                <img src="en/02_tactile_stepper.png" alt="Multi-Scale Stepper" loading="lazy">
+                <div class="cap">02 · 27-Tier Tactile Stepper</div>
+            </div>
+            <div class="slide-card" onclick="openZoom('en/03_per_app_control.png')">
+                <img src="en/03_per_app_control.png" alt="Per-App Control" loading="lazy">
+                <div class="cap">03 · Per-App Speed &amp; Block</div>
+            </div>
+            <div class="slide-card" onclick="openZoom('en/04_auto_profiles.png')">
+                <img src="en/04_auto_profiles.png" alt="Auto Wi-Fi / 5G Profiles" loading="lazy">
+                <div class="cap">04 · Auto Wi-Fi / 5G Profiles</div>
+            </div>
+            <div class="slide-card" onclick="openZoom('en/05_live_sparkline_notif.png')">
+                <img src="en/05_live_sparkline_notif.png" alt="Live Sparkline & Notification" loading="lazy">
+                <div class="cap">05 · Live Telemetry &amp; Shade</div>
+            </div>
+            <div class="slide-card" onclick="openZoom('en/06_video_saver_custom.png')">
+                <img src="en/06_video_saver_custom.png" alt="Video Saver & Custom Limits" loading="lazy">
+                <div class="cap">06 · Video Saver &amp; Custom Limits</div>
+            </div>
+            <div class="slide-card" onclick="openZoom('en/07_privacy_dark_light.png')">
+                <img src="en/07_privacy_dark_light.png" alt="100% On-Device Privacy & Dark Mode" loading="lazy">
+                <div class="cap">07 · Zero Servers · Light &amp; Dark</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lang-ar">
+        <h2>الحزمة العربية (RTL) <span class="badge">7 شرائح احترافية · 1080 × 1920 px</span></h2>
+        <div class="slides-grid">
+            <div class="slide-card" onclick="openZoom('ar/01_hero_live_gauge.png')">
+                <img src="ar/01_hero_live_gauge.png" alt="العداد الحي والتحكم الفوري" loading="lazy">
+                <div class="cap">01 · العداد الحي والتحكم الفوري</div>
+            </div>
+            <div class="slide-card" onclick="openZoom('ar/02_tactile_stepper.png')">
+                <img src="ar/02_tactile_stepper.png" alt="التحكم اللمسي متعدد المقياس" loading="lazy">
+                <div class="cap">02 · تدرّج دقيق 300K → 100M</div>
+            </div>
+            <div class="slide-card" onclick="openZoom('ar/03_per_app_control.png')">
+                <img src="ar/03_per_app_control.png" alt="سرعة مخصصة لكل تطبيق" loading="lazy">
+                <div class="cap">03 · سرعة مستقلة لكل تطبيق</div>
+            </div>
+            <div class="slide-card" onclick="openZoom('ar/04_auto_profiles.png')">
+                <img src="ar/04_auto_profiles.png" alt="ملفات الشبكات التلقائية" loading="lazy">
+                <div class="cap">04 · تبديل تلقائي Wi-Fi / 5G</div>
+            </div>
+            <div class="slide-card" onclick="openZoom('ar/05_live_sparkline_notif.png')">
+                <img src="ar/05_live_sparkline_notif.png" alt="حركة البيانات الحية والإشعارات" loading="lazy">
+                <div class="cap">05 · المنحنى الحي والإشعار الفوري</div>
+            </div>
+            <div class="slide-card" onclick="openZoom('ar/06_video_saver_custom.png')">
+                <img src="ar/06_video_saver_custom.png" alt="توفير بيانات الفيديو والحدود المخصصة" loading="lazy">
+                <div class="cap">06 · توفير الفيديو والحدود المخصصة</div>
+            </div>
+            <div class="slide-card" onclick="openZoom('ar/07_privacy_dark_light.png')">
+                <img src="ar/07_privacy_dark_light.png" alt="الخصوصية المحلية والوضع الداكن" loading="lazy">
+                <div class="cap">07 · خصوصية 100% · فاتح وداكن</div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <div>Speed Control VPN — Open-Source Android Utility (Apache-2.0)</div>
+    <div>
+        <a href="https://github.com/shehab-go/Speed-controller" target="_blank" rel="noopener">shehab-go/Speed-controller</a>
+        &nbsp;·&nbsp;
+        <a href="../privacy_policy.html">Privacy Policy</a>
+    </div>
+</footer>
+
+<div id="lightbox" onclick="closeZoom()">
+    <img id="zoomImg" src="" alt="Preview">
+</div>
+
+<script>
+function openZoom(src) {
+    document.getElementById('zoomImg').src = src;
+    document.getElementById('lightbox').classList.add('open');
+}
+function closeZoom() {
+    document.getElementById('lightbox').classList.remove('open');
+}
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeZoom();
+});
+function showLang(mode, btn) {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.lang-ar').forEach(el => el.classList.toggle('hidden', mode === 'en'));
+    document.querySelectorAll('.lang-en').forEach(el => el.classList.toggle('hidden', mode === 'ar'));
+}
+</script>
+</body>
+</html>
