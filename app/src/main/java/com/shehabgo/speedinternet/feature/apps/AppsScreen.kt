@@ -66,7 +66,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -107,7 +108,7 @@ fun AppsRoute(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
+    val resources by rememberUpdatedState(LocalResources.current)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {
@@ -122,15 +123,15 @@ fun AppsRoute(
                         AppCategory.TOOLS -> R.string.category_tools
                         AppCategory.SYSTEM -> R.string.category_system
                     }
-                    val msg = context.getString(
+                    val msg = resources.getString(
                         R.string.snackbar_batch_applied,
                         effect.count,
-                        context.getString(catRes),
+                        resources.getString(catRes),
                     )
                     snackbarHostState.currentSnackbarData?.dismiss()
                     val result = snackbarHostState.showSnackbar(
                         message = msg,
-                        actionLabel = context.getString(R.string.action_undo),
+                        actionLabel = resources.getString(R.string.action_undo),
                         duration = SnackbarDuration.Long,
                     )
                     if (result == SnackbarResult.ActionPerformed) {
@@ -141,8 +142,8 @@ fun AppsRoute(
                 AppsEffect.ShowResetDone -> {
                     snackbarHostState.currentSnackbarData?.dismiss()
                     val result = snackbarHostState.showSnackbar(
-                        message = context.getString(R.string.snackbar_apps_reset),
-                        actionLabel = context.getString(R.string.action_undo),
+                        message = resources.getString(R.string.snackbar_apps_reset),
+                        actionLabel = resources.getString(R.string.action_undo),
                         duration = SnackbarDuration.Long,
                     )
                     if (result == SnackbarResult.ActionPerformed) {

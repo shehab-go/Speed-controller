@@ -1,0 +1,26 @@
+name: Feature Request
+description: Propose a new capability, engine optimization, or UX enhancement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: What problem does this solve for users?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe the desired behavior, UX flow, or technical approach.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy Alignment
+      options:
+        - label: This feature can operate 100% locally on-device without external servers or tracking.
+          required: true

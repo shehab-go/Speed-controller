@@ -23,3 +23,8 @@ key-store
 *.aab
 /app/release
 log trafic live
+
+# Local AI assistant & design scratch directories (kept local only)
+/.agents/
+/agents.md
+/Design-System-app/

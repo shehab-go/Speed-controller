@@ -41,7 +41,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -91,7 +92,7 @@ fun DashboardRoute(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
+    val resources by rememberUpdatedState(LocalResources.current)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {
@@ -101,9 +102,9 @@ fun DashboardRoute(
                 is DashboardEffect.ShowLimitFeedback -> {
                     val unit = (viewModel.uiState.value as? DashboardUiState.Content)?.preferredUnit
                         ?: SpeedUnit.MBPS
-                    val unlimited = context.getString(R.string.label_unlimited)
+                    val unlimited = resources.getString(R.string.label_unlimited)
                     val formatted = SpeedFormatter.formatRate(effect.downloadBytesPerSec, unit, unlimited)
-                    val msg = context.getString(
+                    val msg = resources.getString(
                         if (effect.isVpnActive) R.string.snackbar_limit_applied_live else R.string.snackbar_limit_saved_idle,
                         formatted,
                     )
