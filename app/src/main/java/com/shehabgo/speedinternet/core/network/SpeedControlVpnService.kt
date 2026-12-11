@@ -1,0 +1,850 @@
+﻿package com.shehabgo.speedinternet.core.network
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.VpnService
+import android.os.Build
+import android.os.ParcelFileDescriptor
+import android.os.PowerManager
+import android.service.quicksettings.TileService
+import android.system.OsConstants
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import com.shehabgo.speedinternet.BuildConfig
+import com.shehabgo.speedinternet.MainActivity
+import com.shehabgo.speedinternet.R
+import com.shehabgo.speedinternet.SpeedInternetApplication
+import com.shehabgo.speedinternet.core.model.AppFilterMode
+import com.shehabgo.speedinternet.core.model.AppPreferences
+import com.shehabgo.speedinternet.core.model.NetworkTransport
+import com.shehabgo.speedinternet.core.model.PerAppLimitOverride
+import com.shehabgo.speedinternet.core.model.SpeedFormatter
+import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
+import com.shehabgo.speedinternet.core.model.VpnErrorType
+import com.shehabgo.speedinternet.core.model.createLocalizedContext
+import com.shehabgo.speedinternet.feature.profiles.SpeedTileService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.net.Inet4Address
+import java.net.Inet6Address
+import java.net.InetAddress
+import java.net.InetSocketAddress
+
+class SpeedControlVpnService : VpnService(), NativeVpnCallback {
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val sessionMutex = Mutex()
+
+    private lateinit var networkMonitor: NetworkMonitor
+    private lateinit var connectivityManager: ConnectivityManager
+    private lateinit var powerManager: PowerManager
+
+    @Volatile
+    private var latestEffectiveLimit: SpeedLimitConfig = SpeedLimitConfig()
+
+    @Volatile
+    private var latestPrefs: AppPreferences = AppPreferences()
+
+    @Volatile
+    private var tunInterface: ParcelFileDescriptor? = null
+
+    @Volatile
+    private var nativeEngine: NativeVpnEngine? = null
+
+    @Volatile
+    private var engineThread: Thread? = null
+
+    private var observerJob: Job? = null
+    private var statsJob: Job? = null
+
+    @Volatile
+    private var currentStructuralKey: StructuralBuilderKey? = null
+
+    @Volatile
+    private var isStopping = false
+
+    @Volatile
+    private var isTemporaryUnlimited = false
+    private var savedPreUnlimitedConfig: SpeedLimitConfig? = null
+
+    private data class StructuralBuilderKey(
+        val filterMode: AppFilterMode,
+        val selectedPackages: Set<String>,
+        val markVpnAsMetered: Boolean,
+    )
+
+    override fun onCreate() {
+        super.onCreate()
+        networkMonitor = (application as? SpeedInternetApplication)?.networkMonitor
+            ?: NetworkMonitor(applicationContext)
+        connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        ensureNotificationChannel()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (BuildConfig.DEBUG) {
+            Log.i(TAG, "onStartCommand: action = ${intent?.action}")
+        }
+        when (intent?.action) {
+            ACTION_STOP -> {
+                serviceScope.launch { stopVpnSession(errorType = null) }
+                return START_NOT_STICKY
+            }
+
+            ACTION_TOGGLE_UNLIMITED -> {
+                toggleUnlimitedLimit()
+                return START_STICKY
+            }
+
+            ACTION_START, null -> {
+                startOrRestartSession()
+                return START_STICKY
+            }
+        }
+        return START_STICKY
+    }
+
+    override fun onRevoke() {
+        // Do not call super.onRevoke() immediately; it calls stopSelf() synchronously,
+        // which can trigger onDestroy() and cancel serviceScope before stopVpnSession
+        // records VpnErrorType.REVOKED_BY_SYSTEM_OR_OTHER_VPN and shuts down cleanly.
+        serviceScope.launch {
+            stopVpnSession(errorType = VpnErrorType.REVOKED_BY_SYSTEM_OR_OTHER_VPN)
+        }
+    }
+
+    override fun onDestroy() {
+        val wasStopping = isStopping
+        isStopping = true
+        observerJob?.cancel()
+        statsJob?.cancel()
+        // Non-blocking teardown on main thread; NativeVpnEngine.destroy() defers nativeDestroy
+        // to the engine thread's finally block if nativeRun is still exiting.
+        val engine = nativeEngine
+        nativeEngine = null
+        engine?.stop()
+        runCatching { tunInterface?.close() }
+        tunInterface = null
+        engineThread = null
+        engine?.destroy()
+        if (!wasStopping && VpnStateHolder.connectionState.value.isActive) {
+            VpnStateHolder.setDisconnected()
+        }
+        serviceScope.cancel()
+        super.onDestroy()
+    }
+
+    override fun protectSocket(fd: Int): Boolean = protect(fd)
+
+    override fun resolveConnectionUid(
+        protocol: Int,
+        srcIp: String,
+        srcPort: Int,
+        dstIp: String,
+        dstPort: Int,
+    ): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            return -1
+        }
+        return try {
+            val osProto = when (protocol) {
+                6 -> OsConstants.IPPROTO_TCP
+                17 -> OsConstants.IPPROTO_UDP
+                else -> protocol
+            }
+            connectivityManager.getConnectionOwnerUid(
+                osProto,
+                InetSocketAddress(srcIp, srcPort),
+                InetSocketAddress(dstIp, dstPort),
+            )
+        } catch (_: SecurityException) {
+            -1
+        } catch (_: IllegalArgumentException) {
+            -1
+        }
+    }
+
+    private fun startOrRestartSession() {
+        val app = application as SpeedInternetApplication
+        serviceScope.launch {
+            sessionMutex.withLock {
+                if (nativeEngine != null) return@withLock
+                isStopping = false
+                VpnStateHolder.setConnecting()
+
+                val prefs = app.preferencesRepository.preferencesFlow.first()
+                val transport = networkMonitor.currentPhysicalTransport()
+                VpnStateHolder.setPhysicalTransport(transport)
+
+                val effectiveLimit = resolveEffectiveLimit(prefs, transport)
+                latestEffectiveLimit = effectiveLimit
+                latestPrefs = prefs
+                if (BuildConfig.DEBUG) {
+                    Log.i(
+                        TAG,
+                        "Starting VPN session: transport=$transport, DL=${effectiveLimit.downloadBytesPerSec} B/s, UL=${effectiveLimit.uploadBytesPerSec} B/s",
+                    )
+                }
+                val foregroundStarted = promoteToForeground(effectiveLimit, prefs)
+                if (!foregroundStarted) {
+                    Log.e(TAG, "Failed to start foreground service")
+                    VpnStateHolder.setError(VpnErrorType.FOREGROUND_START_NOT_ALLOWED)
+                    stopSelf()
+                    return@withLock
+                }
+
+                val pfd = establishTunInterface(prefs)
+                if (pfd == null) {
+                    Log.e(TAG, "Failed to establish TUN interface")
+                    VpnStateHolder.setError(VpnErrorType.TUN_ESTABLISH_FAILED)
+                    stopSelfGracefully()
+                    return@withLock
+                }
+                if (BuildConfig.DEBUG) {
+                    Log.i(TAG, "TUN interface established successfully with fd=${pfd.fd}")
+                }
+
+                tunInterface = pfd
+                currentStructuralKey = StructuralBuilderKey(
+                    filterMode = prefs.filterMode,
+                    selectedPackages = prefs.selectedPackages,
+                    markVpnAsMetered = prefs.markVpnAsMetered,
+                )
+
+                val engine = try {
+                    NativeVpnEngine(this@SpeedControlVpnService)
+                } catch (_: UnsatisfiedLinkError) {
+                    runCatching { pfd.close() }
+                    tunInterface = null
+                    VpnStateHolder.setError(VpnErrorType.NATIVE_ENGINE_FAILED)
+                    stopSelfGracefully()
+                    return@withLock
+                }
+
+                nativeEngine = engine
+                val perAppOverrides = buildPerAppOverrides(prefs)
+                engine.updateLimits(
+                    globalDownloadBps = effectiveLimit.downloadBytesPerSec,
+                    globalUploadBps = effectiveLimit.uploadBytesPerSec,
+                    blockQuicUdp443 = prefs.blockQuicUdp443,
+                    perAppOverrides = perAppOverrides,
+                )
+
+                val tunFd = pfd.fd
+                val worker = Thread(
+                    {
+                        val exitCode = engine.run(tunFd, VPN_MTU)
+                        if (!isStopping && nativeEngine === engine && exitCode != 0) {
+                            serviceScope.launch {
+                                stopVpnSession(
+                                    errorType = VpnErrorType.NATIVE_ENGINE_FAILED,
+                                    expectedEngine = engine,
+                                )
+                            }
+                        }
+                    },
+                    "SpeedVpnEngineLoop",
+                )
+                engineThread = worker
+                worker.start()
+
+                VpnStateHolder.setConnected(
+                    connectedSinceEpochMs = System.currentTimeMillis(),
+                    transport = transport,
+                    downloadLimitBytesPerSec = effectiveLimit.downloadBytesPerSec,
+                    uploadLimitBytesPerSec = effectiveLimit.uploadBytesPerSec,
+                )
+                requestTileUpdate()
+
+                startLiveObservers(app)
+                startStatsPolling(engine)
+            }
+        }
+    }
+
+    private fun startLiveObservers(app: SpeedInternetApplication) {
+        observerJob?.cancel()
+        observerJob = serviceScope.launch {
+            var lastObservedLimit: SpeedLimitConfig? = null
+            combine(
+                app.preferencesRepository.preferencesFlow,
+                networkMonitor.physicalTransportFlow,
+            ) { prefs, transport -> prefs to transport }
+                .collect { (prefs, transport) ->
+                    if (lastObservedLimit != null && lastObservedLimit != prefs.activeLimit) {
+                        isTemporaryUnlimited = false
+                        savedPreUnlimitedConfig = null
+                    }
+                    lastObservedLimit = prefs.activeLimit
+
+                    VpnStateHolder.setPhysicalTransport(transport)
+                    val structural = StructuralBuilderKey(
+                        filterMode = prefs.filterMode,
+                        selectedPackages = prefs.selectedPackages,
+                        markVpnAsMetered = prefs.markVpnAsMetered,
+                    )
+                    if (currentStructuralKey != null && structural != currentStructuralKey) {
+                        reconfigureTun(prefs, transport)
+                        return@collect
+                    }
+
+                    val effective = resolveEffectiveLimit(prefs, transport)
+                    latestEffectiveLimit = effective
+                    latestPrefs = prefs
+                    nativeEngine?.updateLimits(
+                        globalDownloadBps = effective.downloadBytesPerSec,
+                        globalUploadBps = effective.uploadBytesPerSec,
+                        blockQuicUdp443 = prefs.blockQuicUdp443,
+                        perAppOverrides = buildPerAppOverrides(prefs),
+                    )
+                    VpnStateHolder.updateActiveConnectedLimits(
+                        transport = transport,
+                        downloadLimitBytesPerSec = effective.downloadBytesPerSec,
+                        uploadLimitBytesPerSec = effective.uploadBytesPerSec,
+                    )
+                    updateNotification(effective, prefs)
+                }
+        }
+    }
+
+    private suspend fun reconfigureTun(prefs: AppPreferences, transport: NetworkTransport) {
+        sessionMutex.withLock {
+            if (isStopping || nativeEngine == null) return@withLock
+            statsJob?.cancel()
+
+            val stoppedCleanly = stopEngineOnly()
+            if (!stoppedCleanly) {
+                Log.e(TAG, "Previous native engine thread did not exit before TUN reconfigure")
+                stopVpnSessionLocked(VpnErrorType.NATIVE_ENGINE_FAILED)
+                return@withLock
+            }
+
+            val pfd = establishTunInterface(prefs)
+            if (pfd == null) {
+                stopVpnSessionLocked(VpnErrorType.TUN_ESTABLISH_FAILED)
+                return@withLock
+            }
+            tunInterface = pfd
+            currentStructuralKey = StructuralBuilderKey(
+                filterMode = prefs.filterMode,
+                selectedPackages = prefs.selectedPackages,
+                markVpnAsMetered = prefs.markVpnAsMetered,
+            )
+
+            val engine = try {
+                NativeVpnEngine(this@SpeedControlVpnService)
+            } catch (_: UnsatisfiedLinkError) {
+                runCatching { pfd.close() }
+                tunInterface = null
+                stopVpnSessionLocked(VpnErrorType.NATIVE_ENGINE_FAILED)
+                return@withLock
+            }
+
+            nativeEngine = engine
+            val effective = resolveEffectiveLimit(prefs, transport)
+            engine.updateLimits(
+                globalDownloadBps = effective.downloadBytesPerSec,
+                globalUploadBps = effective.uploadBytesPerSec,
+                blockQuicUdp443 = prefs.blockQuicUdp443,
+                perAppOverrides = buildPerAppOverrides(prefs),
+            )
+
+            val tunFd = pfd.fd
+            val worker = Thread(
+                {
+                    val exitCode = engine.run(tunFd, VPN_MTU)
+                    if (!isStopping && nativeEngine === engine && exitCode != 0) {
+                        serviceScope.launch {
+                            stopVpnSession(
+                                errorType = VpnErrorType.NATIVE_ENGINE_FAILED,
+                                expectedEngine = engine,
+                            )
+                        }
+                    }
+                },
+                "SpeedVpnEngineLoop",
+            )
+            engineThread = worker
+            worker.start()
+
+            VpnStateHolder.updateActiveConnectedLimits(
+                transport = transport,
+                downloadLimitBytesPerSec = effective.downloadBytesPerSec,
+                uploadLimitBytesPerSec = effective.uploadBytesPerSec,
+            )
+            updateNotification(effective, prefs)
+            startStatsPolling(engine)
+        }
+    }
+
+    private fun startStatsPolling(engine: NativeVpnEngine) {
+        statsJob?.cancel()
+        statsJob = serviceScope.launch {
+            val statsBuffer = LongArray(NativeVpnEngine.STATS_ARRAY_SIZE)
+            var lastRx = 0L
+            var lastTx = 0L
+            var lastSampleTimeNs = System.nanoTime()
+            var notifTick = 0
+
+            while (isActive && !isStopping) {
+                delay(STATS_POLL_INTERVAL_MS)
+                if (!engine.readStats(statsBuffer)) continue
+
+                val nowNs = System.nanoTime()
+                val elapsedSec = ((nowNs - lastSampleTimeNs).coerceAtLeast(1L)) / 1_000_000_000.0
+                lastSampleTimeNs = nowNs
+
+                val totalRx = statsBuffer[0].coerceAtLeast(0L)
+                val totalTx = statsBuffer[1].coerceAtLeast(0L)
+                val activeTcp = statsBuffer[2].toInt().coerceAtLeast(0)
+                val activeUdp = statsBuffer[3].toInt().coerceAtLeast(0)
+                val droppedUdp = statsBuffer[4].coerceAtLeast(0L)
+
+                val rxDelta = (totalRx - lastRx).coerceAtLeast(0L)
+                val txDelta = (totalTx - lastTx).coerceAtLeast(0L)
+                lastRx = totalRx
+                lastTx = totalTx
+
+                val dlRate = (rxDelta / elapsedSec).toLong()
+                val ulRate = (txDelta / elapsedSec).toLong()
+                if (BuildConfig.DEBUG && (rxDelta > 0L || txDelta > 0L || activeTcp > 0 || activeUdp > 0)) {
+                    Log.d(
+                        TAG,
+                        "Traffic sample: DL=$dlRate B/s, UL=$ulRate B/s, totalRx=$totalRx, totalTx=$totalTx, TCP=$activeTcp, UDP=$activeUdp, droppedUDP=$droppedUdp",
+                    )
+                }
+
+                VpnStateHolder.recordStatsSample(
+                    downloadSpeedBytesPerSec = dlRate,
+                    uploadSpeedBytesPerSec = ulRate,
+                    totalDownloadedBytes = totalRx,
+                    totalUploadedBytes = totalTx,
+                    activeTcpSessions = activeTcp,
+                    activeUdpSessions = activeUdp,
+                    droppedUdpPackets = droppedUdp,
+                )
+
+                notifTick += 1
+                if (notifTick % LIVE_NOTIF_EVERY_N_TICKS == 0 && powerManager.isInteractive) {
+                    updateLiveNotification(
+                        limit = latestEffectiveLimit,
+                        prefs = latestPrefs,
+                        liveDlBps = dlRate,
+                        liveUlBps = ulRate,
+                        totalBytes = totalRx + totalTx,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun establishTunInterface(prefs: AppPreferences): ParcelFileDescriptor? {
+        return try {
+            val builder = Builder()
+                .setSession(getString(R.string.app_name))
+                .setMtu(VPN_MTU)
+                .addAddress("10.0.0.2", 32)
+                .addRoute("0.0.0.0", 0)
+
+            val hasIpv6 = networkMonitor.hasPhysicalIpv6()
+            if (hasIpv6) {
+                builder.addAddress("fd00:1:fd00::2", 128)
+                builder.addRoute("::", 0)
+            }
+
+            val dnsServers = LinkedHashSet<InetAddress>()
+            val physicalDns = networkMonitor.physicalDnsServers()
+            val v4Dns = physicalDns.filterIsInstance<Inet4Address>()
+            if (v4Dns.isNotEmpty()) {
+                dnsServers.addAll(v4Dns.take(2))
+            }
+            if (hasIpv6) {
+                val v6Dns = physicalDns.filterIsInstance<Inet6Address>()
+                    .filter { !it.isLinkLocalAddress && !it.isLoopbackAddress }
+                if (v6Dns.isNotEmpty()) {
+                    dnsServers.addAll(v6Dns.take(2))
+                }
+            }
+            if (dnsServers.isEmpty()) {
+                runCatching { dnsServers.add(InetAddress.getByName("1.1.1.1")) }
+                runCatching { dnsServers.add(InetAddress.getByName("8.8.8.8")) }
+                if (hasIpv6) {
+                    runCatching { dnsServers.add(InetAddress.getByName("2606:4700:4700::1111")) }
+                }
+            }
+            dnsServers.forEach { builder.addDnsServer(it) }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                builder.setMetered(prefs.markVpnAsMetered)
+            }
+
+            when (prefs.filterMode) {
+                AppFilterMode.ALL_APPS -> {
+                    runCatching { builder.addDisallowedApplication(packageName) }
+                }
+
+                AppFilterMode.EXCLUDE_SELECTED -> {
+                    runCatching { builder.addDisallowedApplication(packageName) }
+                    prefs.selectedPackages.forEach { pkg ->
+                        runCatching { builder.addDisallowedApplication(pkg) }
+                    }
+                }
+
+                AppFilterMode.ONLY_SELECTED -> {
+                    val targets = prefs.selectedPackages.filter { it != packageName }
+                    if (targets.isEmpty()) {
+                        // Defensive fallback so an empty selection doesn't capture everything unexpectedly
+                        runCatching { builder.addAllowedApplication(packageName) }
+                    } else {
+                        targets.forEach { pkg ->
+                            runCatching { builder.addAllowedApplication(pkg) }
+                        }
+                    }
+                }
+            }
+
+            builder.establish()
+        } catch (_: SecurityException) {
+            null
+        } catch (_: IllegalStateException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    private fun buildPerAppOverrides(prefs: AppPreferences): List<PerAppLimitOverride> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || prefs.perAppLimits.isEmpty()) {
+            return emptyList()
+        }
+        val result = ArrayList<PerAppLimitOverride>(prefs.perAppLimits.size)
+        for ((pkg, pair) in prefs.perAppLimits) {
+            val uid = runCatching {
+                packageManager.getApplicationInfo(pkg, 0).uid
+            }.getOrNull() ?: continue
+            result += PerAppLimitOverride(
+                packageName = pkg,
+                uid = uid,
+                downloadBytesPerSec = pair.downloadBytesPerSec,
+                uploadBytesPerSec = pair.uploadBytesPerSec,
+            )
+        }
+        return result
+    }
+
+    private fun resolveEffectiveLimit(
+        prefs: AppPreferences,
+        transport: NetworkTransport,
+    ): SpeedLimitConfig {
+        if (isTemporaryUnlimited) {
+            return SpeedLimitConfig(
+                downloadBytesPerSec = 0L,
+                uploadBytesPerSec = 0L,
+                presetId = SpeedLimitConfig.PRESET_UNLIMITED_ID,
+            )
+        }
+        if (!prefs.networkProfiles.usePerNetworkProfiles) {
+            return prefs.activeLimit
+        }
+        return when (transport) {
+            NetworkTransport.WIFI -> prefs.networkProfiles.wifiLimit
+            NetworkTransport.CELLULAR -> prefs.networkProfiles.cellularLimit
+            NetworkTransport.OTHER, NetworkTransport.NONE -> prefs.activeLimit
+        }
+    }
+
+    private fun toggleUnlimitedLimit() {
+        val app = application as? SpeedInternetApplication ?: return
+        serviceScope.launch {
+            sessionMutex.withLock {
+                if (isStopping || nativeEngine == null) return@withLock
+                val prefs = app.preferencesRepository.preferencesFlow.first()
+                val transport = networkMonitor.currentPhysicalTransport()
+                val currentEffective = resolveEffectiveLimit(prefs, transport)
+                val isCurrentlyUnlimited = currentEffective.downloadBytesPerSec == 0L && currentEffective.uploadBytesPerSec == 0L
+
+                if (!isCurrentlyUnlimited) {
+                    savedPreUnlimitedConfig = currentEffective
+                    isTemporaryUnlimited = true
+                } else {
+                    isTemporaryUnlimited = false
+                    savedPreUnlimitedConfig = null
+                }
+
+                val newEffective = resolveEffectiveLimit(prefs, transport)
+                latestEffectiveLimit = newEffective
+                latestPrefs = prefs
+                nativeEngine?.updateLimits(
+                    globalDownloadBps = newEffective.downloadBytesPerSec,
+                    globalUploadBps = newEffective.uploadBytesPerSec,
+                    blockQuicUdp443 = prefs.blockQuicUdp443,
+                    perAppOverrides = buildPerAppOverrides(prefs),
+                )
+                VpnStateHolder.updateActiveConnectedLimits(
+                    transport = transport,
+                    downloadLimitBytesPerSec = newEffective.downloadBytesPerSec,
+                    uploadLimitBytesPerSec = newEffective.uploadBytesPerSec,
+                )
+                updateNotification(newEffective, prefs)
+            }
+        }
+    }
+
+    private suspend fun stopVpnSession(
+        errorType: VpnErrorType?,
+        expectedEngine: NativeVpnEngine? = null,
+    ) {
+        sessionMutex.withLock {
+            if (expectedEngine != null && nativeEngine !== expectedEngine) {
+                return@withLock
+            }
+            stopVpnSessionLocked(errorType)
+        }
+    }
+
+    private suspend fun stopVpnSessionLocked(errorType: VpnErrorType?) {
+        if (isStopping) return
+        isStopping = true
+        VpnStateHolder.setDisconnecting()
+
+        isTemporaryUnlimited = false
+        savedPreUnlimitedConfig = null
+
+        observerJob?.cancel()
+        statsJob?.cancel()
+        stopEngineOnly()
+
+        if (errorType != null) {
+            VpnStateHolder.setError(errorType)
+        } else {
+            VpnStateHolder.setDisconnected()
+        }
+        requestTileUpdate()
+        stopSelfGracefully()
+    }
+
+    /**
+     * Stops the native VPN engine and closes the TUN descriptor on [Dispatchers.IO].
+     * Returns true if the engine thread exited cleanly (meaning lwip_fini() completed).
+     */
+    private suspend fun stopEngineOnly(): Boolean = withContext(Dispatchers.IO) {
+        val engine = nativeEngine
+        nativeEngine = null
+        engine?.stop()
+
+        runCatching { tunInterface?.close() }
+        tunInterface = null
+
+        val thread = engineThread
+        engineThread = null
+        var exitedCleanly = true
+        if (thread != null && thread !== Thread.currentThread()) {
+            runCatching { thread.join(ENGINE_JOIN_TIMEOUT_MS) }
+            exitedCleanly = !thread.isAlive
+        }
+        engine?.destroy()
+        exitedCleanly
+    }
+
+    private fun stopSelfGracefully() {
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun promoteToForeground(
+        limit: SpeedLimitConfig,
+        prefs: AppPreferences,
+    ): Boolean {
+        val notification = buildNotification(limit, prefs)
+        return try {
+            val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            } else {
+                0
+            }
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun updateNotification(limit: SpeedLimitConfig, prefs: AppPreferences) {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(NOTIFICATION_ID, buildNotification(limit, prefs))
+    }
+
+    private fun updateLiveNotification(
+        limit: SpeedLimitConfig,
+        prefs: AppPreferences,
+        liveDlBps: Long,
+        liveUlBps: Long,
+        totalBytes: Long,
+    ) {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(
+            NOTIFICATION_ID,
+            buildNotification(
+                limit = limit,
+                prefs = prefs,
+                liveDlBps = liveDlBps,
+                liveUlBps = liveUlBps,
+                totalBytes = totalBytes,
+            ),
+        )
+    }
+
+    private fun buildNotification(
+        limit: SpeedLimitConfig,
+        prefs: AppPreferences,
+        liveDlBps: Long? = null,
+        liveUlBps: Long? = null,
+        totalBytes: Long? = null,
+    ): Notification {
+        val localized = createLocalizedContext(prefs.appLanguage)
+        val unlimited = localized.getString(R.string.label_unlimited)
+        val dlText = SpeedFormatter.formatRate(limit.downloadBytesPerSec, prefs.preferredUnit, unlimited)
+        val ulText = SpeedFormatter.formatRate(limit.uploadBytesPerSec, prefs.preferredUnit, unlimited)
+
+        val openAppIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val stopIntent = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, SpeedControlVpnService::class.java).apply { action = ACTION_STOP },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val isCurrentlyUnlimited = limit.downloadBytesPerSec == 0L && limit.uploadBytesPerSec == 0L
+        val toggleIntent = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, SpeedControlVpnService::class.java).apply { action = ACTION_TOGGLE_UNLIMITED },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val toggleActionTitle = if (isCurrentlyUnlimited) {
+            localized.getString(R.string.notif_action_limit_short)
+        } else {
+            localized.getString(R.string.notif_action_unlock_short)
+        }
+        val toggleActionIcon = if (isCurrentlyUnlimited) R.drawable.ic_tune else R.drawable.ic_speed
+
+        val title = if (isCurrentlyUnlimited) {
+            localized.getString(R.string.notif_title_unlimited_temp)
+        } else {
+            localized.getString(R.string.notif_title_active_limit, dlText)
+        }
+        val content = if (liveDlBps != null && liveUlBps != null && totalBytes != null) {
+            localized.getString(
+                R.string.notif_content_live,
+                SpeedFormatter.formatLiveSpeed(liveDlBps),
+                SpeedFormatter.formatLiveSpeed(liveUlBps),
+                SpeedFormatter.formatBytes(totalBytes),
+            )
+        } else {
+            localized.getString(R.string.notif_content_limits, dlText, ulText)
+        }
+
+        return NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_speed)
+            .setContentTitle(title)
+            .setContentText(content)
+            .setContentIntent(openAppIntent)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .addAction(
+                toggleActionIcon,
+                toggleActionTitle,
+                toggleIntent,
+            )
+            .addAction(
+                R.drawable.ic_power,
+                localized.getString(R.string.notif_action_stop_short),
+                stopIntent,
+            )
+            .build()
+    }
+
+    private fun ensureNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val existing = nm.getNotificationChannel(NOTIFICATION_CHANNEL_ID)
+            if (existing == null) {
+                val channel = NotificationChannel(
+                    NOTIFICATION_CHANNEL_ID,
+                    getString(R.string.notif_channel_name),
+                    NotificationManager.IMPORTANCE_LOW,
+                ).apply {
+                    description = getString(R.string.notif_channel_desc)
+                    setShowBadge(false)
+                }
+                nm.createNotificationChannel(channel)
+            }
+        }
+    }
+
+    private fun requestTileUpdate() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            runCatching {
+                TileService.requestListeningState(
+                    this,
+                    ComponentName(this, SpeedTileService::class.java),
+                )
+            }
+        }
+    }
+
+    companion object {
+        private const val TAG = "SpeedControlVpn"
+
+        const val ACTION_START = "com.shehabgo.speedinternet.action.START_VPN"
+        const val ACTION_STOP = "com.shehabgo.speedinternet.action.STOP_VPN"
+        const val ACTION_TOGGLE_UNLIMITED = "com.shehabgo.speedinternet.action.TOGGLE_UNLIMITED"
+
+        private const val NOTIFICATION_CHANNEL_ID = "speed_control_vpn_status"
+        private const val NOTIFICATION_ID = 1001
+        private const val VPN_MTU = 1500
+        private const val STATS_POLL_INTERVAL_MS = 1000L
+        private const val LIVE_NOTIF_EVERY_N_TICKS = 2
+        private const val ENGINE_JOIN_TIMEOUT_MS = 3_000L
+
+        fun startServiceIntent(context: Context): Intent =
+            Intent(context, SpeedControlVpnService::class.java).apply {
+                action = ACTION_START
+            }
+
+        fun stopServiceIntent(context: Context): Intent =
+            Intent(context, SpeedControlVpnService::class.java).apply {
+                action = ACTION_STOP
+            }
+    }
+}

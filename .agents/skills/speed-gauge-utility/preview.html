@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Speed Gauge Utility — Design Specimen</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <main class="sg-stage">
+    <!-- Left Column: System Story & Interactive State Switcher -->
+    <section class="sg-story">
+      <div class="sg-emblem" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 13l4-4"/>
+          <path d="M5.6 18.4A9 9 0 1 1 18.4 18.4"/>
+        </svg>
+      </div>
+      <h1>Precision speed.<br>Tactile calm.</h1>
+      <p>Bright elevated white cards, a non-linear 0–100 radial speedometer, and vivid tangerine-orange telemetry focus.</p>
+      <div class="sg-keys">
+        <div class="sg-key"><span></span> Soft-elevated cards on #F7F8FA canvas</div>
+        <div class="sg-key"><span></span> Non-linear 0–100 tangerine speedometer</div>
+        <div class="sg-key"><span></span> Concentric power orb &amp; 4-bar signal pills</div>
+      </div>
+
+      <div class="sg-controls">
+        <span class="sg-controls-label">Inspect State</span>
+        <div class="sg-state-pills" role="group" aria-label="Specimen states">
+          <button class="sg-pill-btn active" data-state="idle">1. Idle</button>
+          <button class="sg-pill-btn" data-state="connecting">2. Connecting</button>
+          <button class="sg-pill-btn" data-state="measuring">3. Measuring</button>
+          <button class="sg-pill-btn" data-state="completed">4. Result</button>
+          <button class="sg-pill-btn" id="themeToggle">Dark Mode</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Center Column: Phone Specimen -->
+    <section class="sg-phone" aria-label="Speed Gauge Utility phone preview">
+      <div class="sg-statusbar">
+        <span>9:41</span>
+        <span>••• 5G ▮</span>
+      </div>
+
+      <header class="sg-topbar">
+        <button class="sg-icon-btn" aria-label="Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </button>
+        <button class="sg-icon-btn" aria-label="History">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 6h7a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H2z"/>
+            <path d="M22 6h-7a3 3 0 0 0-3 3v11a2 2 0 0 1 2-2h8z"/>
+          </svg>
+        </button>
+      </header>
+
+      <!-- Split Download / Upload Metric Card -->
+      <div class="sg-metrics-card">
+        <div class="sg-metric-col">
+          <div class="sg-metric-head">
+            <span>Download</span>
+            <div class="sg-arrow-badge" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14M6 13l6 6 6-6"/>
+              </svg>
+            </div>
+          </div>
+          <div class="sg-metric-val tnum" id="dlValWrap">
+            <strong id="dlVal">0.00</strong>
+            <small>mb/s</small>
+          </div>
+        </div>
+        <div class="sg-metric-divider" aria-hidden="true"></div>
+        <div class="sg-metric-col">
+          <div class="sg-metric-head">
+            <span>Upload</span>
+            <div class="sg-arrow-badge" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 19V5M6 11l6-6 6 6"/>
+              </svg>
+            </div>
+          </div>
+          <div class="sg-metric-val tnum" id="ulValWrap">
+            <strong id="ulVal">0.00</strong>
+            <small>mb/s</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Radial Speedometer Gauge -->
+      <div class="sg-gauge-wrap">
+        <svg class="sg-gauge-svg" viewBox="0 0 280 230" role="img" aria-label="Speedometer gauge">
+          <defs>
+            <filter id="pivotShadow" x="-40%" y="-40%" width="180%" height="180%">
+              <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#111827" flood-opacity="0.16"/>
+            </filter>
+          </defs>
+          <!-- Resting Track (240deg arc from 150deg to 390deg, center 140,140, r=112) -->
+          <path id="gaugeTrack" d="M 43.005 196 A 112 112 0 1 1 236.995 196" fill="none" stroke="var(--sg-gauge-track)" stroke-width="24" stroke-linecap="butt"/>
+          <!-- Active Orange Sweep -->
+          <path id="gaugeActive" d="M 43.005 196 A 112 112 0 1 1 236.995 196" fill="none" stroke="var(--sg-gauge-active)" stroke-width="24" stroke-linecap="butt" stroke-dasharray="469.14" stroke-dashoffset="469.14" style="transition: stroke-dashoffset 0.5s cubic-bezier(.22,1,.36,1);"/>
+
+          <!-- Non-Linear Scale Labels (r=80) -->
+          <g id="gaugeTicks">
+            <text class="sg-tick-label" data-tick="0"   x="70.7"  y="180">0</text>
+            <text class="sg-tick-label" data-tick="1"   x="60"    y="140">1</text>
+            <text class="sg-tick-label" data-tick="5"   x="70.7"  y="100">5</text>
+            <text class="sg-tick-label" data-tick="10"  x="100"   y="70.7">10</text>
+            <text class="sg-tick-label" data-tick="20"  x="140"   y="60">20</text>
+            <text class="sg-tick-label" data-tick="30"  x="180"   y="70.7">30</text>
+            <text class="sg-tick-label" data-tick="50"  x="209.3" y="100">50</text>
+            <text class="sg-tick-label" data-tick="75"  x="220"   y="140">75</text>
+            <text class="sg-tick-label" data-tick="100" x="209.3" y="180">100</text>
+          </g>
+
+          <!-- Tapered Needle rotated around (140, 140) -->
+          <g id="gaugeNeedle" style="transform-origin: 140px 140px; transform: rotate(-120deg); transition: transform 0.5s cubic-bezier(.22,1,.36,1);">
+            <polygon points="135,140 145,140 140,70" fill="var(--sg-accent)"/>
+          </g>
+
+          <!-- Elevated White Pivot Cap -->
+          <circle cx="140" cy="140" r="12" fill="var(--sg-gauge-pivot)" filter="url(#pivotShadow)"/>
+        </svg>
+
+        <div class="sg-status-slot" id="statusSlot"></div>
+      </div>
+
+      <!-- Bottom Server Location & Primary CTA -->
+      <div class="sg-bottom" id="bottomCluster">
+        <div class="sg-selector-group">
+          <span class="sg-eyebrow">Server Location</span>
+          <button class="sg-selector-pill" type="button" aria-label="Server Location Germany">
+            <span class="sg-flag de" aria-hidden="true"></span>
+            <strong>Germany</strong>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--sg-ink-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 15l-6-6-6 6"/>
+            </svg>
+          </button>
+        </div>
+        <button class="sg-cta" id="primaryCta" type="button">Start Test</button>
+      </div>
+    </section>
+
+    <!-- Right Column: Companion Component Kit -->
+    <section class="sg-kit" aria-label="Component kit showcase">
+      <span class="sg-controls-label">Power Start / Stop Orbs</span>
+      <div class="sg-orbs">
+        <button class="sg-orb" id="orbStart" type="button">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M12 3v8"/>
+            <path d="M6.8 6.8a7.5 7.5 0 1 0 10.4 0"/>
+          </svg>
+          <span>Start</span>
+        </button>
+        <button class="sg-orb active" id="orbStop" type="button">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M12 3v8"/>
+            <path d="M6.8 6.8a7.5 7.5 0 1 0 10.4 0"/>
+          </svg>
+          <span>Stop</span>
+        </button>
+      </div>
+
+      <span class="sg-controls-label">Server / Profile Row Pills</span>
+      <div class="sg-row-stack">
+        <div class="sg-server-row">
+          <span class="sg-flag fr"></span>
+          <strong>France</strong>
+          <div class="sg-signal" aria-label="4 of 4 bars">
+            <i class="on" style="height:5px"></i><i class="on" style="height:8px"></i><i class="on" style="height:11px"></i><i class="on" style="height:14px"></i>
+          </div>
+          <span class="sg-row-sep"></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sg-ink-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+
+        <div class="sg-server-row selected">
+          <span class="sg-flag fr"></span>
+          <strong>France</strong>
+          <div class="sg-signal" aria-label="3 of 4 bars">
+            <i class="on" style="height:5px"></i><i class="on" style="height:8px"></i><i class="on" style="height:11px"></i><i style="height:14px"></i>
+          </div>
+          <span class="sg-row-sep"></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+
+      <span class="sg-controls-label">Compact Actions &amp; Settings Row</span>
+      <div class="sg-mini-grid">
+        <button class="sg-premium-btn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 18h18l-2-11-5 4-2-6-2 6-5-4z"/>
+          </svg>
+          Go Premium
+        </button>
+        <div class="sg-tier-tile tnum">
+          <strong>$0.99</strong>
+          <span>Daily</span>
+        </div>
+      </div>
+
+      <div class="sg-settings-row">
+        <svg class="sg-settings-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <div class="sg-settings-body">
+          <div>
+            <strong>Label</strong>
+            <span>Caption</span>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sg-ink-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const TICKS = [0, 1, 5, 10, 20, 30, 50, 75, 100];
+    const ARC_LEN = 469.14; // 240/360 * 2 * pi * 112
+
+    function speedToFraction(v) {
+      const c = Math.max(0, Math.min(100, v));
+      for (let i = 0; i < TICKS.length - 1; i++) {
+        if (c <= TICKS[i + 1]) {
+          const local = (c - TICKS[i]) / (TICKS[i + 1] - TICKS[i]);
+          return (i + local) / (TICKS.length - 1);
+        }
+      }
+      return 1;
+    }
+
+    const activePath = document.getElementById("gaugeActive");
+    const needle = document.getElementById("gaugeNeedle");
+    const tickEls = [...document.querySelectorAll(".sg-tick-label")];
+    const dlVal = document.getElementById("dlVal");
+    const ulVal = document.getElementById("ulVal");
+    const dlWrap = document.getElementById("dlValWrap");
+    const ulWrap = document.getElementById("ulValWrap");
+    const statusSlot = document.getElementById("statusSlot");
+    const bottomCluster = document.getElementById("bottomCluster");
+    const primaryCta = document.getElementById("primaryCta");
+    const stateBtns = [...document.querySelectorAll("[data-state]")];
+
+    function setGauge(val, highlightTicks) {
+      const f = speedToFraction(val);
+      activePath.style.strokeDashoffset = (ARC_LEN * (1 - f)).toFixed(2);
+      needle.style.transform = `rotate(${(-120 + f * 240).toFixed(1)}deg)`;
+      tickEls.forEach(el => {
+        const t = Number(el.dataset.tick);
+        el.classList.toggle("reached", highlightTicks && t <= val);
+      });
+    }
+
+    function applyState(state) {
+      stateBtns.forEach(b => b.classList.toggle("active", b.dataset.state === state));
+      if (state === "idle") {
+        dlVal.textContent = "0.00"; ulVal.textContent = "0.00";
+        dlWrap.classList.remove("populated"); ulWrap.classList.remove("populated");
+        setGauge(0, false);
+        statusSlot.innerHTML = "";
+        bottomCluster.classList.remove("hidden");
+        primaryCta.textContent = "Start Test";
+      } else if (state === "connecting") {
+        dlVal.textContent = "0.00"; ulVal.textContent = "0.00";
+        dlWrap.classList.remove("populated"); ulWrap.classList.remove("populated");
+        setGauge(0, false);
+        statusSlot.innerHTML = `<div class="sg-connecting-label">CONNECTING</div>`;
+        bottomCluster.classList.add("hidden");
+      } else if (state === "measuring") {
+        dlVal.textContent = "0.00"; ulVal.textContent = "0.00";
+        dlWrap.classList.remove("populated"); ulWrap.classList.remove("populated");
+        setGauge(20.45, true);
+        statusSlot.innerHTML = `
+          <div class="sg-live-readout tnum">
+            <strong>20.45</strong>
+            <span>MB/S</span>
+            <div class="sg-arrow-badge" style="margin-top:4px" aria-label="Download phase">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+            </div>
+          </div>`;
+        bottomCluster.classList.add("hidden");
+      } else if (state === "completed") {
+        dlVal.textContent = "20.45"; ulVal.textContent = "19.30";
+        dlWrap.classList.add("populated"); ulWrap.classList.add("populated");
+        setGauge(0, false);
+        statusSlot.innerHTML = "";
+        bottomCluster.classList.remove("hidden");
+        primaryCta.textContent = "Try Again";
+      }
+    }
+
+    stateBtns.forEach(btn => btn.addEventListener("click", () => applyState(btn.dataset.state)));
+    primaryCta.addEventListener("click", () => {
+      applyState("connecting");
+      setTimeout(() => applyState("measuring"), 900);
+      setTimeout(() => applyState("completed"), 2400);
+    });
+
+    const themeBtn = document.getElementById("themeToggle");
+    themeBtn.addEventListener("click", () => {
+      const dark = document.documentElement.getAttribute("data-theme") === "dark";
+      document.documentElement.setAttribute("data-theme", dark ? "light" : "dark");
+      themeBtn.classList.toggle("active", !dark);
+      themeBtn.textContent = dark ? "Dark Mode" : "Light Mode";
+    });
+
+    applyState("idle");
+  </script>
+</body>
+</html>

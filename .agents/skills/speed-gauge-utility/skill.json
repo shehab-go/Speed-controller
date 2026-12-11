@@ -1,0 +1,23 @@
+{
+  "slug": "speed-gauge-utility",
+  "name": "Speed Gauge Utility",
+  "category": "mobile-apps",
+  "summary": "A bright, tactile mobile network utility featuring soft-elevated white cards, a split Download/Upload readout, a non-linear 0–100 tangerine speedometer gauge, and clean four-state diagnostic transitions.",
+  "tags": [
+    "mobile",
+    "utility",
+    "speed-test",
+    "telemetry",
+    "gauge",
+    "minimal"
+  ],
+  "palette": [
+    "#f7f8fa",
+    "#ffffff",
+    "#111318",
+    "#f26422",
+    "#fff0e8",
+    "#9aa1ae"
+  ],
+  "version": "1.0.0"
+}

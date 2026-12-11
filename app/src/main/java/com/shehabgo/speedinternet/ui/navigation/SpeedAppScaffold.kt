@@ -1,0 +1,484 @@
+﻿package com.shehabgo.speedinternet.ui.navigation
+
+import android.Manifest
+import android.app.Activity
+import android.content.pm.PackageManager
+import android.net.VpnService
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.shehabgo.speedinternet.R
+import com.shehabgo.speedinternet.core.data.InstalledAppsRepository
+import com.shehabgo.speedinternet.core.data.SpeedPreferencesRepository
+import com.shehabgo.speedinternet.core.model.AppPreferences
+import com.shehabgo.speedinternet.core.model.VpnConnectionState
+import com.shehabgo.speedinternet.core.model.VpnErrorType
+import com.shehabgo.speedinternet.core.network.SpeedControlVpnService
+import com.shehabgo.speedinternet.core.network.VpnStateHolder
+import com.shehabgo.speedinternet.feature.apps.AppsRoute
+import com.shehabgo.speedinternet.feature.apps.AppsViewModel
+import com.shehabgo.speedinternet.feature.dashboard.DashboardRoute
+import com.shehabgo.speedinternet.feature.dashboard.DashboardViewModel
+import com.shehabgo.speedinternet.feature.onboarding.OnboardingScreen
+import com.shehabgo.speedinternet.feature.profiles.ProfilesRoute
+import com.shehabgo.speedinternet.feature.profiles.ProfilesViewModel
+import com.shehabgo.speedinternet.feature.settings.SettingsRoute
+import com.shehabgo.speedinternet.feature.settings.SettingsViewModel
+import com.shehabgo.speedinternet.ui.components.ConcentricPowerOrb
+import com.shehabgo.speedinternet.ui.components.VpnDisclosureDialog
+import com.shehabgo.speedinternet.ui.theme.Radius300
+import kotlinx.coroutines.launch
+
+enum class AppDestination(
+    val route: String,
+    @param:StringRes val labelRes: Int,
+    @param:DrawableRes val iconRes: Int,
+) {
+    DASHBOARD("dashboard", R.string.nav_dashboard, R.drawable.ic_speed),
+    APPS("apps", R.string.nav_apps, R.drawable.ic_apps),
+    PROFILES("profiles", R.string.nav_profiles, R.drawable.ic_tune),
+    SETTINGS("settings", R.string.nav_settings, R.drawable.ic_settings),
+}
+
+@Composable
+fun SpeedAppScaffold(
+    preferences: AppPreferences,
+    preferencesRepository: SpeedPreferencesRepository,
+    installedAppsRepository: InstalledAppsRepository,
+    modifier: Modifier = Modifier,
+    autoTriggerVpnStart: Boolean = false,
+    onAutoTriggerConsumed: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var showDisclosureDialog by remember { mutableStateOf(false) }
+
+    if (!preferences.hasCompletedOnboarding) {
+        OnboardingScreen(
+            onFinished = {
+                coroutineScope.launch {
+                    preferencesRepository.setOnboardingCompleted(true)
+                }
+            },
+            modifier = modifier,
+        )
+        return
+    }
+
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route ?: AppDestination.DASHBOARD.route
+
+    val connectionState by VpnStateHolder.connectionState.collectAsStateWithLifecycle()
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) {
+        // Notification degrades gracefully if denied; VPN keeps functioning
+    }
+
+    fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    val vpnLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            requestNotificationPermissionIfNeeded()
+            ContextCompat.startForegroundService(
+                context,
+                SpeedControlVpnService.startServiceIntent(context),
+            )
+        } else {
+            VpnStateHolder.setError(VpnErrorType.PERMISSION_DENIED)
+        }
+    }
+
+    fun launchVpnPrepare() {
+        val prepareIntent = VpnService.prepare(context)
+        if (prepareIntent != null) {
+            vpnLauncher.launch(prepareIntent)
+        } else {
+            requestNotificationPermissionIfNeeded()
+            ContextCompat.startForegroundService(
+                context,
+                SpeedControlVpnService.startServiceIntent(context),
+            )
+        }
+    }
+
+    fun handleToggleVpn() {
+        if (connectionState.isTransitioning) return
+        if (connectionState.isActive) {
+            context.startService(SpeedControlVpnService.stopServiceIntent(context))
+        } else {
+            if (!preferences.hasAcceptedVpnDisclosure) {
+                showDisclosureDialog = true
+            } else {
+                launchVpnPrepare()
+            }
+        }
+    }
+
+    LaunchedEffect(autoTriggerVpnStart) {
+        if (autoTriggerVpnStart) {
+            onAutoTriggerConsumed()
+            if (!connectionState.isActive && !connectionState.isTransitioning) {
+                handleToggleVpn()
+            }
+        }
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+        ),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        bottomBar = {
+            SpeedGaugeBottomNavBar(
+                currentRoute = currentRoute,
+                connectionState = connectionState,
+                onNavigate = { route ->
+                    if (currentRoute != route) {
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                },
+                onTogglePower = ::handleToggleVpn,
+            )
+        },
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = AppDestination.DASHBOARD.route,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            composable(AppDestination.DASHBOARD.route) {
+                val vm: DashboardViewModel = viewModel(
+                    factory = DashboardViewModel.Factory(preferencesRepository),
+                )
+                DashboardRoute(
+                    viewModel = vm,
+                    onToggleVpn = ::handleToggleVpn,
+                    onNavigateToProfiles = {
+                        if (currentRoute != AppDestination.PROFILES.route) {
+                            navController.navigate(AppDestination.PROFILES.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    },
+                    snackbarHostState = snackbarHostState,
+                    contentPadding = innerPadding,
+                )
+            }
+
+            composable(AppDestination.APPS.route) {
+                val vm: AppsViewModel = viewModel(
+                    factory = AppsViewModel.Factory(
+                        appsRepository = installedAppsRepository,
+                        preferencesRepository = preferencesRepository,
+                    ),
+                )
+                AppsRoute(
+                    viewModel = vm,
+                    appsRepository = installedAppsRepository,
+                    snackbarHostState = snackbarHostState,
+                    contentPadding = innerPadding,
+                )
+            }
+
+            composable(AppDestination.PROFILES.route) {
+                val vm: ProfilesViewModel = viewModel(
+                    factory = ProfilesViewModel.Factory(preferencesRepository),
+                )
+                ProfilesRoute(
+                    viewModel = vm,
+                    contentPadding = innerPadding,
+                )
+            }
+
+            composable(AppDestination.SETTINGS.route) {
+                val vm: SettingsViewModel = viewModel(
+                    factory = SettingsViewModel.Factory(preferencesRepository),
+                )
+                SettingsRoute(
+                    viewModel = vm,
+                    snackbarHostState = snackbarHostState,
+                    contentPadding = innerPadding,
+                )
+            }
+        }
+    }
+
+    if (showDisclosureDialog) {
+        VpnDisclosureDialog(
+            onAccept = {
+                showDisclosureDialog = false
+                coroutineScope.launch {
+                    preferencesRepository.setVpnDisclosureAccepted(true)
+                }
+                launchVpnPrepare()
+            },
+            onDismiss = {
+                showDisclosureDialog = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun SpeedGaugeBottomNavBar(
+    currentRoute: String,
+    connectionState: VpnConnectionState,
+    onNavigate: (String) -> Unit,
+    onTogglePower: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptic = LocalHapticFeedback.current
+    val scheme = MaterialTheme.colorScheme
+    val isActive = connectionState.isActive
+    val isTransitioning = connectionState.isTransitioning
+
+    val actionDesc = when {
+        isTransitioning -> stringResource(R.string.status_connecting)
+        isActive -> stringResource(R.string.action_stop_vpn)
+        else -> stringResource(R.string.action_start_vpn)
+    }
+
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 18.dp),
+            color = scheme.surface,
+            shadowElevation = 0.dp,
+            tonalElevation = 0.dp,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding(),
+            ) {
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = scheme.outlineVariant,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(68.dp)
+                        .padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceAround,
+                ) {
+                    SpeedGaugeNavItem(
+                        destination = AppDestination.DASHBOARD,
+                        isSelected = currentRoute == AppDestination.DASHBOARD.route,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onNavigate(AppDestination.DASHBOARD.route)
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+
+                    SpeedGaugeNavItem(
+                        destination = AppDestination.APPS,
+                        isSelected = currentRoute == AppDestination.APPS.route,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onNavigate(AppDestination.APPS.route)
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+
+                    Spacer(modifier = Modifier.width(84.dp))
+
+                    SpeedGaugeNavItem(
+                        destination = AppDestination.PROFILES,
+                        isSelected = currentRoute == AppDestination.PROFILES.route,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onNavigate(AppDestination.PROFILES.route)
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+
+                    SpeedGaugeNavItem(
+                        destination = AppDestination.SETTINGS,
+                        isSelected = currentRoute == AppDestination.SETTINGS.route,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onNavigate(AppDestination.SETTINGS.route)
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+
+        // Raised prominent hero Start/Stop orb protruding cleanly above the bar hairline
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .background(scheme.background, CircleShape)
+                .padding(4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            ConcentricPowerOrb(
+                isActive = isActive,
+                isTransitioning = isTransitioning,
+                label = "",
+                contentDescription = actionDesc,
+                onClick = onTogglePower,
+                sizeDp = 70,
+                showLabel = false,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SpeedGaugeNavItem(
+    destination: AppDestination,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val contentColor by animateColorAsState(
+        targetValue = if (isSelected) scheme.primary else scheme.onSurfaceVariant,
+        animationSpec = tween(durationMillis = 180),
+        label = "navColor",
+    )
+    val pillBg by animateColorAsState(
+        targetValue = if (isSelected) scheme.primaryContainer else scheme.surface,
+        animationSpec = tween(durationMillis = 180),
+        label = "navPillBg",
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = modifier
+            .fillMaxHeight()
+            .padding(vertical = 4.dp, horizontal = 2.dp)
+            .clip(Radius300)
+            .clickable(onClick = onClick)
+            .minimumInteractiveComponentSize()
+            .semantics {
+                role = Role.Tab
+                selected = isSelected
+            },
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(pillBg)
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(destination.iconRes),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Text(
+            text = stringResource(destination.labelRes),
+            style = MaterialTheme.typography.labelSmall,
+            color = contentColor,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+}

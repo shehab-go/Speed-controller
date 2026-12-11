@@ -1,0 +1,286 @@
+﻿package com.shehabgo.speedinternet.core.model
+
+import androidx.compose.runtime.Immutable
+
+/**
+ * Units supported when displaying and configuring bandwidth limits.
+ */
+enum class SpeedUnit {
+    KB_PER_SEC,
+    MB_PER_SEC,
+    MBPS,
+    ;
+
+    fun toBytesPerSec(value: Double): Long {
+        if (value <= 0.0) return UNLIMITED
+        val bytes = when (this) {
+            KB_PER_SEC -> value * BYTES_PER_KB
+            MB_PER_SEC -> value * BYTES_PER_MB
+            MBPS -> value * BYTES_PER_MBIT
+        }
+        return bytes.toLong().coerceAtLeast(MIN_LIMIT_BYTES_PER_SEC)
+    }
+
+    fun fromBytesPerSec(bytesPerSec: Long): Double {
+        if (bytesPerSec <= 0L) return 0.0
+        return when (this) {
+            KB_PER_SEC -> bytesPerSec.toDouble() / BYTES_PER_KB
+            MB_PER_SEC -> bytesPerSec.toDouble() / BYTES_PER_MB
+            MBPS -> bytesPerSec.toDouble() / BYTES_PER_MBIT
+        }
+    }
+
+    companion object {
+        const val UNLIMITED = 0L
+        const val BLOCKED = 1L
+        const val MIN_LIMIT_BYTES_PER_SEC = 8_192L // 8 KB/s floor to keep TCP/TLS alive
+        const val BYTES_PER_KB = 1_024L
+        const val BYTES_PER_MB = 1_024L * 1_024L
+        const val BYTES_PER_MBIT = 125_000L
+    }
+}
+
+enum class AppLanguage(val code: String) {
+    SYSTEM("system"),
+    ARABIC("ar"),
+    ENGLISH("en"),
+    ;
+
+    companion object {
+        fun fromCode(code: String?): AppLanguage {
+            return entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: SYSTEM
+        }
+    }
+}
+
+enum class ThemeMode(val code: String) {
+    SYSTEM("system"),
+    LIGHT("light"),
+    DARK("dark"),
+    ;
+
+    companion object {
+        fun fromCode(code: String?): ThemeMode {
+            return entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: SYSTEM
+        }
+    }
+}
+
+enum class NetworkTransport {
+    WIFI,
+    CELLULAR,
+    OTHER,
+    NONE,
+}
+
+enum class AppFilterMode {
+    ALL_APPS,
+    ONLY_SELECTED,
+    EXCLUDE_SELECTED,
+}
+
+enum class VpnErrorType {
+    PERMISSION_DENIED,
+    REVOKED_BY_SYSTEM_OR_OTHER_VPN,
+    TUN_ESTABLISH_FAILED,
+    NATIVE_ENGINE_FAILED,
+    FOREGROUND_START_NOT_ALLOWED,
+}
+
+@Immutable
+data class SpeedLimitConfig(
+    val downloadBytesPerSec: Long = SpeedUnit.UNLIMITED,
+    val uploadBytesPerSec: Long = SpeedUnit.UNLIMITED,
+    val presetId: String? = PRESET_UNLIMITED_ID,
+) {
+    val isThrottled: Boolean
+        get() = downloadBytesPerSec > 0L || uploadBytesPerSec > 0L
+
+    companion object {
+        const val PRESET_UNLIMITED_ID = "unlimited"
+        const val PRESET_CUSTOM_ID = "custom"
+    }
+}
+
+@Immutable
+data class SpeedPreset(
+    val id: String,
+    val downloadBytesPerSec: Long,
+    val uploadBytesPerSec: Long,
+) {
+    companion object {
+        val defaults: List<SpeedPreset> = listOf(
+            SpeedPreset(
+                id = SpeedLimitConfig.PRESET_UNLIMITED_ID,
+                downloadBytesPerSec = 0L,
+                uploadBytesPerSec = 0L,
+            ),
+            SpeedPreset(
+                id = "ultra_saver_300k",
+                downloadBytesPerSec = 300L * 125L, // 300 Kbps (Fast.com standard)
+                uploadBytesPerSec = 150L * 125L,   // 150 Kbps
+            ),
+            SpeedPreset(
+                id = "ultra_light",
+                downloadBytesPerSec = 1L * 125_000L, // 1 Mbps (Fast.com standard)
+                uploadBytesPerSec = 62_500L,         // 0.5 Mbps
+            ),
+            SpeedPreset(
+                id = "social_lite",
+                downloadBytesPerSec = 2L * 125_000L, // 2 Mbps
+                uploadBytesPerSec = 125_000L,        // 1 Mbps
+            ),
+            SpeedPreset(
+                id = "data_saver",
+                downloadBytesPerSec = 4L * 125_000L, // 4 Mbps
+                uploadBytesPerSec = 250_000L,        // 2 Mbps
+            ),
+            SpeedPreset(
+                id = "sd_stream",
+                downloadBytesPerSec = 8L * 125_000L, // 8 Mbps
+                uploadBytesPerSec = 375_000L,        // 3 Mbps
+            ),
+            SpeedPreset(
+                id = "hd_cap",
+                downloadBytesPerSec = 15L * 125_000L, // 15 Mbps
+                uploadBytesPerSec = 625_000L,         // 5 Mbps
+            ),
+            SpeedPreset(
+                id = "ultra_turbo",
+                downloadBytesPerSec = 25L * 125_000L, // 25 Mbps
+                uploadBytesPerSec = 1_562_500L,       // 12.5 Mbps
+            ),
+        )
+    }
+}
+
+@Immutable
+sealed interface VpnConnectionState {
+    data object Disconnected : VpnConnectionState
+    data object Connecting : VpnConnectionState
+    data class Connected(
+        val connectedSinceEpochMs: Long,
+        val networkTransport: NetworkTransport,
+        val activeDownloadLimitBytesPerSec: Long,
+        val activeUploadLimitBytesPerSec: Long,
+    ) : VpnConnectionState
+
+    data object Disconnecting : VpnConnectionState
+    data class Error(val errorType: VpnErrorType) : VpnConnectionState
+
+    val isTransitioning: Boolean
+        get() = this is Connecting || this is Disconnecting
+
+    val isActive: Boolean
+        get() = this is Connected
+}
+
+@Immutable
+data class SpeedHistory(
+    val downloadSamplesBytesPerSec: List<Long> = emptyList(),
+    val uploadSamplesBytesPerSec: List<Long> = emptyList(),
+)
+
+@Immutable
+data class TrafficSnapshot(
+    val downloadSpeedBytesPerSec: Long = 0L,
+    val uploadSpeedBytesPerSec: Long = 0L,
+    val totalDownloadedBytes: Long = 0L,
+    val totalUploadedBytes: Long = 0L,
+    val activeTcpSessions: Int = 0,
+    val activeUdpSessions: Int = 0,
+    val droppedUdpPackets: Long = 0L,
+    val history: SpeedHistory = SpeedHistory(),
+)
+
+@Immutable
+data class LastSessionSummary(
+    val durationMs: Long,
+    val totalDownloadedBytes: Long,
+    val totalUploadedBytes: Long,
+    val endedAtEpochMs: Long,
+)
+
+@Immutable
+data class AppInfo(
+    val packageName: String,
+    val uid: Int,
+    val displayName: String,
+    val isSystemApp: Boolean,
+    val systemCategory: Int = -1,
+)
+
+enum class AppCategory {
+    ALL,
+    SOCIAL,
+    MEDIA,
+    GAMES,
+    TOOLS,
+    SYSTEM,
+}
+
+@Immutable
+data class AppThrottleRule(
+    val packageName: String,
+    val uid: Int,
+    val displayName: String,
+    val isSystemApp: Boolean,
+    val isSelected: Boolean,
+    val category: AppCategory = AppCategory.TOOLS,
+    val customDownloadBytesPerSec: Long? = null,
+    val customUploadBytesPerSec: Long? = null,
+) {
+    val isBlocked: Boolean
+        get() = customDownloadBytesPerSec == SpeedUnit.BLOCKED ||
+            customUploadBytesPerSec == SpeedUnit.BLOCKED
+}
+
+@Immutable
+data class LimitPair(
+    val downloadBytesPerSec: Long = SpeedUnit.UNLIMITED,
+    val uploadBytesPerSec: Long = SpeedUnit.UNLIMITED,
+)
+
+@Immutable
+data class PerAppLimitOverride(
+    val packageName: String,
+    val uid: Int,
+    val downloadBytesPerSec: Long,
+    val uploadBytesPerSec: Long,
+)
+
+@Immutable
+data class NetworkProfileRules(
+    val usePerNetworkProfiles: Boolean = false,
+    val wifiLimit: SpeedLimitConfig = SpeedLimitConfig(
+        downloadBytesPerSec = 8L * SpeedUnit.BYTES_PER_MBIT,
+        uploadBytesPerSec = 3L * SpeedUnit.BYTES_PER_MBIT,
+        presetId = SpeedLimitConfig.PRESET_CUSTOM_ID,
+    ),
+    val cellularLimit: SpeedLimitConfig = SpeedLimitConfig(
+        downloadBytesPerSec = 2L * SpeedUnit.BYTES_PER_MBIT,
+        uploadBytesPerSec = 1L * SpeedUnit.BYTES_PER_MBIT,
+        presetId = "social_lite",
+    ),
+)
+
+@Immutable
+data class AppPreferences(
+    val hasCompletedOnboarding: Boolean = false,
+    val hasAcceptedVpnDisclosure: Boolean = false,
+    val isVideoSaverDismissed: Boolean = false,
+    val activeLimit: SpeedLimitConfig = SpeedLimitConfig(
+        downloadBytesPerSec = 4L * SpeedUnit.BYTES_PER_MBIT,
+        uploadBytesPerSec = 2L * SpeedUnit.BYTES_PER_MBIT,
+        presetId = "data_saver",
+    ),
+    val filterMode: AppFilterMode = AppFilterMode.ALL_APPS,
+    val selectedPackages: Set<String> = emptySet(),
+    val perAppLimits: Map<String, LimitPair> = emptyMap(),
+    val networkProfiles: NetworkProfileRules = NetworkProfileRules(),
+    val blockQuicUdp443: Boolean = true,
+    val markVpnAsMetered: Boolean = true,
+    val preferredUnit: SpeedUnit = SpeedUnit.MBPS,
+    val appLanguage: AppLanguage = AppLanguage.SYSTEM,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+)

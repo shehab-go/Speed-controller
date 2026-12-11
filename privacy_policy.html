@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy - Speed Control VPN</title>
+    <style>
+        :root {
+            --primary: #0873DE;
+            --text: #1F2937;
+            --bg: #F9FAFB;
+            --card-bg: #FFFFFF;
+            --border: #E5E7EB;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: var(--text);
+            background-color: var(--bg);
+            margin: 0;
+            padding: 24px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 36px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+        }
+        h1 {
+            color: var(--primary);
+            margin-top: 0;
+            font-size: 28px;
+        }
+        h2 {
+            color: #111827;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 8px;
+            margin-top: 28px;
+            font-size: 20px;
+        }
+        .badge {
+            display: inline-block;
+            background: #E0F2FE;
+            color: var(--primary);
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        ul {
+            padding-left: 20px;
+        }
+        li {
+            margin-bottom: 8px;
+        }
+        .highlight-box {
+            background-color: #F0FDF4;
+            border-left: 4px solid #22C55E;
+            padding: 16px;
+            border-radius: 0 8px 8px 0;
+            margin: 20px 0;
+        }
+        code {
+            background: #F3F4F6;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #EF4444;
+        }
+        .footer {
+            margin-top: 40px;
+            font-size: 14px;
+            color: #6B7280;
+            text-align: center;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <span class="badge">Google Play Policy Compliant</span>
+        <h1>Privacy Policy for Speed Control VPN</h1>
+        <p><strong>Effective Date:</strong> November 17, 2026 | <strong>Package:</strong> <code>com.shehabgo.speedinternet</code> | <strong>Developer:</strong> ShehabGo</p>
+
+        <div class="highlight-box">
+            <strong>Key Commitment:</strong> Speed Control VPN operates <strong>100% locally on your Android device</strong>. We do not route user data through external servers, we do not log browsing habits or traffic contents, and we do not collect or sell personal information.
+        </div>
+
+        <h2>1. Compliance with Google Play VpnService Policy</h2>
+        <p>Google Play requires applications using Android's <code>VpnService</code> to document their usage and adhere to strict privacy safeguards:</p>
+        <ul>
+            <li><strong>Purpose:</strong> Speed Control VPN uses Android's <code>android.net.VpnService</code> strictly to establish a local, on-device virtual network loopback interface. This enables our native traffic-shaping engine (powered by lwIP and Token Bucket rate pacing) to control upload and download rates.</li>
+            <li><strong>No Remote Proxy or VPN Servers:</strong> The tunnel is strictly local to your device. Network packets are inspected and rate-limited on-device, then dispatched directly to their authentic remote destinations via your physical Wi-Fi or Cellular network. We do not operate or route traffic through any remote VPN proxy.</li>
+            <li><strong>No Traffic Manipulation or Monetization:</strong> We never inject ads, redirect DNS, or alter web content for financial gain.</li>
+        </ul>
+
+        <h2>2. Data Collection & Processing</h2>
+        <ul>
+            <li><strong>Personal Data:</strong> None. No account registration or personal identity is required.</li>
+            <li><strong>Browsing Activity:</strong> None. URLs, visited sites, and packet payloads are never stored, logged, or transmitted.</li>
+            <li><strong>Live Metrics:</strong> Real-time speed metrics (download/upload throughput) are calculated purely in RAM and discarded when the session ends.</li>
+            <li><strong>Local Preferences:</strong> Selected speed caps and user settings are stored locally on your device via Android Jetpack DataStore.</li>
+        </ul>
+
+        <h2>3. Android System Permissions</h2>
+        <ul>
+            <li><code>BIND_VPN_SERVICE</code>: Required to establish the on-device local virtual network interface.</li>
+            <li><code>FOREGROUND_SERVICE_SPECIAL_USE</code>: Required under Android 14+ to keep the local traffic pacing engine running reliably with an ongoing notification.</li>
+            <li><code>POST_NOTIFICATIONS</code>: Required to show the persistent status notification with live throughput and an instant stop action.</li>
+            <li><code>ACCESS_NETWORK_STATE</code>: Detects transitions between Wi-Fi and Mobile Data for automatic network profile switching.</li>
+        </ul>
+
+        <h2>4. Third-Party Trackers & Analytics</h2>
+        <p>Speed Control VPN contains <strong>zero third-party advertising SDKs</strong> and <strong>zero analytics/tracking libraries</strong>.</p>
+
+        <h2>5. Contact Us</h2>
+        <p>If you have any questions or inquiries regarding this Privacy Policy, please contact:</p>
+        <p><strong>Email:</strong> support@shehabgo.com<br>
+        <strong>Developer:</strong> ShehabGo</p>
+
+        <div class="footer">
+            &copy; 2026 ShehabGo. All rights reserved.
+        </div>
+    </div>
+</body>
+</html>

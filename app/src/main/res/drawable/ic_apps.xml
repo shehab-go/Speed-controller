@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Top-Left App Tile -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6,4h3c1.1,0 2,0.9 2,2v3c0,1.1 -0.9,2 -2,2H6c-1.1,0 -2,-0.9 -2,-2V6c0,-1.1 0.9,-2 2,-2z" />
+    <!-- Top-Right App Tile -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M15,4h3c1.1,0 2,0.9 2,2v3c0,1.1 -0.9,2 -2,2h-3c-1.1,0 -2,-0.9 -2,-2V6c0,-1.1 0.9,-2 2,-2z" />
+    <!-- Bottom-Left App Tile -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6,13h3c1.1,0 2,0.9 2,2v3c0,1.1 -0.9,2 -2,2H6c-1.1,0 -2,-0.9 -2,-2v-3c0,-1.1 0.9,-2 2,-2z" />
+    <!-- Bottom-Right App Tile -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M15,13h3c1.1,0 2,0.9 2,2v3c0,1.1 -0.9,2 -2,2h-3c-1.1,0 -2,-0.9 -2,-2v-3c0,-1.1 0.9,-2 2,-2z" />
+</vector>

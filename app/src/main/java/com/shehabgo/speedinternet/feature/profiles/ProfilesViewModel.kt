@@ -1,0 +1,186 @@
+﻿package com.shehabgo.speedinternet.feature.profiles
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.shehabgo.speedinternet.core.data.SpeedPreferencesRepository
+import com.shehabgo.speedinternet.core.model.NetworkProfileRules
+import com.shehabgo.speedinternet.core.model.NetworkTransport
+import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
+import com.shehabgo.speedinternet.core.model.SpeedUnit
+import com.shehabgo.speedinternet.core.network.VpnStateHolder
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+enum class ProfileTargetNetwork {
+    WIFI,
+    CELLULAR,
+}
+
+@Immutable
+sealed interface ProfilesUiState {
+    data object Loading : ProfilesUiState
+
+    @Immutable
+    data class Content(
+        val rules: NetworkProfileRules,
+        val currentTransport: NetworkTransport,
+        val preferredUnit: SpeedUnit,
+        val editingTarget: ProfileTargetNetwork?,
+        val dlInput: String,
+        val ulInput: String,
+        val inputError: Boolean,
+        val saveError: Boolean,
+    ) : ProfilesUiState
+}
+
+sealed interface ProfilesEvent {
+    data class OnTogglePerNetwork(val enabled: Boolean) : ProfilesEvent
+    data class OnEditProfile(val target: ProfileTargetNetwork) : ProfilesEvent
+    data object OnDismissEditor : ProfilesEvent
+    data class OnDlChanged(val value: String) : ProfilesEvent
+    data class OnUlChanged(val value: String) : ProfilesEvent
+    data object OnApplyProfile : ProfilesEvent
+    data object OnDismissSaveError : ProfilesEvent
+    data class OnSelectPresetSpeed(val target: ProfileTargetNetwork, val mbps: Long) : ProfilesEvent
+}
+
+class ProfilesViewModel(
+    private val preferencesRepository: SpeedPreferencesRepository,
+    vpnStateHolder: VpnStateHolder = VpnStateHolder,
+) : ViewModel() {
+
+    private data class Draft(
+        val editingTarget: ProfileTargetNetwork? = null,
+        val dlInput: String = "",
+        val ulInput: String = "",
+        val inputError: Boolean = false,
+        val saveError: Boolean = false,
+    )
+
+    private val draft = MutableStateFlow(Draft())
+
+    val uiState: StateFlow<ProfilesUiState> = combine(
+        preferencesRepository.preferencesFlow,
+        vpnStateHolder.physicalTransport,
+        draft,
+    ) { prefs, transport, d ->
+        ProfilesUiState.Content(
+            rules = prefs.networkProfiles,
+            currentTransport = transport,
+            preferredUnit = prefs.preferredUnit,
+            editingTarget = d.editingTarget,
+            dlInput = d.dlInput,
+            ulInput = d.ulInput,
+            inputError = d.inputError,
+            saveError = d.saveError,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000L),
+        initialValue = ProfilesUiState.Loading,
+    )
+
+    fun onEvent(event: ProfilesEvent) {
+        val current = uiState.value as? ProfilesUiState.Content
+        when (event) {
+            is ProfilesEvent.OnTogglePerNetwork -> {
+                if (current == null) return
+                val updated = current.rules.copy(usePerNetworkProfiles = event.enabled)
+                saveRules(updated)
+            }
+
+            is ProfilesEvent.OnSelectPresetSpeed -> {
+                if (current == null) return
+                val dlBytes = if (event.mbps <= 0L) 0L else event.mbps * 125_000L
+                val ulBytes = if (event.mbps <= 0L) 0L else (dlBytes / 2L).coerceAtLeast(SpeedUnit.MIN_LIMIT_BYTES_PER_SEC)
+                val newLimit = SpeedLimitConfig(
+                    downloadBytesPerSec = dlBytes,
+                    uploadBytesPerSec = ulBytes,
+                    presetId = if (event.mbps <= 0L) SpeedLimitConfig.PRESET_UNLIMITED_ID else SpeedLimitConfig.PRESET_CUSTOM_ID,
+                )
+                val updated = when (event.target) {
+                    ProfileTargetNetwork.WIFI -> current.rules.copy(wifiLimit = newLimit)
+                    ProfileTargetNetwork.CELLULAR -> current.rules.copy(cellularLimit = newLimit)
+                }
+                saveRules(updated)
+            }
+
+            is ProfilesEvent.OnEditProfile -> {
+                if (current == null) return
+                val limit = when (event.target) {
+                    ProfileTargetNetwork.WIFI -> current.rules.wifiLimit
+                    ProfileTargetNetwork.CELLULAR -> current.rules.cellularLimit
+                }
+                draft.value = Draft(
+                    editingTarget = event.target,
+                    dlInput = formatVal(limit.downloadBytesPerSec, current.preferredUnit),
+                    ulInput = formatVal(limit.uploadBytesPerSec, current.preferredUnit),
+                )
+            }
+
+            ProfilesEvent.OnDismissEditor -> draft.value = Draft()
+            is ProfilesEvent.OnDlChanged -> draft.update { it.copy(dlInput = event.value, inputError = false) }
+            is ProfilesEvent.OnUlChanged -> draft.update { it.copy(ulInput = event.value, inputError = false) }
+            ProfilesEvent.OnApplyProfile -> applyProfile(current)
+            ProfilesEvent.OnDismissSaveError -> draft.update { it.copy(saveError = false) }
+        }
+    }
+
+    private fun applyProfile(current: ProfilesUiState.Content?) {
+        if (current == null) return
+        val target = draft.value.editingTarget ?: return
+        val dlVal = draft.value.dlInput.trim().replace(',', '.').toDoubleOrNull()
+        val ulVal = draft.value.ulInput.trim().replace(',', '.').toDoubleOrNull()
+        if (dlVal == null || dlVal < 0.0 || ulVal == null || ulVal < 0.0) {
+            draft.update { it.copy(inputError = true) }
+            return
+        }
+
+        val unit = current.preferredUnit
+        val newLimit = SpeedLimitConfig(
+            downloadBytesPerSec = unit.toBytesPerSec(dlVal),
+            uploadBytesPerSec = unit.toBytesPerSec(ulVal),
+            presetId = SpeedLimitConfig.PRESET_CUSTOM_ID,
+        )
+        val updated = when (target) {
+            ProfileTargetNetwork.WIFI -> current.rules.copy(wifiLimit = newLimit)
+            ProfileTargetNetwork.CELLULAR -> current.rules.copy(cellularLimit = newLimit)
+        }
+        draft.value = Draft()
+        saveRules(updated)
+    }
+
+    private fun saveRules(rules: NetworkProfileRules) {
+        viewModelScope.launch {
+            runCatching { preferencesRepository.updateNetworkProfiles(rules) }
+                .onFailure { draft.update { it.copy(saveError = true) } }
+        }
+    }
+
+    private fun formatVal(bytesPerSec: Long, unit: SpeedUnit): String {
+        if (bytesPerSec <= 0L) return "0"
+        val v = unit.fromBytesPerSec(bytesPerSec)
+        return if (v % 1.0 == 0.0) {
+            String.format(Locale.US, "%.0f", v)
+        } else {
+            String.format(Locale.US, "%.1f", v)
+        }
+    }
+
+    class Factory(
+        private val preferencesRepository: SpeedPreferencesRepository,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return ProfilesViewModel(preferencesRepository) as T
+        }
+    }
+}

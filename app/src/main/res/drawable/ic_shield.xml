@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outer Shield Body with rounded corners -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2.5 L5.5,5.4 C4.6,5.8 4,6.7 4,7.7 C4,13.8 7.4,19.4 12,21.5 C16.6,19.4 20,13.8 20,7.7 C20,6.7 19.4,5.8 18.5,5.4 L12,2.5 Z M12,4.7 L17.5,7.1 C17.8,7.3 18,7.6 18,8 C18,12.8 15.3,17.4 12,19.2 C8.7,17.4 6,12.8 6,8 C6,7.6 6.2,7.3 6.5,7.1 L12,4.7 Z" />
+    <!-- Inner Protection Core / Checkmark -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M10.5,14.5 L8.2,12.2 C7.8,11.8 7.8,11.2 8.2,10.8 C8.6,10.4 9.2,10.4 9.6,10.8 L10.5,11.7 L14.4,7.8 C14.8,7.4 15.4,7.4 15.8,7.8 C16.2,8.2 16.2,8.8 15.8,9.2 L11.2,13.8 C11,14 10.7,14.1 10.5,14.1 Z" />
+</vector>

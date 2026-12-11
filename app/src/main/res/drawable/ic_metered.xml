@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outer Meter Gauge Arc -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M4.5,16.5 A8.5,8.5 0 1,1 19.5,16.5"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+    <!-- Data Drop Limiter in Center -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,7 C12,7 8.5,11.2 8.5,13.5 C8.5,15.4 10.1,17 12,17 C13.9,17 15.5,15.4 15.5,13.5 C15.5,11.2 12,7 12,7 Z" />
+</vector>

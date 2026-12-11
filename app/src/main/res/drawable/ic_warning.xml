@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Softened Equilateral Triangle -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M10.27,3.99 L2.57,17.43 C1.8,18.77 2.76,20.44 4.3,20.44 L19.7,20.44 C21.24,20.44 22.2,18.77 21.43,17.43 L13.73,3.99 C12.96,2.67 11.04,2.67 10.27,3.99 Z"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineJoin="round" />
+    <!-- Exclamation Mark: Pill Stem & Base Dot -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,9 L12,13.5"
+        android:strokeWidth="2.2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,17 m-1.2,0 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0" />
+</vector>

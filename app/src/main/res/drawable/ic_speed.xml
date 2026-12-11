@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outer 240-degree gauge arc with round terminals -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M5.64,17.66 A8.5,8.5 0 1,1 18.36,17.66"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+    <!-- Calibration ticks -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,4.5 L12,6.5 M6.34,7.34 L7.76,8.76 M17.66,7.34 L16.24,8.76"
+        android:strokeWidth="1.8"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+    <!-- Center Hub -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,13.5 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+    <!-- Speed Indicator Needle (accelerating toward top-right) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,13.5 L16.2,9.3"
+        android:strokeWidth="2.2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+</vector>

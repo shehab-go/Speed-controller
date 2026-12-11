@@ -1,0 +1,25 @@
+# Add project specific R8 rules here.
+# AGP will combine all keep rule files in src/main/keepRules to pass to R8
+#
+# For more details, see
+#   https://d.android.com/r/tools/r8/keep-rules
+
+-keepclasseswithmembernames class com.shehabgo.speedinternet.core.network.NativeVpnEngine {
+    native <methods>;
+}
+
+-keep interface com.shehabgo.speedinternet.core.network.NativeVpnCallback {
+    *;
+}
+
+-keepclassmembers class * implements com.shehabgo.speedinternet.core.network.NativeVpnCallback {
+    public boolean protectSocket(int);
+    public int resolveConnectionUid(int, java.lang.String, int, java.lang.String, int);
+}
+
+# Strip verbose and debug logs in Release builds
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}
