@@ -10,6 +10,7 @@ import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.network.VpnStateHolder
+import com.shehabgo.speedinternet.ui.components.mbpsToBytesPerSec
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -49,7 +50,11 @@ sealed interface ProfilesEvent {
     data class OnUlChanged(val value: String) : ProfilesEvent
     data object OnApplyProfile : ProfilesEvent
     data object OnDismissSaveError : ProfilesEvent
-    data class OnSelectPresetSpeed(val target: ProfileTargetNetwork, val mbps: Long) : ProfilesEvent
+    data class OnSelectSpeedMbps(
+        val target: ProfileTargetNetwork,
+        val dlMbps: Float,
+        val ulMbps: Float,
+    ) : ProfilesEvent
 }
 
 class ProfilesViewModel(
@@ -97,14 +102,14 @@ class ProfilesViewModel(
                 saveRules(updated)
             }
 
-            is ProfilesEvent.OnSelectPresetSpeed -> {
+            is ProfilesEvent.OnSelectSpeedMbps -> {
                 if (current == null) return
-                val dlBytes = if (event.mbps <= 0L) 0L else event.mbps * 125_000L
-                val ulBytes = if (event.mbps <= 0L) 0L else (dlBytes / 2L).coerceAtLeast(SpeedUnit.MIN_LIMIT_BYTES_PER_SEC)
+                val dlBytes = mbpsToBytesPerSec(event.dlMbps)
+                val ulBytes = mbpsToBytesPerSec(event.ulMbps)
                 val newLimit = SpeedLimitConfig(
                     downloadBytesPerSec = dlBytes,
                     uploadBytesPerSec = ulBytes,
-                    presetId = if (event.mbps <= 0L) SpeedLimitConfig.PRESET_UNLIMITED_ID else SpeedLimitConfig.PRESET_CUSTOM_ID,
+                    presetId = if (dlBytes <= 0L) SpeedLimitConfig.PRESET_UNLIMITED_ID else SpeedLimitConfig.PRESET_CUSTOM_ID,
                 )
                 val updated = when (event.target) {
                     ProfileTargetNetwork.WIFI -> current.rules.copy(

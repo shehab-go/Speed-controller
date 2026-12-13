@@ -5,6 +5,25 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ---
 
+## [1.2.1] - 2026-12-13
+
+### Fixed (First-Launch System Language & Multi-Locale Support)
+- **Reliable System Locale Resolution (`LocaleHelper.kt` & `MainActivity.kt`):** Replaced `Resources.getSystem().configuration[0]` with full ordered `LocaleListCompat` walking against the Activity/Context configuration, preserving regional Arabic/English tags and matching secondary Arabic locales on multi-language devices (e.g., `[fr-MA, ar-MA]`, `[ku-IQ, ar-IQ]`). Keyed `remember(preferences.appLanguage, baseConfiguration)` and synced `window.decorView.layoutDirection` via `TextUtils.getLayoutDirectionFromLocale()`.
+- **Android 13+ Per-App Locale Integration (`locales_config.xml` & `SpeedPreferencesRepository.kt`):** Declared `android:localeConfig="@xml/locales_config"` (`en`, `ar`) in `AndroidManifest.xml` and added two-way `LocaleManager.applicationLocales` sync on API 33+.
+- **Removed 80+ Unused Library Locales (`build.gradle.kts`):** Configured `androidResources { localeFilters += listOf("en", "ar") }` so Android never matches empty third-party library tables ahead of Arabic (and shrinks APK/AAB size).
+- **Clean Fresh-Install Backup Rules (`backup_rules.xml`, `data_extraction_rules.xml`):** Excluded local DataStore preferences from Auto Backup so fresh reinstalls always follow the device's current system language.
+- **Localized VPN Notification Channel & Onboarding Quick Language Toggle:** Kept the VPN foreground notification channel name/description synced with app language, and added a 1-tap `العربية / English` quick toggle pill on the Onboarding screen.
+- **Borderless Design System Polish:** Removed all extraneous borders (`BorderStroke`, `.border()`, `OutlinedButton`, `OutlinedTextField`, and `Switch` unchecked borders) across every screen so the entire UI adheres strictly to soft-elevated borderless surfaces.
+- **Calm WCAG-Verified Dark Mode:** Replaced neon `#FF7738` (`2.64:1`) with calm burnt ember `#CC4E18` + warm white `#FFF9F6` (`4.50:1` WCAG AA) for primary buttons/pills, converted wide selected rows (`AppsScreen` & `QuickSpeedPickerSheet`) to dark tonal ember surfaces (`#2B1E18` + `#FF9560` accents, `7.35:1`–`14.7:1` WCAG AAA), fixed invisible unselected `DsChip`s on dark cards, and replaced dark-mode white shadow halos with deep black ambient shadows.
+- **Arabic RTL Typography & Heading Polish:** Made `speedGaugeTypography(isRtl)` zero out `letterSpacing` in Arabic RTL (preventing Skia/OEM font premature line breaks and ligature splits), applied `LineBreak.Heading` / `LineBreak.Paragraph`, and shortened overly long Arabic titles (`الشبكات`, `التبديل التلقائي`, `تحكّم بسرعة الإنترنت`).
+- **Seamless Edge-to-Edge Scrolling Behind Bottom Navigation (`SpeedAppScaffold`, `SettingsScreen`, `DashboardScreen`, `ProfilesScreen`, `AppsScreen`):** Moved `Scaffold` `contentPadding` inside each screen's scroll viewport (`verticalScroll` / `LazyColumn`) and removed the opaque circular backdrop behind the raised central power orb so content scrolls cleanly all the way down to the bottom bar hairline without an 18 dp mid-air clip band.
+- **Unified Progressive `300 Kbps → 100 Mbps` Interactive Slider Everywhere (`TactileSpeedStepper`, `ProfilesScreen`, `AppsScreen`):** Extracted a shared interactive `SpeedTierStepperControls` combining `−`/`+` buttons with a draggable RTL-aware Material 3 `Slider` across all 26/27 multi-scale tiers (`300K–900K` by `+100K`, `1M–10M` by `+1M`, `20M–100M` by `+10M`, plus `∞`) and wired it into Dashboard, Wi-Fi & Mobile Data network cards, Per-App speed picker, and Category Batch controls; fixed IEEE-754 float truncation (`0.7 Mbps` -> exact `87,500 B/s` = `700 Kbps`).
+- **Top-Floating Overlay Alerts (`AppTopAlert.kt`, `SpeedAppScaffold`, all 4 screens):** Replaced the raw bottom Material `SnackbarHost` and inline scroll-embedded `ErrorActionBanner` / `DsToastAlert` blocks with a borderless, soft-elevated top-floating alert overlay (`AppTopAlertHost`) below the system status bar featuring spring slide-down transitions, swipe-up-to-dismiss, WCAG-compliant Light & Dark styling, TalkBack live regions, and a sticky floating top action bar for pending VPN routing changes in `AppsScreen`.
+- **Built-In "Test Speed" on the Speedometer Gauge (`SpeedTestEngine.kt`, `DashboardScreen`, `SpeedGaugeComponents`, `SpeedControlVpnService`):** Replaced the redundant "Tap to Start" pill beneath the gauge with an adaptive, data-friendly **Test Speed (`اختبر السرعة`)** engine measuring Ping, Download (`<= 8 MB`), and Upload (`<= 2.5 MB`) live on the `0–100 Mbps` gauge and top metric cards; routes cleanly through `tun0` when VPN is active (verifying active limits like `300 Kbps` live inside the app) and measures raw ISP speed when idle.
+- **Unit Tests:** Added `LocaleHelperTest`, `SpeedStepperTiersTest`, and `SpeedTestEngineTest` covering multi-locale fallback, progressive speed tiers, exact byte-rate rounding, and adaptive speed-test sizing.
+
+---
+
 ## [1.2.0] - 2026-12-13
 
 ### Fixed (Precision Bandwidth Shaping Accuracy)

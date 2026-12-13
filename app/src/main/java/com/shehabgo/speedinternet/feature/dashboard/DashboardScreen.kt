@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,11 +28,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -43,7 +46,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,12 +68,15 @@ import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.model.TrafficSnapshot
 import com.shehabgo.speedinternet.core.model.VpnConnectionState
 import com.shehabgo.speedinternet.core.model.VpnErrorType
+import com.shehabgo.speedinternet.core.network.SpeedTestEngine
+import com.shehabgo.speedinternet.core.network.SpeedTestError
+import com.shehabgo.speedinternet.core.network.SpeedTestPhase
+import com.shehabgo.speedinternet.ui.components.DsAlertVariant
 import com.shehabgo.speedinternet.ui.components.DsButton
 import com.shehabgo.speedinternet.ui.components.DsButtonSize
 import com.shehabgo.speedinternet.ui.components.DsButtonVariant
 import com.shehabgo.speedinternet.ui.components.DsChip
 import com.shehabgo.speedinternet.ui.components.DsChipVariant
-import com.shehabgo.speedinternet.ui.components.ErrorActionBanner
 import com.shehabgo.speedinternet.ui.components.FloatingSelectorPill
 import com.shehabgo.speedinternet.ui.components.NonLinearSpeedometerGauge
 import com.shehabgo.speedinternet.ui.components.PocketHairlineDivider
@@ -79,10 +87,13 @@ import com.shehabgo.speedinternet.ui.components.SpeedometerVisualMode
 import com.shehabgo.speedinternet.ui.components.SplitSpeedMetricCard
 import com.shehabgo.speedinternet.ui.components.TactileSpeedStepper
 import com.shehabgo.speedinternet.ui.components.VpnDisclosureDialog
+import com.shehabgo.speedinternet.ui.components.showTopAlert
 import com.shehabgo.speedinternet.ui.theme.Radius400
 import com.shehabgo.speedinternet.ui.theme.Radius500
 import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
+import com.shehabgo.speedinternet.ui.theme.accentForeground
+import com.shehabgo.speedinternet.ui.theme.cardShadowColor
 import java.util.Locale
 
 @Composable
@@ -110,9 +121,9 @@ fun DashboardRoute(
                         if (effect.isVpnActive) R.string.snackbar_limit_applied_live else R.string.snackbar_limit_saved_idle,
                         formatted,
                     )
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    val result = snackbarHostState.showSnackbar(
+                    val result = snackbarHostState.showTopAlert(
                         message = msg,
+                        variant = if (effect.isVpnActive) DsAlertVariant.Success else DsAlertVariant.Info,
                         actionLabel = if (!effect.isVpnActive) resources.getString(R.string.action_start_now) else null,
                         duration = if (effect.isVpnActive) SnackbarDuration.Short else SnackbarDuration.Long,
                     )
@@ -120,6 +131,50 @@ fun DashboardRoute(
                         onToggleVpn()
                     }
                 }
+                is DashboardEffect.ShowSpeedTestError -> {
+                    val errorRes = when (effect.error) {
+                        SpeedTestError.NO_INTERNET -> R.string.speed_test_error_no_internet
+                        SpeedTestError.TIMEOUT -> R.string.speed_test_error_timeout
+                        SpeedTestError.SERVER_UNREACHABLE -> R.string.speed_test_error_server
+                    }
+                    val result = snackbarHostState.showTopAlert(
+                        message = resources.getString(errorRes),
+                        variant = DsAlertVariant.Error,
+                        actionLabel = resources.getString(R.string.action_retry),
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.onEvent(DashboardEvent.OnStartSpeedTest)
+                    }
+                }
+            }
+        }
+    }
+
+    val contentState = uiState as? DashboardUiState.Content
+    val connError = (contentState?.connectionState as? VpnConnectionState.Error)?.errorType
+    val persistenceError = contentState?.persistenceError == true
+    LaunchedEffect(connError, persistenceError) {
+        if (connError != null || persistenceError) {
+            val errorMsgRes = when (connError) {
+                VpnErrorType.PERMISSION_DENIED -> R.string.error_permission_denied
+                VpnErrorType.REVOKED_BY_SYSTEM_OR_OTHER_VPN -> R.string.error_revoked
+                VpnErrorType.TUN_ESTABLISH_FAILED -> R.string.error_tun_failed
+                VpnErrorType.NATIVE_ENGINE_FAILED -> R.string.error_native_failed
+                VpnErrorType.FOREGROUND_START_NOT_ALLOWED -> R.string.error_foreground_not_allowed
+                null -> R.string.error_native_failed
+            }
+            val result = snackbarHostState.showTopAlert(
+                message = resources.getString(errorMsgRes),
+                variant = DsAlertVariant.Error,
+                actionLabel = resources.getString(R.string.action_retry),
+                withDismissAction = true,
+                duration = SnackbarDuration.Long,
+            )
+            viewModel.onEvent(DashboardEvent.OnDismissError)
+            if (result == SnackbarResult.ActionPerformed && connError != null) {
+                onToggleVpn()
             }
         }
     }
@@ -182,16 +237,57 @@ fun DashboardScreen(
 
             val isActive = uiState.connectionState.isActive
             val isTransitioning = uiState.connectionState.isTransitioning
+            val testState = uiState.speedTestState
+            val isSpeedTesting = testState.isRunning
+            val hasCompletedTest = testState.phase == SpeedTestPhase.COMPLETED
+
             val liveDlBps = uiState.trafficSnapshot.downloadSpeedBytesPerSec
             val liveUlBps = uiState.trafficSnapshot.uploadSpeedBytesPerSec
             val liveDlMbps = remember(liveDlBps) { (liveDlBps * 8.0 / 1_000_000.0).toFloat() }
             val liveUlMbps = remember(liveUlBps) { (liveUlBps * 8.0 / 1_000_000.0).toFloat() }
 
-            val dlDisplayValue = remember(liveDlMbps, isActive) {
-                if (isActive) String.format(Locale.US, "%.2f", liveDlMbps) else "0.00"
+            // Show speed-test values only while testing or during the brief post-test summary
+            // (when VPN is active, DashboardViewModel automatically returns to live traffic after 5s
+            // and clears any previous offline test immediately upon connecting).
+            val showTestMetrics = isSpeedTesting || hasCompletedTest
+
+            val shownDlMbps = when {
+                showTestMetrics -> testState.downloadMbps
+                isActive -> liveDlMbps
+                else -> 0f
             }
-            val ulDisplayValue = remember(liveUlMbps, isActive) {
-                if (isActive) String.format(Locale.US, "%.2f", liveUlMbps) else "0.00"
+            val shownUlMbps = when {
+                showTestMetrics -> testState.uploadMbps
+                isActive -> liveUlMbps
+                else -> 0f
+            }
+            val (dlDisplayValue, dlDisplayUnit) = remember(shownDlMbps, isActive, showTestMetrics) {
+                if (showTestMetrics || isActive) {
+                    SpeedTestEngine.formatSpeedDisplay(shownDlMbps)
+                } else {
+                    "0.00" to "Mbps"
+                }
+            }
+            val (ulDisplayValue, ulDisplayUnit) = remember(shownUlMbps, isActive, showTestMetrics) {
+                if (showTestMetrics || isActive) {
+                    SpeedTestEngine.formatSpeedDisplay(shownUlMbps)
+                } else {
+                    "0.00" to "Mbps"
+                }
+            }
+
+            val gaugeLiveMbps = when {
+                isSpeedTesting -> testState.liveGaugeMbps
+                showTestMetrics -> testState.downloadMbps
+                isActive -> liveDlMbps
+                else -> 0f
+            }
+            val (gaugeDisplayValue, gaugeDisplayUnit) = remember(gaugeLiveMbps, isActive, showTestMetrics) {
+                if (showTestMetrics || isActive) {
+                    SpeedTestEngine.formatSpeedDisplay(gaugeLiveMbps)
+                } else {
+                    "0.00" to "Mbps"
+                }
             }
 
             val totalDlFormatted = remember(uiState.trafficSnapshot.totalDownloadedBytes) {
@@ -220,30 +316,79 @@ fun DashboardScreen(
             }
 
             val gaugeMode = when {
+                testState.phase == SpeedTestPhase.PINGING -> SpeedometerVisualMode.CONNECTING
+                isSpeedTesting || showTestMetrics -> SpeedometerVisualMode.MEASURING
                 isTransitioning -> SpeedometerVisualMode.CONNECTING
                 isActive -> SpeedometerVisualMode.MEASURING
                 else -> SpeedometerVisualMode.IDLE
             }
 
-            val gaugeStatusLabel = when (uiState.connectionState) {
-                VpnConnectionState.Connecting -> stringResource(R.string.status_connecting)
-                VpnConnectionState.Disconnecting -> stringResource(R.string.status_disconnecting)
-                is VpnConnectionState.Connected -> stringResource(
+            val gaugeStatusLabel = when {
+                testState.phase == SpeedTestPhase.PINGING -> stringResource(R.string.speed_test_pinging)
+                testState.phase == SpeedTestPhase.DOWNLOADING -> stringResource(R.string.speed_test_downloading)
+                testState.phase == SpeedTestPhase.UPLOADING -> stringResource(R.string.speed_test_uploading)
+                uiState.connectionState == VpnConnectionState.Connecting -> stringResource(R.string.status_connecting)
+                uiState.connectionState == VpnConnectionState.Disconnecting -> stringResource(R.string.status_disconnecting)
+                uiState.connectionState is VpnConnectionState.Connected -> stringResource(
                     R.string.network_subtitle_active,
                     SpeedFormatter.formatDuration(uiState.elapsedMs),
                 )
-                is VpnConnectionState.Error -> stringResource(R.string.status_error)
-                VpnConnectionState.Disconnected -> stringResource(R.string.status_disconnected)
+                uiState.connectionState is VpnConnectionState.Error -> stringResource(R.string.status_error)
+                else -> stringResource(R.string.status_disconnected)
+            }
+
+            val gaugeDirectionIcon = if (testState.phase == SpeedTestPhase.UPLOADING) {
+                R.drawable.ic_arrow_upward
+            } else {
+                R.drawable.ic_arrow_downward
+            }
+
+            val gaugeSecondaryBadge = when (testState.phase) {
+                SpeedTestPhase.DOWNLOADING -> stringResource(R.string.speed_test_downloading)
+                SpeedTestPhase.UPLOADING -> stringResource(R.string.speed_test_uploading)
+                SpeedTestPhase.COMPLETED -> {
+                    val ping = testState.pingMs ?: 0
+                    if (showTestMetrics && ping > 0) {
+                        when {
+                            testState.measuredViaVpn -> stringResource(R.string.speed_test_via_vpn_fmt, ping)
+                            isActive -> stringResource(R.string.speed_test_line_speed_fmt, ping)
+                            else -> stringResource(R.string.speed_test_ping_fmt, ping)
+                        }
+                    } else {
+                        null
+                    }
+                }
+                else -> null
+            }
+
+            val gaugeActionLabel = when {
+                isSpeedTesting -> stringResource(R.string.action_stop_test)
+                hasCompletedTest && showTestMetrics -> stringResource(R.string.action_test_again)
+                else -> stringResource(R.string.action_test_speed)
+            }
+            val gaugeActionIcon = if (isSpeedTesting) R.drawable.ic_close else R.drawable.ic_speed
+            val onGaugeAction: () -> Unit = {
+                if (isSpeedTesting) {
+                    onEvent(DashboardEvent.OnCancelSpeedTest)
+                } else {
+                    onEvent(DashboardEvent.OnStartSpeedTest)
+                }
             }
 
             var showPrivacyInfo by remember { mutableStateOf(false) }
 
+            val layoutDirection = LocalLayoutDirection.current
             Column(
                 modifier = modifier
                     .fillMaxSize()
                     .background(scheme.background)
-                    .padding(contentPadding)
+                    .padding(
+                        top = contentPadding.calculateTopPadding(),
+                        start = contentPadding.calculateStartPadding(layoutDirection),
+                        end = contentPadding.calculateEndPadding(layoutDirection),
+                    )
                     .verticalScroll(rememberScrollState())
+                    .padding(bottom = contentPadding.calculateBottomPadding())
                     .padding(horizontal = SpacingTokens.Spacing500, vertical = SpacingTokens.Spacing200),
                 verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing300),
             ) {
@@ -257,7 +402,7 @@ fun DashboardScreen(
                         iconRes = R.drawable.ic_shield,
                         contentDescription = stringResource(R.string.disclosure_title),
                         onClick = { showPrivacyInfo = true },
-                        iconTint = if (isActive) scheme.primary else scheme.onSurfaceVariant,
+                        iconTint = if (isActive) scheme.accentForeground else scheme.onSurfaceVariant,
                     )
 
                     Column(
@@ -278,7 +423,7 @@ fun DashboardScreen(
                             Text(
                                 text = SpeedFormatter.formatDuration(uiState.elapsedMs),
                                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                color = scheme.primary,
+                                color = scheme.accentForeground,
                                 maxLines = 1,
                             )
                         }
@@ -287,50 +432,32 @@ fun DashboardScreen(
                     Spacer(modifier = Modifier.width(SpacingTokens.SquircleIconSize))
                 }
 
-                // Error Action Banner
-                val connError = (uiState.connectionState as? VpnConnectionState.Error)?.errorType
-                AnimatedVisibility(visible = connError != null || uiState.persistenceError) {
-                    val errorMsg = when (connError) {
-                        VpnErrorType.PERMISSION_DENIED -> stringResource(R.string.error_permission_denied)
-                        VpnErrorType.REVOKED_BY_SYSTEM_OR_OTHER_VPN -> stringResource(R.string.error_revoked)
-                        VpnErrorType.TUN_ESTABLISH_FAILED -> stringResource(R.string.error_tun_failed)
-                        VpnErrorType.NATIVE_ENGINE_FAILED -> stringResource(R.string.error_native_failed)
-                        VpnErrorType.FOREGROUND_START_NOT_ALLOWED -> stringResource(R.string.error_foreground_not_allowed)
-                        null -> stringResource(R.string.error_native_failed)
-                    }
-                    ErrorActionBanner(
-                        message = errorMsg,
-                        actionLabel = stringResource(R.string.action_retry),
-                        onActionClick = {
-                            onEvent(DashboardEvent.OnDismissError)
-                            onEvent(DashboardEvent.OnToggleVpnClick)
-                        },
-                        onDismiss = { onEvent(DashboardEvent.OnDismissError) },
-                    )
-                }
-
                 // 2. Top Split Download / Upload Metric Card
                 SplitSpeedMetricCard(
                     downloadLabel = stringResource(R.string.label_download),
                     downloadValue = dlDisplayValue,
-                    downloadUnit = "Mbps",
+                    downloadUnit = dlDisplayUnit,
                     downloadSubtext = stringResource(R.string.label_speed_limit_fmt, dlLimitLabel),
                     uploadLabel = stringResource(R.string.label_upload),
                     uploadValue = ulDisplayValue,
-                    uploadUnit = "Mbps",
+                    uploadUnit = ulDisplayUnit,
                     uploadSubtext = stringResource(R.string.label_speed_limit_fmt, ulLimitLabel),
-                    isPopulated = isActive || uiState.trafficSnapshot.totalDownloadedBytes > 0L,
+                    isPopulated = showTestMetrics || isActive || uiState.trafficSnapshot.totalDownloadedBytes > 0L,
                 )
 
-                // 3. Centerpiece Non-Linear 0–100 Radial Speedometer Gauge (Tappable to Start/Stop)
+                // 3. Centerpiece Non-Linear 0–100 Radial Speedometer Gauge (Built-in Speed Test + Live Monitor)
                 NonLinearSpeedometerGauge(
-                    liveSpeedMbps = liveDlMbps,
-                    displayValueText = dlDisplayValue,
-                    displayUnitText = "Mbps",
+                    liveSpeedMbps = gaugeLiveMbps,
+                    displayValueText = gaugeDisplayValue,
+                    displayUnitText = gaugeDisplayUnit,
                     statusLabel = gaugeStatusLabel,
                     mode = gaugeMode,
-                    onClick = { onEvent(DashboardEvent.OnToggleVpnClick) },
-                    idleActionHint = stringResource(R.string.gauge_tap_to_start),
+                    onClick = onGaugeAction,
+                    directionIconRes = gaugeDirectionIcon,
+                    actionIconRes = gaugeActionIcon,
+                    actionLabel = gaugeActionLabel,
+                    secondaryBadgeText = gaugeSecondaryBadge,
+                    isActionDestructive = isSpeedTesting,
                 )
 
                 // 4. Tactile Instant Speed Stepper (Single Preset Selector + 1-Tap Quick Modes + Custom)
@@ -456,7 +583,7 @@ private fun LastSessionSummaryCard(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shadowTint = scheme.onSurface.copy(alpha = 0.07f)
+    val shadowTint = scheme.cardShadowColor()
 
     Card(
         modifier = modifier
@@ -521,7 +648,7 @@ private fun LastSessionSummaryCard(
                     text = "${stringResource(R.string.label_download)}: ${SpeedFormatter.formatBytes(summary.totalDownloadedBytes)}",
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.SemiBold,
-                    color = scheme.primary,
+                    color = scheme.accentForeground,
                 )
                 Text(
                     text = "${stringResource(R.string.label_upload)}: ${SpeedFormatter.formatBytes(summary.totalUploadedBytes)}",
@@ -570,7 +697,19 @@ private fun CustomSpeedSheetContent(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedTextField(
+        val scheme = MaterialTheme.colorScheme
+        val borderlessInputColors = TextFieldDefaults.colors(
+            focusedContainerColor = scheme.surfaceContainer,
+            unfocusedContainerColor = scheme.surfaceContainer,
+            errorContainerColor = scheme.errorContainer.copy(alpha = 0.45f),
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+            errorIndicatorColor = Color.Transparent,
+            focusedTextColor = scheme.onSurface,
+            unfocusedTextColor = scheme.onSurface,
+        )
+        TextField(
             value = dlInput,
             onValueChange = onDlChanged,
             label = { Text(stringResource(R.string.custom_speed_dl_label)) },
@@ -578,10 +717,11 @@ private fun CustomSpeedSheetContent(
             singleLine = true,
             isError = hasError,
             shape = Radius400,
+            colors = borderlessInputColors,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
+        TextField(
             value = ulInput,
             onValueChange = onUlChanged,
             label = { Text(stringResource(R.string.custom_speed_ul_label)) },
@@ -589,6 +729,7 @@ private fun CustomSpeedSheetContent(
             singleLine = true,
             isError = hasError,
             shape = Radius400,
+            colors = borderlessInputColors,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.fillMaxWidth(),
         )

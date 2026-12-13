@@ -5,7 +5,6 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,18 +36,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.shehabgo.speedinternet.R
+import com.shehabgo.speedinternet.core.model.AppLanguage
 import com.shehabgo.speedinternet.ui.components.DsButton
 import com.shehabgo.speedinternet.ui.components.DsButtonSize
 import com.shehabgo.speedinternet.ui.components.DsButtonVariant
 import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
+import com.shehabgo.speedinternet.ui.theme.accentForeground
+import com.shehabgo.speedinternet.ui.theme.cardShadowColor
 import kotlinx.coroutines.launch
 
 @Immutable
@@ -62,10 +70,12 @@ private data class OnboardingPage(
 fun OnboardingScreen(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier,
+    onSelectLanguage: (AppLanguage) -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
-    val shadowTint = scheme.onSurface.copy(alpha = 0.08f)
+    val shadowTint = scheme.cardShadowColor(lightAlpha = 0.08f, darkAlpha = 0.42f)
+    val isCurrentlyArabic = LocalLayoutDirection.current == LayoutDirection.Rtl
     val pages = remember {
         listOf(
             OnboardingPage(
@@ -109,12 +119,49 @@ fun OnboardingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = scheme.primary,
-                )
+                // Quick 1-tap language pill (switches directly between Arabic & English)
+                val targetLang = if (isCurrentlyArabic) AppLanguage.ENGLISH else AppLanguage.ARABIC
+                val toggleLabel = if (isCurrentlyArabic) {
+                    stringResource(R.string.settings_lang_en)
+                } else {
+                    stringResource(R.string.settings_lang_ar)
+                }
+                val toggleDesc = stringResource(R.string.settings_language_title)
+                Surface(
+                    onClick = { onSelectLanguage(targetLang) },
+                    shape = CircleShape,
+                    color = scheme.surface,
+                    modifier = Modifier
+                        .shadow(
+                            elevation = SpacingTokens.IconElevation,
+                            shape = CircleShape,
+                            ambientColor = shadowTint,
+                            spotColor = shadowTint,
+                        )
+                        .semantics(mergeDescendants = true) {
+                            role = Role.Button
+                            contentDescription = "$toggleDesc: $toggleLabel"
+                        },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_language),
+                            contentDescription = null,
+                            tint = scheme.accentForeground,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = toggleLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface,
+                        )
+                    }
+                }
                 if (!isLastPage) {
                     TextButton(
                         onClick = onFinished,
@@ -159,7 +206,6 @@ fun OnboardingScreen(
                         Box(
                             modifier = Modifier
                                 .padding(10.dp)
-                                .border(1.5.dp, scheme.outlineVariant, CircleShape)
                                 .clip(CircleShape)
                                 .background(scheme.primaryContainer),
                             contentAlignment = Alignment.Center,
@@ -167,7 +213,7 @@ fun OnboardingScreen(
                             Icon(
                                 painter = painterResource(page.iconRes),
                                 contentDescription = null,
-                                tint = scheme.primary,
+                                tint = scheme.accentForeground,
                                 modifier = Modifier.size(46.dp),
                             )
                         }
@@ -202,7 +248,7 @@ fun OnboardingScreen(
                 pages.indices.forEach { idx ->
                     val selected = idx == pagerState.currentPage
                     val color by animateColorAsState(
-                        targetValue = if (selected) scheme.primary else scheme.outline,
+                        targetValue = if (selected) scheme.accentForeground else scheme.outline,
                         animationSpec = tween(200),
                         label = "onboardingDotColor",
                     )

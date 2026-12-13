@@ -32,6 +32,7 @@ Google Play requires apps utilizing Android's `VpnService` to document their usa
 * **Browsing History & URLs:** None. We do not record the websites you visit, the content you access, or the services you use.
 * **DNS Queries:** None. DNS requests are resolved normally by your network provider or custom DNS configuration and are never logged or altered.
 * **Traffic Metrics:** Live download speed, live upload speed, session data consumption, and active flow counts are processed purely in device RAM (volatile memory) to power the real-time speedometer. These counters are reset upon session stop and never transmitted off your device.
+* **Optional Built-In Speed Test:** Only when you explicitly tap **"Test Speed"**, the app performs a brief, data-capped HTTPS throughput check (Ping, Download, Upload) against Cloudflare's public speed-test endpoint (`speed.cloudflare.com`) to display your real-time speed on the gauge. No personal identifiers, accounts, or browsing history are sent.
 * **App Preferences:** Your chosen speed caps, per-app limits, network profiles, and theme preferences are saved locally on your device via Android Jetpack DataStore.
 
 ---

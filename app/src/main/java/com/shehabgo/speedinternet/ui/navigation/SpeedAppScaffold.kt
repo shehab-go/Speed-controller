@@ -35,7 +35,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -87,9 +86,11 @@ import com.shehabgo.speedinternet.feature.profiles.ProfilesRoute
 import com.shehabgo.speedinternet.feature.profiles.ProfilesViewModel
 import com.shehabgo.speedinternet.feature.settings.SettingsRoute
 import com.shehabgo.speedinternet.feature.settings.SettingsViewModel
+import com.shehabgo.speedinternet.ui.components.AppTopAlertHost
 import com.shehabgo.speedinternet.ui.components.ConcentricPowerOrb
 import com.shehabgo.speedinternet.ui.components.VpnDisclosureDialog
 import com.shehabgo.speedinternet.ui.theme.Radius300
+import com.shehabgo.speedinternet.ui.theme.accentForeground
 import kotlinx.coroutines.launch
 
 enum class AppDestination(
@@ -122,6 +123,11 @@ fun SpeedAppScaffold(
             onFinished = {
                 coroutineScope.launch {
                     preferencesRepository.setOnboardingCompleted(true)
+                }
+            },
+            onSelectLanguage = { lang ->
+                coroutineScope.launch {
+                    preferencesRepository.setAppLanguage(lang)
                 }
             },
             modifier = modifier,
@@ -202,47 +208,20 @@ fun SpeedAppScaffold(
         }
     }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets.safeDrawing.only(
-            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-        ),
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        bottomBar = {
-            SpeedGaugeBottomNavBar(
-                currentRoute = currentRoute,
-                connectionState = connectionState,
-                onNavigate = { route ->
-                    if (currentRoute != route) {
-                        navController.navigate(route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    }
-                },
-                onTogglePower = ::handleToggleVpn,
-            )
-        },
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = AppDestination.DASHBOARD.route,
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
             modifier = Modifier.fillMaxSize(),
-        ) {
-            composable(AppDestination.DASHBOARD.route) {
-                val vm: DashboardViewModel = viewModel(
-                    factory = DashboardViewModel.Factory(preferencesRepository),
-                )
-                DashboardRoute(
-                    viewModel = vm,
-                    onToggleVpn = ::handleToggleVpn,
-                    onNavigateToProfiles = {
-                        if (currentRoute != AppDestination.PROFILES.route) {
-                            navController.navigate(AppDestination.PROFILES.route) {
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets.safeDrawing.only(
+                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+            ),
+            bottomBar = {
+                SpeedGaugeBottomNavBar(
+                    currentRoute = currentRoute,
+                    connectionState = connectionState,
+                    onNavigate = { route ->
+                        if (currentRoute != route) {
+                            navController.navigate(route) {
                                 popUpTo(navController.graph.findStartDestination().id) {
                                     saveState = true
                                 }
@@ -251,47 +230,81 @@ fun SpeedAppScaffold(
                             }
                         }
                     },
-                    snackbarHostState = snackbarHostState,
-                    contentPadding = innerPadding,
+                    onTogglePower = ::handleToggleVpn,
                 )
-            }
+            },
+        ) { innerPadding ->
+            NavHost(
+                navController = navController,
+                startDestination = AppDestination.DASHBOARD.route,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                composable(AppDestination.DASHBOARD.route) {
+                    val vm: DashboardViewModel = viewModel(
+                        factory = DashboardViewModel.Factory(preferencesRepository),
+                    )
+                    DashboardRoute(
+                        viewModel = vm,
+                        onToggleVpn = ::handleToggleVpn,
+                        onNavigateToProfiles = {
+                            if (currentRoute != AppDestination.PROFILES.route) {
+                                navController.navigate(AppDestination.PROFILES.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        },
+                        snackbarHostState = snackbarHostState,
+                        contentPadding = innerPadding,
+                    )
+                }
 
-            composable(AppDestination.APPS.route) {
-                val vm: AppsViewModel = viewModel(
-                    factory = AppsViewModel.Factory(
+                composable(AppDestination.APPS.route) {
+                    val vm: AppsViewModel = viewModel(
+                        factory = AppsViewModel.Factory(
+                            appsRepository = installedAppsRepository,
+                            preferencesRepository = preferencesRepository,
+                        ),
+                    )
+                    AppsRoute(
+                        viewModel = vm,
                         appsRepository = installedAppsRepository,
-                        preferencesRepository = preferencesRepository,
-                    ),
-                )
-                AppsRoute(
-                    viewModel = vm,
-                    appsRepository = installedAppsRepository,
-                    snackbarHostState = snackbarHostState,
-                    contentPadding = innerPadding,
-                )
-            }
+                        snackbarHostState = snackbarHostState,
+                        contentPadding = innerPadding,
+                    )
+                }
 
-            composable(AppDestination.PROFILES.route) {
-                val vm: ProfilesViewModel = viewModel(
-                    factory = ProfilesViewModel.Factory(preferencesRepository),
-                )
-                ProfilesRoute(
-                    viewModel = vm,
-                    contentPadding = innerPadding,
-                )
-            }
+                composable(AppDestination.PROFILES.route) {
+                    val vm: ProfilesViewModel = viewModel(
+                        factory = ProfilesViewModel.Factory(preferencesRepository),
+                    )
+                    ProfilesRoute(
+                        viewModel = vm,
+                        snackbarHostState = snackbarHostState,
+                        contentPadding = innerPadding,
+                    )
+                }
 
-            composable(AppDestination.SETTINGS.route) {
-                val vm: SettingsViewModel = viewModel(
-                    factory = SettingsViewModel.Factory(preferencesRepository),
-                )
-                SettingsRoute(
-                    viewModel = vm,
-                    snackbarHostState = snackbarHostState,
-                    contentPadding = innerPadding,
-                )
+                composable(AppDestination.SETTINGS.route) {
+                    val vm: SettingsViewModel = viewModel(
+                        factory = SettingsViewModel.Factory(preferencesRepository),
+                    )
+                    SettingsRoute(
+                        viewModel = vm,
+                        snackbarHostState = snackbarHostState,
+                        contentPadding = innerPadding,
+                    )
+                }
             }
         }
+
+        AppTopAlertHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
     }
 
     if (showDisclosureDialog) {
@@ -410,7 +423,6 @@ private fun SpeedGaugeBottomNavBar(
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .background(scheme.background, CircleShape)
                 .padding(4.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -436,7 +448,7 @@ private fun SpeedGaugeNavItem(
 ) {
     val scheme = MaterialTheme.colorScheme
     val contentColor by animateColorAsState(
-        targetValue = if (isSelected) scheme.primary else scheme.onSurfaceVariant,
+        targetValue = if (isSelected) scheme.accentForeground else scheme.onSurfaceVariant,
         animationSpec = tween(durationMillis = 180),
         label = "navColor",
     )

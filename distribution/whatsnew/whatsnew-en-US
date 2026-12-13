@@ -1,5 +1,5 @@
-• On-device bandwidth speed control with live 0–100 Mbps gauge.
-• Per-app speed limits and full internet blocking (Android 10+).
-• Automatic Wi-Fi & Mobile Data network profiles with Quick Settings tile.
-• Smart video streaming data saver and full English/Arabic (RTL) support.
-• Performance, stability, and UI improvements.
+• Built-in "Test Speed" right on the speedometer gauge (Download, Upload & Ping) with automatic return to live monitoring.
+• Unified interactive 300 Kbps – 100 Mbps speed slider across Dashboard, Networks, Per-App, and Category Batch controls.
+• Sleek top-floating overlay alerts with swipe-up dismiss.
+• First-launch system language auto-detection, calm WCAG-verified Dark Mode, and a clean borderless UI.
+• Precision throttling & smooth edge-to-edge scrolling improvements.

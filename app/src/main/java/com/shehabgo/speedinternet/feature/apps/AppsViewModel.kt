@@ -15,6 +15,7 @@ import com.shehabgo.speedinternet.core.model.AppThrottleRule
 import com.shehabgo.speedinternet.core.model.LimitPair
 import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.network.VpnStateHolder
+import com.shehabgo.speedinternet.ui.components.mbpsToBytesPerSec
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -474,8 +475,8 @@ class AppsViewModel(
         dlMbps < 0f -> LimitPair(SpeedUnit.BLOCKED, SpeedUnit.BLOCKED)
         dlMbps == 0f -> null
         else -> {
-            val dlBps = if (dlMbps < 1f) (dlMbps * 1000f * 125L).toLong() else (dlMbps * 125_000L).toLong()
-            val ulBps = if (ulMbps < 1f) (ulMbps * 1000f * 125L).toLong() else (ulMbps * 125_000L).toLong()
+            val dlBps = mbpsToBytesPerSec(dlMbps)
+            val ulBps = mbpsToBytesPerSec(ulMbps)
             LimitPair(dlBps, ulBps)
         }
     }

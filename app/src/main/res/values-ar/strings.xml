@@ -59,7 +59,7 @@
     <string name="preset_custom">مخصص</string>
 
     <!-- Prominent VPN Disclosure -->
-    <string name="disclosure_title">إفصاح صلاحية الـ VPN المحلي</string>
+    <string name="disclosure_title">إفصاح الـ VPN المحلي</string>
     <string name="disclosure_body">يستخدم التطبيق واجهة Android VpnService لإنشاء واجهة شبكة محلية بالكامل داخل جهازك للتحكم في سرعة الإنترنت. تتم معالجة الحزم وتقييد السرعة محلياً فقط، ولا يتم إرسال أي بيانات إلى خوادم خارجية أو أطراف ثالثة.</string>
     <string name="disclosure_bullet_local">معالجة وتقييد محلي 100% على الجهاز (بدون خوادم خارجية)</string>
     <string name="disclosure_bullet_privacy">لا يتم تسجيل أو جمع حركة تصفحك أو بياناتك الشخصية</string>
@@ -86,8 +86,8 @@
     <string name="apps_badge_custom">حد مخصص</string>
 
     <!-- Profiles Screen -->
-    <string name="profiles_title">الشبكات (Wi-Fi وبيانات الجوال)</string>
-    <string name="profiles_auto_toggle_title">التبديل التلقائي حسب الشبكة</string>
+    <string name="profiles_title">الشبكات</string>
+    <string name="profiles_auto_toggle_title">التبديل التلقائي</string>
     <string name="profiles_auto_toggle_desc">سرعة مختلفة تلقائياً عند الانتقال بين Wi-Fi وبيانات الجوال.</string>
     <string name="profiles_wifi_title">سرعة شبكة Wi-Fi</string>
     <string name="profiles_cellular_title">سرعة بيانات الجوال</string>
@@ -238,7 +238,7 @@
     <string name="onboarding_skip">تخطي</string>
     <string name="onboarding_next">التالي</string>
     <string name="onboarding_get_started">ابدأ الآن</string>
-    <string name="onboarding_page1_title">تحكّم بسرعة الإنترنت بسهولة</string>
+    <string name="onboarding_page1_title">تحكّم بسرعة الإنترنت</string>
     <string name="onboarding_page1_desc">اختر السرعة المناسبة واضغط تشغيل لإيقاف استنزاف الباقة فوراً.</string>
     <string name="onboarding_page2_title">محلي 100% بخصوصية تامة</string>
     <string name="onboarding_page2_desc">يعمل بالكامل على جهازك — بدون خوادم خارجية، بدون سجلات، وبدون إعلانات.</string>
@@ -309,7 +309,7 @@
     <string name="settings_open_source_body">حزمة lwIP TCP/IP (رخصة BSD 3-Clause)\nCopyright (c) 2001-2004 Swedish Institute of Computer Science.\nAll rights reserved.\n\nيُسمح بإعادة التوزيع والاستخدام في الصيغة المصدرية أو الثنائية مع الاحتفاظ بإشعار حقوق النشر وإخلاء المسؤولية المرفق مع الرخصة.\n\nمكتبات AndroidX Jetpack وKotlin Coroutines\nمرخصة بموجب رخصة Apache 2.0.</string>
     <string name="settings_contact_support_title">التواصل مع الدعم الفني</string>
     <string name="settings_contact_support_desc">أرسل ملاحظاتك أو أبلغ عن مشكلة عبر support@shehabgo.com</string>
-    <string name="settings_reset_defaults_title">إعادة ضبط الإعدادات الافتراضية</string>
+    <string name="settings_reset_defaults_title">إعادة ضبط الإعدادات</string>
     <string name="settings_reset_defaults_desc">استعادة حدود السرعة وقواعد التطبيقات وإعدادات المحرك الافتراضية.</string>
     <string name="settings_reset_confirm_title">إعادة ضبط كافة الإعدادات؟</string>
     <string name="settings_reset_confirm_desc">سيؤدي هذا إلى إعادة حدود السرعة وقواعد التطبيقات وملفات الشبكات والمظهر واللغة للوضع الافتراضي.</string>
@@ -340,7 +340,7 @@
     <string name="apps_advanced_filters_title">خيارات التصفية المتقدمة</string>
     <string name="apps_routing_mode_title">نطاق تطبيق التحكم</string>
     <string name="apps_routing_mode_desc">اختر ما إذا كان التحديد يُطبّق على كل التطبيقات أو المحددة فقط أو باستثناء تطبيقات معينة.</string>
-    <string name="apps_show_offline_system_title">إظهار تطبيقات النظام غير المتصلة</string>
+    <string name="apps_show_offline_system_title">تطبيقات النظام غير المتصلة</string>
     <string name="apps_show_offline_system_desc">عرض أدوات مثل الساعة والكاميرا والحاسبة التي لا تستخدم الإنترنت.</string>
     <string name="apps_status_global">يتبع السرعة العامة</string>
     <string name="apps_status_custom">سرعة مخصّصة</string>
@@ -352,4 +352,19 @@
     <string name="speed_tier_10mbps_title">10 Mbps · سرعة عالية</string>
     <string name="speed_tier_10mbps_desc">بث HD سلس وتحميل سريع</string>
     <string name="profiles_auto_hint_off">اختر أي سرعة بالأسفل لتفعيل التبديل التلقائي فوراً.</string>
+    <string name="cd_speed_scale_slider">شريط التمرير لتحديد السرعة من 300 Kbps إلى 100 Mbps</string>
+    <string name="action_apply_speed_fmt">تطبيق %1$s</string>
+    <string name="quick_picker_custom_scale_title">تحديد السرعة (\u2066300 Kbps – 100 Mbps\u2069)</string>
+    <string name="action_test_speed">اختبر السرعة</string>
+    <string name="action_stop_test">إيقاف الاختبار</string>
+    <string name="action_test_again">إعادة الاختبار</string>
+    <string name="speed_test_pinging">جاري قياس الاستجابة…</string>
+    <string name="speed_test_downloading">جاري اختبار التنزيل…</string>
+    <string name="speed_test_uploading">جاري اختبار الرفع…</string>
+    <string name="speed_test_ping_fmt">الاستجابة %1$d ms</string>
+    <string name="speed_test_via_vpn_fmt">الاستجابة %1$d ms · عبر التحكم النشط</string>
+    <string name="speed_test_line_speed_fmt">الاستجابة %1$d ms · سرعة الخط الأصلية</string>
+    <string name="speed_test_error_no_internet">لا يوجد اتصال بالإنترنت لإجراء اختبار السرعة.</string>
+    <string name="speed_test_error_timeout">انتهت مهلة اختبار السرعة. حاول مرة أخرى.</string>
+    <string name="speed_test_error_server">تعذر الوصول لخادم اختبار السرعة. أعد المحاولة.</string>
 </resources>

@@ -2,23 +2,18 @@
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,17 +22,21 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -56,8 +55,12 @@ import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.ui.theme.Radius500
 import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
+import com.shehabgo.speedinternet.ui.theme.accentForeground
+import com.shehabgo.speedinternet.ui.theme.cardShadowColor
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 @Immutable
 data class StepperSpeedTier(
@@ -68,13 +71,12 @@ data class StepperSpeedTier(
 )
 
 /**
- * Multi-scale speed progression:
+ * Multi-scale capped speed progression (26 tiers):
  * - 300 Kbps .. 900 Kbps (step 100 Kbps)
  * - 1 Mbps .. 10 Mbps (step 1 Mbps)
  * - 20 Mbps .. 100 Mbps (step 10 Mbps)
- * - Unlimited (0f)
  */
-val DefaultStepperTiers: List<StepperSpeedTier> = buildList {
+val DefaultCappedStepperTiers: List<StepperSpeedTier> = buildList {
     for (kbps in 300..900 step 100) {
         val dl = kbps / 1000f
         val descRes = if (kbps <= 600) R.string.speed_tier_300k_desc else R.string.speed_tier_1mbps_desc
@@ -95,13 +97,329 @@ val DefaultStepperTiers: List<StepperSpeedTier> = buildList {
         val descRes = if (mbps <= 40) R.string.speed_tier_15mbps_desc else R.string.speed_tier_25mbps_desc
         add(StepperSpeedTier(dl, dl * 0.5f, R.string.speed_tier_25mbps_title, descRes))
     }
-    add(StepperSpeedTier(0f, 0f, R.string.speed_tier_unlimited_title, R.string.speed_tier_unlimited_desc))
 }
 
 /**
- * Speed Gauge Utility Tactile Speed Stepper.
- * Floating soft-elevated white 20dp card with circular [-] / [+] controls,
- * tangerine primary accent, tabular numeric readout, and animated multi-scale progress bar.
+ * Full multi-scale speed progression (27 tiers) including Unlimited (0f) at the top end.
+ */
+val DefaultStepperTiers: List<StepperSpeedTier> = DefaultCappedStepperTiers +
+    StepperSpeedTier(0f, 0f, R.string.speed_tier_unlimited_title, R.string.speed_tier_unlimited_desc)
+
+/**
+ * Converts a decimal Mbps value (e.g. 0.3f for 300 Kbps, 0.7f for 700 Kbps, 4f for 4 Mbps)
+ * to exact bytes per second using rounding to avoid IEEE-754 float truncation (e.g. 699 Kbps).
+ */
+fun mbpsToBytesPerSec(mbps: Float): Long {
+    if (mbps <= 0f) return 0L
+    return (mbps.toDouble() * 125_000.0).roundToLong().coerceAtLeast(SpeedUnit.MIN_LIMIT_BYTES_PER_SEC)
+}
+
+/**
+ * Finds the nearest tier index in [tiers] for [currentDlMbps].
+ */
+fun nearestStepperTierIndex(
+    currentDlMbps: Float,
+    tiers: List<StepperSpeedTier> = DefaultStepperTiers,
+): Int {
+    if (tiers.isEmpty()) return 0
+    if (currentDlMbps <= 0f) {
+        return tiers.indexOfFirst { it.dlMbps == 0f }.takeIf { it >= 0 } ?: tiers.lastIndex
+    }
+    val cappedIndices = tiers.indices.filter { tiers[it].dlMbps > 0f }
+    return cappedIndices.minByOrNull { idx -> abs(tiers[idx].dlMbps - currentDlMbps) } ?: 0
+}
+
+/**
+ * Formats a Mbps float into (numberPart, unitPart) suitable for tabular display readouts.
+ */
+fun formatStepperSpeedParts(dlMbps: Float, openLabel: String): Pair<String, String> = when {
+    dlMbps <= 0f -> "∞" to openLabel
+    dlMbps < 0.95f -> (dlMbps * 1000f).roundToInt().toString() to "Kbps"
+    abs(dlMbps - dlMbps.roundToInt().toFloat()) < 0.05f -> dlMbps.roundToInt().toString() to "Mbps"
+    else -> String.format(Locale.US, "%.1f", dlMbps) to "Mbps"
+}
+
+/**
+ * Formats a Mbps float into a compact single-line label (e.g. "300 Kbps", "4 Mbps", "∞").
+ */
+fun formatStepperSpeedLabel(dlMbps: Float, openLabel: String): String {
+    val (num, unit) = formatStepperSpeedParts(dlMbps, openLabel)
+    return if (dlMbps <= 0f) "$num $unit" else "$num $unit"
+}
+
+/**
+ * Reusable interactive multi-scale speed stepper + draggable slider (`300K · 1M · 10M · 100M [· ∞]`).
+ *
+ * Used consistently across Dashboard, Network Profiles (Wi-Fi / Mobile), Per-App Speed Picker,
+ * and Category Batch Controls so users have the exact same progressive control everywhere.
+ *
+ * Dragging updates the readout locally at 60fps with tactile ticks and commits only once on release,
+ * preventing DataStore write or snackbar spam.
+ */
+@Composable
+fun SpeedTierStepperControls(
+    currentDlMbps: Float,
+    onSpeedChange: (dlMbps: Float, ulMbps: Float) -> Unit,
+    modifier: Modifier = Modifier,
+    tiers: List<StepperSpeedTier> = DefaultStepperTiers,
+    enabled: Boolean = true,
+    compact: Boolean = false,
+    showDescription: Boolean = true,
+    onDraggingSpeedPreview: ((dlMbps: Float, ulMbps: Float) -> Unit)? = null,
+) {
+    val haptics = LocalHapticFeedback.current
+    val scheme = MaterialTheme.colorScheme
+
+    val settledIndex = remember(currentDlMbps, tiers) {
+        nearestStepperTierIndex(currentDlMbps, tiers)
+    }
+    var draggingIndex by remember(tiers) { mutableStateOf<Int?>(null) }
+
+    val displayIndex = (draggingIndex ?: settledIndex).coerceIn(0, tiers.lastIndex)
+    val activeTier = tiers[displayIndex]
+
+    // Preserve exact custom value readout (e.g. 1.5 Mbps or 350 Kbps) when idle and not matching a standard tier.
+    val displayedDlMbps = if (draggingIndex != null) {
+        activeTier.dlMbps
+    } else if (currentDlMbps > 0f && activeTier.dlMbps > 0f && abs(activeTier.dlMbps - currentDlMbps) > 0.05f) {
+        currentDlMbps
+    } else {
+        activeTier.dlMbps
+    }
+
+    val canDecrement = enabled && displayIndex > 0
+    val canIncrement = enabled && displayIndex < tiers.lastIndex
+    val decreaseCd = stringResource(R.string.cd_decrease_speed_limit)
+    val increaseCd = stringResource(R.string.cd_increase_speed_limit)
+    val sliderCd = stringResource(R.string.cd_speed_scale_slider)
+    val openLabel = stringResource(R.string.stepper_open)
+    val hasUnlimitedTier = remember(tiers) { tiers.any { it.dlMbps <= 0f } }
+    val milestones = remember(hasUnlimitedTier) {
+        if (hasUnlimitedTier) {
+            listOf("300K", "1M", "10M", "100M", "∞")
+        } else {
+            listOf("300K", "1M", "10M", "100M")
+        }
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else SpacingTokens.Spacing200),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            val minusBg by animateColorAsState(
+                targetValue = if (canDecrement) scheme.surfaceContainer else scheme.surfaceContainer.copy(alpha = 0.45f),
+                label = "minusBg",
+            )
+            val minusContentColor by animateColorAsState(
+                targetValue = if (canDecrement) scheme.onSurface else scheme.onSurfaceVariant.copy(alpha = 0.35f),
+                label = "minusColor",
+            )
+
+            Surface(
+                onClick = {
+                    if (canDecrement) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        val newTier = tiers[displayIndex - 1]
+                        onSpeedChange(newTier.dlMbps, newTier.ulMbps)
+                    }
+                },
+                enabled = canDecrement,
+                shape = CircleShape,
+                color = minusBg,
+                shadowElevation = 0.dp,
+                tonalElevation = 0.dp,
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .size(48.dp)
+                    .semantics {
+                        role = Role.Button
+                        contentDescription = decreaseCd
+                    },
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "−",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = minusContentColor,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                AnimatedContent(
+                    targetState = displayedDlMbps,
+                    transitionSpec = {
+                        val targetOrder = if (targetState <= 0f) Float.MAX_VALUE else targetState
+                        val initialOrder = if (initialState <= 0f) Float.MAX_VALUE else initialState
+                        if (targetOrder > initialOrder) {
+                            (slideInVertically { height -> height / 3 } + fadeIn(tween(140))) togetherWith
+                                (slideOutVertically { height -> -height / 3 } + fadeOut(tween(100)))
+                        } else {
+                            (slideInVertically { height -> -height / 3 } + fadeIn(tween(140))) togetherWith
+                                (slideOutVertically { height -> height / 3 } + fadeOut(tween(100)))
+                        }
+                    },
+                    label = "stepperDigit",
+                ) { targetDlMbps ->
+                    val (numberText, unitText) = formatStepperSpeedParts(targetDlMbps, openLabel)
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Text(
+                            text = numberText,
+                            style = (
+                                if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayMedium
+                                ).copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.onSurface,
+                            maxLines = 1,
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = unitText,
+                            style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.accentForeground,
+                            maxLines = 1,
+                            modifier = Modifier.padding(bottom = if (compact) 3.dp else 4.dp),
+                        )
+                    }
+                }
+
+                if (showDescription) {
+                    Text(
+                        text = stringResource(activeTier.descRes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            val plusBg by animateColorAsState(
+                targetValue = if (canIncrement) scheme.primary else scheme.surfaceContainer.copy(alpha = 0.45f),
+                label = "plusBg",
+            )
+            val plusContentColor by animateColorAsState(
+                targetValue = if (canIncrement) scheme.onPrimary else scheme.onSurfaceVariant.copy(alpha = 0.35f),
+                label = "plusColor",
+            )
+
+            Surface(
+                onClick = {
+                    if (canIncrement) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        val newTier = tiers[displayIndex + 1]
+                        onSpeedChange(newTier.dlMbps, newTier.ulMbps)
+                    }
+                },
+                enabled = canIncrement,
+                shape = CircleShape,
+                color = plusBg,
+                shadowElevation = 0.dp,
+                tonalElevation = 0.dp,
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .size(48.dp)
+                    .semantics {
+                        role = Role.Button
+                        contentDescription = increaseCd
+                    },
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "+",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = plusContentColor,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+
+        // Interactive draggable multi-scale slider (300K · 1M · 10M · 100M [· ∞])
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Slider(
+                value = displayIndex.toFloat(),
+                onValueChange = { raw ->
+                    val snapped = raw.roundToInt().coerceIn(0, tiers.lastIndex)
+                    val previous = draggingIndex ?: settledIndex
+                    if (snapped != previous) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
+                    draggingIndex = snapped
+                    val previewTier = tiers[snapped]
+                    onDraggingSpeedPreview?.invoke(previewTier.dlMbps, previewTier.ulMbps)
+                },
+                onValueChangeFinished = {
+                    val committed = draggingIndex
+                    draggingIndex = null
+                    if (committed != null) {
+                        val tier = tiers[committed.coerceIn(0, tiers.lastIndex)]
+                        onSpeedChange(tier.dlMbps, tier.ulMbps)
+                    }
+                },
+                valueRange = 0f..tiers.lastIndex.toFloat(),
+                steps = (tiers.size - 2).coerceAtLeast(0),
+                enabled = enabled,
+                colors = SliderDefaults.colors(
+                    thumbColor = scheme.primary,
+                    activeTrackColor = scheme.accentForeground,
+                    inactiveTrackColor = scheme.surfaceContainer,
+                    activeTickColor = Color.Transparent,
+                    inactiveTickColor = Color.Transparent,
+                    disabledThumbColor = scheme.onSurfaceVariant.copy(alpha = 0.35f),
+                    disabledActiveTrackColor = scheme.onSurfaceVariant.copy(alpha = 0.25f),
+                    disabledInactiveTrackColor = scheme.surfaceContainer.copy(alpha = 0.45f),
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = sliderCd },
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                milestones.forEach { milestone ->
+                    Text(
+                        text = milestone,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Speed Gauge Utility Tactile Speed Stepper Card (Dashboard).
+ * Floating soft-elevated borderless 20dp card combining [SpeedTierStepperControls]
+ * with a header Custom button, optional active profile badge, and 1-tap quick pills.
  */
 @Composable
 fun TactileSpeedStepper(
@@ -116,28 +434,7 @@ fun TactileSpeedStepper(
 ) {
     val haptics = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
-    val shadowTint = scheme.onSurface.copy(alpha = 0.07f)
-
-    val currentIndex = remember(currentDlMbps, tiers) {
-        if (currentDlMbps <= 0f) {
-            tiers.indexOfFirst { it.dlMbps == 0f }.takeIf { it >= 0 } ?: (tiers.size - 1)
-        } else {
-            val cappedIndices = tiers.indices.filter { tiers[it].dlMbps > 0f }
-            cappedIndices.minByOrNull { idx -> abs(tiers[idx].dlMbps - currentDlMbps) } ?: 0
-        }
-    }
-
-    val activeTier = tiers[currentIndex.coerceIn(0, tiers.lastIndex)]
-    val canDecrement = enabled && currentIndex > 0
-    val canIncrement = enabled && currentIndex < tiers.lastIndex
-    val decreaseCd = stringResource(R.string.cd_decrease_speed_limit)
-    val increaseCd = stringResource(R.string.cd_increase_speed_limit)
-
-    val progressFraction by animateFloatAsState(
-        targetValue = if (tiers.size <= 1) 1f else (currentIndex.toFloat() / (tiers.size - 1).toFloat()).coerceIn(0.03f, 1f),
-        animationSpec = tween(durationMillis = 200),
-        label = "stepperProgress",
-    )
+    val shadowTint = scheme.cardShadowColor()
 
     Card(
         modifier = modifier
@@ -172,7 +469,7 @@ fun TactileSpeedStepper(
                     Icon(
                         painter = painterResource(R.drawable.ic_speed),
                         contentDescription = null,
-                        tint = scheme.primary,
+                        tint = scheme.accentForeground,
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
@@ -203,7 +500,7 @@ fun TactileSpeedStepper(
                             Icon(
                                 painter = painterResource(R.drawable.ic_tune),
                                 contentDescription = null,
-                                tint = scheme.primary,
+                                tint = scheme.accentForeground,
                                 modifier = Modifier.size(14.dp),
                             )
                             Text(
@@ -228,7 +525,7 @@ fun TactileSpeedStepper(
                         text = managedProfileBadge,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = scheme.primary,
+                        color = scheme.accentForeground,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -237,194 +534,14 @@ fun TactileSpeedStepper(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                val minusBg by animateColorAsState(
-                    targetValue = if (canDecrement) scheme.surfaceContainer else scheme.surfaceContainer.copy(alpha = 0.45f),
-                    label = "minusBg",
-                )
-                val minusContentColor by animateColorAsState(
-                    targetValue = if (canDecrement) scheme.onSurface else scheme.onSurfaceVariant.copy(alpha = 0.35f),
-                    label = "minusColor",
-                )
-
-                Surface(
-                    onClick = {
-                        if (canDecrement) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            val newTier = tiers[currentIndex - 1]
-                            onSpeedChange(newTier.dlMbps, newTier.ulMbps)
-                        }
-                    },
-                    enabled = canDecrement,
-                    shape = CircleShape,
-                    color = minusBg,
-                    border = BorderStroke(1.dp, scheme.outlineVariant),
-                    shadowElevation = 0.dp,
-                    tonalElevation = 0.dp,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .size(48.dp)
-                        .semantics {
-                            role = Role.Button
-                            contentDescription = decreaseCd
-                        },
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "−",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = minusContentColor,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    AnimatedContent(
-                        targetState = activeTier,
-                        transitionSpec = {
-                            val targetOrder = if (targetState.dlMbps <= 0f) Float.MAX_VALUE else targetState.dlMbps
-                            val initialOrder = if (initialState.dlMbps <= 0f) Float.MAX_VALUE else initialState.dlMbps
-                            if (targetOrder > initialOrder) {
-                                (slideInVertically { height -> height / 2 } + fadeIn(tween(160))) togetherWith
-                                    (slideOutVertically { height -> -height / 2 } + fadeOut(tween(120)))
-                            } else {
-                                (slideInVertically { height -> -height / 2 } + fadeIn(tween(160))) togetherWith
-                                    (slideOutVertically { height -> height / 2 } + fadeOut(tween(120)))
-                            }
-                        },
-                        label = "stepperDigit",
-                    ) { targetTier ->
-                        Row(
-                            verticalAlignment = Alignment.Bottom,
-                            horizontalArrangement = Arrangement.Center,
-                        ) {
-                            val numberText = when {
-                                targetTier.dlMbps <= 0f -> "∞"
-                                targetTier.dlMbps < 1f -> (targetTier.dlMbps * 1000f).roundToInt().toString()
-                                else -> targetTier.dlMbps.roundToInt().toString()
-                            }
-                            val unitText = when {
-                                targetTier.dlMbps <= 0f -> stringResource(R.string.stepper_open)
-                                targetTier.dlMbps < 1f -> "Kbps"
-                                else -> "Mbps"
-                            }
-                            Text(
-                                text = numberText,
-                                style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.Bold,
-                                color = scheme.onSurface,
-                            )
-                            Spacer(Modifier.width(5.dp))
-                            Text(
-                                text = unitText,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = scheme.primary,
-                                modifier = Modifier.padding(bottom = 4.dp),
-                            )
-                        }
-                    }
-
-                    Text(
-                        text = stringResource(activeTier.descRes),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                val plusBg by animateColorAsState(
-                    targetValue = if (canIncrement) scheme.primary else scheme.surfaceContainer.copy(alpha = 0.45f),
-                    label = "plusBg",
-                )
-                val plusContentColor by animateColorAsState(
-                    targetValue = if (canIncrement) scheme.onPrimary else scheme.onSurfaceVariant.copy(alpha = 0.35f),
-                    label = "plusColor",
-                )
-
-                Surface(
-                    onClick = {
-                        if (canIncrement) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            val newTier = tiers[currentIndex + 1]
-                            onSpeedChange(newTier.dlMbps, newTier.ulMbps)
-                        }
-                    },
-                    enabled = canIncrement,
-                    shape = CircleShape,
-                    color = plusBg,
-                    shadowElevation = 0.dp,
-                    tonalElevation = 0.dp,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .size(48.dp)
-                        .semantics {
-                            role = Role.Button
-                            contentDescription = increaseCd
-                        },
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "+",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = plusContentColor,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
-            }
-
-            // Sleek multi-scale progress track (300K · 1M · 10M · 100M · ∞)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(CircleShape)
-                        .background(scheme.surfaceContainer),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(progressFraction)
-                            .fillMaxHeight()
-                            .clip(CircleShape)
-                            .background(scheme.primary),
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    listOf("300K", "1M", "10M", "100M", "∞").forEach { milestone ->
-                        Text(
-                            text = milestone,
-                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                            color = scheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
+            SpeedTierStepperControls(
+                currentDlMbps = currentDlMbps,
+                onSpeedChange = onSpeedChange,
+                tiers = tiers,
+                enabled = enabled,
+                compact = false,
+                showDescription = true,
+            )
 
             // 1-Tap Quick Mode Pills (Saver 1M · Balanced 4M · Open ∞)
             Row(
@@ -451,8 +568,7 @@ fun TactileSpeedStepper(
                         },
                         enabled = enabled,
                         shape = CircleShape,
-                        color = if (isMatched) scheme.primary else scheme.background,
-                        border = if (isMatched) null else BorderStroke(1.dp, scheme.outlineVariant),
+                        color = if (isMatched) scheme.primary else scheme.surfaceContainer,
                         modifier = Modifier
                             .weight(1f)
                             .minimumInteractiveComponentSize(),

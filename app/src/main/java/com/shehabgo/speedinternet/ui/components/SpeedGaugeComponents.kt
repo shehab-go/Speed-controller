@@ -10,10 +10,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,6 +72,9 @@ import com.shehabgo.speedinternet.ui.theme.Radius450
 import com.shehabgo.speedinternet.ui.theme.Radius500
 import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
+import com.shehabgo.speedinternet.ui.theme.accentForeground
+import com.shehabgo.speedinternet.ui.theme.cardShadowColor
+import com.shehabgo.speedinternet.ui.theme.isDarkSurface
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -112,7 +113,7 @@ fun SpeedGaugeSquircleButton(
 ) {
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
-    val shadowTint = scheme.onSurface.copy(alpha = 0.08f)
+    val shadowTint = scheme.cardShadowColor(lightAlpha = 0.08f, darkAlpha = 0.38f)
 
     Surface(
         onClick = {
@@ -167,7 +168,7 @@ fun DirectionArrowBadge(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = scheme.primary,
+            tint = scheme.accentForeground,
             modifier = Modifier.size(14.dp),
         )
     }
@@ -191,7 +192,7 @@ fun SplitSpeedMetricCard(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shadowTint = scheme.onSurface.copy(alpha = 0.07f)
+    val shadowTint = scheme.cardShadowColor()
     val figureColor by animateColorAsState(
         targetValue = if (isPopulated) scheme.onSurface else scheme.onSurfaceVariant.copy(alpha = 0.65f),
         animationSpec = tween(220),
@@ -360,6 +361,11 @@ fun NonLinearSpeedometerGauge(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     idleActionHint: String? = null,
+    @DrawableRes directionIconRes: Int = R.drawable.ic_arrow_downward,
+    @DrawableRes actionIconRes: Int = R.drawable.ic_speed,
+    actionLabel: String? = null,
+    secondaryBadgeText: String? = null,
+    isActionDestructive: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
@@ -383,39 +389,40 @@ fun NonLinearSpeedometerGauge(
     )
 
     val trackColor = scheme.surfaceContainer
-    val activeColor = scheme.primary
+    val activeColor = scheme.accentForeground
     val tickMutedColor = scheme.onSurfaceVariant.copy(alpha = 0.7f)
     val tickReachedColor = scheme.onSurface
-    val pivotColor = scheme.surface
-    val pivotShadowColor = scheme.onSurface.copy(alpha = 0.14f)
+    val pivotColor = if (scheme.isDarkSurface) scheme.surfaceContainerHigh else scheme.surface
+    val pivotShadowColor = scheme.cardShadowColor(lightAlpha = 0.14f, darkAlpha = 0.55f)
     val tickBaseStyle = MaterialTheme.typography.labelMedium.copy(
         fontSize = 13.sp,
         fontFeatureSettings = "tnum",
     )
 
-    val containerModifier = if (onClick != null) {
-        modifier
+    val dialModifier = if (onClick != null) {
+        Modifier
             .fillMaxWidth()
+            .height(206.dp)
             .clip(Radius500)
             .clickable(
                 role = Role.Button,
-                onClickLabel = idleActionHint ?: statusLabel,
+                onClickLabel = actionLabel ?: idleActionHint ?: statusLabel,
             ) {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
     } else {
-        modifier.fillMaxWidth()
+        Modifier
+            .fillMaxWidth()
+            .height(206.dp)
     }
 
     Column(
-        modifier = containerModifier,
+        modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(206.dp)
+            modifier = dialModifier
                 .semantics {
                     contentDescription = "$displayValueText $displayUnitText · $statusLabel"
                 },
@@ -525,21 +532,32 @@ fun NonLinearSpeedometerGauge(
         ) { targetMode ->
             when (targetMode) {
                 SpeedometerVisualMode.CONNECTING -> {
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp)
                             .padding(top = 4.dp),
-                        contentAlignment = Alignment.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = statusLabel.uppercase(),
+                            text = statusLabel,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.1.sp,
                             color = scheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
+                        if (actionLabel != null && onClick != null) {
+                            GaugeActionPill(
+                                label = actionLabel,
+                                iconRes = actionIconRes,
+                                isDestructive = isActionDestructive,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onClick()
+                                },
+                            )
+                        }
                     }
                 }
 
@@ -549,54 +567,131 @@ fun NonLinearSpeedometerGauge(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.padding(top = 2.dp),
                     ) {
-                        Text(
-                            text = displayValueText,
-                            style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.Bold,
-                            color = scheme.onSurface,
-                        )
-                        Text(
-                            text = displayUnitText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = scheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        DirectionArrowBadge(iconRes = R.drawable.ic_arrow_downward)
-                    }
-                }
-
-                SpeedometerVisualMode.IDLE -> {
-                    Surface(
-                        shape = CircleShape,
-                        color = scheme.primaryContainer,
-                        border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.30f)),
-                        modifier = Modifier.padding(top = 2.dp),
-                    ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.Bottom,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_power),
-                                contentDescription = null,
-                                tint = scheme.primary,
-                                modifier = Modifier.size(14.dp),
+                            Text(
+                                text = displayValueText,
+                                style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.Bold,
+                                color = scheme.onSurface,
                             )
                             Text(
-                                text = idleActionHint ?: statusLabel,
-                                style = MaterialTheme.typography.labelMedium,
+                                text = displayUnitText,
+                                style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = scheme.primary,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                color = scheme.accentForeground,
+                                modifier = Modifier.padding(bottom = 6.dp),
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            DirectionArrowBadge(iconRes = directionIconRes)
+                            if (!secondaryBadgeText.isNullOrBlank()) {
+                                Text(
+                                    text = secondaryBadgeText,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = scheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        if (actionLabel != null && onClick != null) {
+                            Spacer(Modifier.height(4.dp))
+                            GaugeActionPill(
+                                label = actionLabel,
+                                iconRes = actionIconRes,
+                                isDestructive = isActionDestructive,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onClick()
+                                },
                             )
                         }
                     }
                 }
+
+                SpeedometerVisualMode.IDLE -> {
+                    GaugeActionPill(
+                        label = actionLabel ?: idleActionHint ?: statusLabel,
+                        iconRes = actionIconRes,
+                        isDestructive = false,
+                        onClick = if (onClick != null) {
+                            {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onClick()
+                            }
+                        } else {
+                            null
+                        },
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun GaugeActionPill(
+    label: String,
+    @DrawableRes iconRes: Int,
+    isDestructive: Boolean,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val containerColor = if (isDestructive) scheme.errorContainer else scheme.primaryContainer
+    val contentColor = if (isDestructive) {
+        if (scheme.isDarkSurface) scheme.onErrorContainer else scheme.error
+    } else {
+        scheme.accentForeground
+    }
+
+    val content: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(15.dp),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = contentColor,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = containerColor,
+            modifier = modifier.minimumInteractiveComponentSize(),
+            content = content,
+        )
+    } else {
+        Surface(
+            shape = CircleShape,
+            color = containerColor,
+            modifier = modifier,
+            content = content,
+        )
     }
 }
 
@@ -610,7 +705,7 @@ fun SignalStrengthBars(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val activeColor = if (isInverted) scheme.onPrimary else scheme.primary
+    val activeColor = if (isInverted) scheme.onPrimary else scheme.accentForeground
     val inactiveColor = if (isInverted) scheme.onPrimary.copy(alpha = 0.36f) else scheme.outline
     val heights = remember { listOf(5.dp, 8.dp, 11.dp, 14.dp) }
 
@@ -647,7 +742,7 @@ fun FloatingSelectorPill(
 ) {
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
-    val shadowTint = scheme.onSurface.copy(alpha = 0.07f)
+    val shadowTint = scheme.cardShadowColor()
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -821,22 +916,34 @@ fun ConcentricPowerOrb(
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
 
+    val isDark = scheme.isDarkSurface
     val containerColor by animateColorAsState(
-        targetValue = if (isActive) scheme.primary else scheme.primaryContainer,
+        targetValue = when {
+            isActive -> scheme.primary
+            isDark -> scheme.surfaceContainerHigh
+            else -> scheme.primaryContainer
+        },
         animationSpec = tween(220),
         label = "orbBg",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (isActive) scheme.onPrimary else scheme.primary,
+        targetValue = if (isActive) scheme.onPrimary else scheme.accentForeground,
         animationSpec = tween(220),
         label = "orbContent",
     )
-    val innerRingColor by animateColorAsState(
-        targetValue = if (isActive) scheme.onPrimary.copy(alpha = 0.32f) else scheme.primary.copy(alpha = 0.38f),
+    val innerDiscColor by animateColorAsState(
+        targetValue = when {
+            isActive -> scheme.onPrimary.copy(alpha = 0.14f)
+            else -> scheme.surface
+        },
         animationSpec = tween(220),
-        label = "orbRing",
+        label = "orbDisc",
     )
-    val shadowTint = if (isActive) scheme.primary.copy(alpha = 0.44f) else scheme.primary.copy(alpha = 0.28f)
+    val shadowTint = when {
+        isActive -> scheme.primary.copy(alpha = if (isDark) 0.48f else 0.44f)
+        isDark -> Color.Black.copy(alpha = 0.50f)
+        else -> scheme.primary.copy(alpha = 0.24f)
+    }
     val isProminent = sizeDp >= 64
 
     Surface(
@@ -848,7 +955,6 @@ fun ConcentricPowerOrb(
         shape = CircleShape,
         color = containerColor,
         contentColor = contentColor,
-        border = if (!isActive) BorderStroke(2.dp, scheme.primary.copy(alpha = 0.65f)) else null,
         modifier = modifier
             .minimumInteractiveComponentSize()
             .size(sizeDp.dp)
@@ -865,12 +971,9 @@ fun ConcentricPowerOrb(
     ) {
         Box(
             modifier = Modifier
-                .padding(if (isProminent) 5.dp else 4.dp)
-                .border(
-                    width = if (isProminent) 1.5.dp else 1.dp,
-                    color = innerRingColor,
-                    shape = CircleShape,
-                ),
+                .padding(if (isProminent) 6.dp else 4.dp)
+                .clip(CircleShape)
+                .background(innerDiscColor),
             contentAlignment = Alignment.Center,
         ) {
             if (isTransitioning) {
@@ -938,7 +1041,7 @@ fun SettingsHairlineRow(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = scheme.primary,
+            tint = scheme.accentForeground,
             modifier = Modifier
                 .padding(top = 2.dp)
                 .size(22.dp),
@@ -961,6 +1064,8 @@ fun SettingsHairlineRow(
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = scheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = caption,
@@ -1007,8 +1112,7 @@ fun <T> DsSegmentedPillRow(
 
     Surface(
         shape = Radius400,
-        color = scheme.background,
-        border = BorderStroke(1.dp, scheme.outlineVariant),
+        color = scheme.surfaceContainer,
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(

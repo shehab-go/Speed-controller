@@ -2,7 +2,6 @@
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
@@ -14,6 +13,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,22 +31,30 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -63,28 +72,44 @@ import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.SpeedFormatter
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.model.SpeedUnit
-import com.shehabgo.speedinternet.ui.components.DsChip
-import com.shehabgo.speedinternet.ui.components.DsChipVariant
-import com.shehabgo.speedinternet.ui.components.EmptyStateCard
-import com.shehabgo.speedinternet.ui.components.ErrorActionBanner
-import com.shehabgo.speedinternet.ui.components.PocketHairlineDivider
+import com.shehabgo.speedinternet.ui.components.DsAlertVariant
 import com.shehabgo.speedinternet.ui.components.PocketScreenHeader
 import com.shehabgo.speedinternet.ui.components.ShimmerListPlaceholder
 import com.shehabgo.speedinternet.ui.components.SignalStrengthBars
+import com.shehabgo.speedinternet.ui.components.SpeedTierStepperControls
+import com.shehabgo.speedinternet.ui.components.showTopAlert
 import com.shehabgo.speedinternet.ui.theme.Radius200
 import com.shehabgo.speedinternet.ui.theme.Radius400
 import com.shehabgo.speedinternet.ui.theme.Radius500
 import com.shehabgo.speedinternet.ui.theme.Radius600
 import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
+import com.shehabgo.speedinternet.ui.theme.accentForeground
+import com.shehabgo.speedinternet.ui.theme.cardShadowColor
 
 @Composable
 fun ProfilesRoute(
     viewModel: ProfilesViewModel,
+    snackbarHostState: SnackbarHostState,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
+    val resources by rememberUpdatedState(LocalResources.current)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val saveError = (uiState as? ProfilesUiState.Content)?.saveError == true
+    LaunchedEffect(saveError) {
+        if (saveError) {
+            snackbarHostState.showTopAlert(
+                message = resources.getString(R.string.error_native_failed),
+                variant = DsAlertVariant.Error,
+                actionLabel = resources.getString(R.string.action_retry),
+                withDismissAction = true,
+                duration = SnackbarDuration.Long,
+            )
+            viewModel.onEvent(ProfilesEvent.OnDismissSaveError)
+        }
+    }
 
     ProfilesScreen(
         uiState = uiState,
@@ -102,7 +127,7 @@ fun ProfilesScreen(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shadowTint = scheme.onSurface.copy(alpha = 0.07f)
+    val shadowTint = scheme.cardShadowColor()
 
     when (uiState) {
         ProfilesUiState.Loading -> {
@@ -126,12 +151,18 @@ fun ProfilesScreen(
                 NetworkTransport.NONE -> stringResource(R.string.network_none)
             }
 
+            val layoutDirection = LocalLayoutDirection.current
             Column(
                 modifier = modifier
                     .fillMaxSize()
                     .background(scheme.background)
-                    .padding(contentPadding)
+                    .padding(
+                        top = contentPadding.calculateTopPadding(),
+                        start = contentPadding.calculateStartPadding(layoutDirection),
+                        end = contentPadding.calculateEndPadding(layoutDirection),
+                    )
                     .verticalScroll(rememberScrollState())
+                    .padding(bottom = contentPadding.calculateBottomPadding())
                     .padding(horizontal = SpacingTokens.Spacing500, vertical = SpacingTokens.Spacing300),
                 verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing400),
             ) {
@@ -140,14 +171,6 @@ fun ProfilesScreen(
                     title = stringResource(R.string.profiles_title),
                     subtitle = stringResource(R.string.profiles_auto_toggle_desc),
                 )
-
-                AnimatedVisibility(visible = uiState.saveError) {
-                    ErrorActionBanner(
-                        message = stringResource(R.string.error_native_failed),
-                        actionLabel = stringResource(R.string.action_retry),
-                        onActionClick = { onEvent(ProfilesEvent.OnDismissSaveError) },
-                    )
-                }
 
                 // Floating White Auto-Switch Card (Tangerine Accent when active)
                 val isAutoEnabled = uiState.rules.usePerNetworkProfiles
@@ -161,7 +184,6 @@ fun ProfilesScreen(
                             spotColor = if (isAutoEnabled) scheme.primary.copy(alpha = 0.14f) else shadowTint,
                         ),
                     colors = CardDefaults.cardColors(containerColor = scheme.surface),
-                    border = if (isAutoEnabled) BorderStroke(1.2.dp, scheme.primary.copy(alpha = 0.45f)) else null,
                     shape = Radius500,
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 ) {
@@ -187,7 +209,7 @@ fun ProfilesScreen(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_network_switch),
                                     contentDescription = null,
-                                    tint = if (isAutoEnabled) scheme.onPrimary else scheme.primary,
+                                    tint = if (isAutoEnabled) scheme.onPrimary else scheme.accentForeground,
                                     modifier = Modifier.size(22.dp),
                                 )
                             }
@@ -202,6 +224,8 @@ fun ProfilesScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = scheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = if (isAutoEnabled) {
@@ -221,7 +245,7 @@ fun ProfilesScreen(
                                 checkedTrackColor = scheme.primary,
                                 uncheckedThumbColor = scheme.onSurfaceVariant,
                                 uncheckedTrackColor = scheme.surfaceContainer,
-                                uncheckedBorderColor = scheme.outline,
+                                uncheckedBorderColor = Color.Transparent,
                             ),
                         )
                     }
@@ -244,9 +268,8 @@ fun ProfilesScreen(
                     limit = uiState.rules.wifiLimit,
                     unit = uiState.preferredUnit,
                     unlimitedLabel = unlimitedLabel,
-                    presetOptions = listOf(1L, 4L, 10L, 0L),
-                    onSelectPreset = { mbps ->
-                        onEvent(ProfilesEvent.OnSelectPresetSpeed(ProfileTargetNetwork.WIFI, mbps))
+                    onSpeedChange = { dlMbps, ulMbps ->
+                        onEvent(ProfilesEvent.OnSelectSpeedMbps(ProfileTargetNetwork.WIFI, dlMbps, ulMbps))
                     },
                     onCustomClick = {
                         onEvent(ProfilesEvent.OnEditProfile(ProfileTargetNetwork.WIFI))
@@ -262,9 +285,8 @@ fun ProfilesScreen(
                     limit = uiState.rules.cellularLimit,
                     unit = uiState.preferredUnit,
                     unlimitedLabel = unlimitedLabel,
-                    presetOptions = listOf(1L, 4L, 10L, 0L),
-                    onSelectPreset = { mbps ->
-                        onEvent(ProfilesEvent.OnSelectPresetSpeed(ProfileTargetNetwork.CELLULAR, mbps))
+                    onSpeedChange = { dlMbps, ulMbps ->
+                        onEvent(ProfilesEvent.OnSelectSpeedMbps(ProfileTargetNetwork.CELLULAR, dlMbps, ulMbps))
                     },
                     onCustomClick = {
                         onEvent(ProfilesEvent.OnEditProfile(ProfileTargetNetwork.CELLULAR))
@@ -306,28 +328,25 @@ private fun SmartNetworkProfileCard(
     limit: SpeedLimitConfig,
     unit: SpeedUnit,
     unlimitedLabel: String,
-    presetOptions: List<Long>,
-    onSelectPreset: (Long) -> Unit,
+    onSpeedChange: (dlMbps: Float, ulMbps: Float) -> Unit,
     onCustomClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
-    val currentMbps = if (limit.downloadBytesPerSec <= 0L) 0L else limit.downloadBytesPerSec / 125_000L
-    val dlFormatted = SpeedFormatter.formatRate(limit.downloadBytesPerSec, unit, unlimitedLabel)
-    val shadowTint = if (isCurrentNetwork) scheme.primary.copy(alpha = 0.14f) else scheme.onSurface.copy(alpha = 0.07f)
+    val currentDlMbps = if (limit.downloadBytesPerSec <= 0L) 0f else limit.downloadBytesPerSec / 125_000f
+    val shadowTint = if (isCurrentNetwork) scheme.primary.copy(alpha = 0.14f) else scheme.cardShadowColor()
 
     val signalBars = when {
         limit.downloadBytesPerSec <= 0L -> 4
-        currentMbps >= 12L -> 4
-        currentMbps >= 6L -> 3
-        currentMbps >= 2L -> 2
+        currentDlMbps >= 12f -> 4
+        currentDlMbps >= 6f -> 3
+        currentDlMbps >= 2f -> 2
         else -> 1
     }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = scheme.surface),
-        border = if (isCurrentNetwork) BorderStroke(1.5.dp, scheme.primary.copy(alpha = 0.55f)) else null,
         shape = Radius500,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier
@@ -343,7 +362,7 @@ private fun SmartNetworkProfileCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -358,7 +377,7 @@ private fun SmartNetworkProfileCard(
                         Icon(
                             painter = painterResource(iconRes),
                             contentDescription = null,
-                            tint = if (isCurrentNetwork) scheme.onPrimary else scheme.primary,
+                            tint = if (isCurrentNetwork) scheme.onPrimary else scheme.accentForeground,
                             modifier = Modifier.size(22.dp),
                         )
                     }
@@ -374,6 +393,8 @@ private fun SmartNetworkProfileCard(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = scheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         if (isCurrentNetwork) {
                             Surface(
@@ -399,64 +420,47 @@ private fun SmartNetworkProfileCard(
 
                 Column(
                     horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     SignalStrengthBars(level = signalBars)
-                    Text(
-                        text = dlFormatted,
-                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.primary,
-                        maxLines = 1,
-                    )
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.profiles_select_speed_title),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onSurfaceVariant,
-                )
-
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    presetOptions.forEach { mbps ->
-                        val isSelected = (mbps == 0L && limit.downloadBytesPerSec <= 0L) ||
-                            (mbps > 0L && currentMbps == mbps)
-                        val label = when (mbps) {
-                            0L -> stringResource(R.string.profiles_unlimited_speed)
-                            else -> "$mbps Mbps"
+                    Surface(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onCustomClick()
+                        },
+                        shape = CircleShape,
+                        color = scheme.surfaceContainer,
+                        modifier = Modifier.minimumInteractiveComponentSize(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_tune),
+                                contentDescription = null,
+                                tint = scheme.accentForeground,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.action_custom_short),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = scheme.onSurface,
+                                maxLines = 1,
+                            )
                         }
-
-                        DsChip(
-                            label = label,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSelectPreset(mbps)
-                            },
-                            variant = if (isSelected) DsChipVariant.Selected else DsChipVariant.Default,
-                            leadingIcon = if (isSelected) {
-                                {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_check),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                }
-                            } else null,
-                        )
                     }
-
-                    DsChip(
-                        label = stringResource(R.string.profiles_custom_speed),
-                        onClick = onCustomClick,
-                        variant = DsChipVariant.Default,
-                    )
                 }
             }
+
+            SpeedTierStepperControls(
+                currentDlMbps = currentDlMbps,
+                onSpeedChange = onSpeedChange,
+                compact = true,
+                showDescription = false,
+            )
         }
     }
 }
@@ -500,26 +504,40 @@ private fun ProfileLimitEditorDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedTextField(
+                val scheme = MaterialTheme.colorScheme
+                val borderlessInputColors = TextFieldDefaults.colors(
+                    focusedContainerColor = scheme.surfaceContainer,
+                    unfocusedContainerColor = scheme.surfaceContainer,
+                    errorContainerColor = scheme.errorContainer.copy(alpha = 0.45f),
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent,
+                    errorIndicatorColor = Color.Transparent,
+                    focusedTextColor = scheme.onSurface,
+                    unfocusedTextColor = scheme.onSurface,
+                )
+                TextField(
                     value = dlInput,
                     onValueChange = onDlChanged,
                     label = { Text(stringResource(R.string.label_download)) },
                     suffix = { Text(suffix) },
                     isError = hasError,
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     shape = Radius400,
+                    colors = borderlessInputColors,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                TextField(
                     value = ulInput,
                     onValueChange = onUlChanged,
                     label = { Text(stringResource(R.string.label_upload)) },
                     suffix = { Text(suffix) },
                     isError = hasError,
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     shape = Radius400,
+                    colors = borderlessInputColors,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (hasError) {

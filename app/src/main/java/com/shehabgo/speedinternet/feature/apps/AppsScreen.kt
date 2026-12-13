@@ -3,9 +3,12 @@
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +17,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,8 +44,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -52,6 +55,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -69,8 +74,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -85,23 +91,31 @@ import com.shehabgo.speedinternet.core.data.InstalledAppsRepository
 import com.shehabgo.speedinternet.core.model.AppCategory
 import com.shehabgo.speedinternet.core.model.AppFilterMode
 import com.shehabgo.speedinternet.core.model.AppThrottleRule
+import com.shehabgo.speedinternet.core.model.SpeedFormatter
 import com.shehabgo.speedinternet.core.model.SpeedUnit
+import com.shehabgo.speedinternet.ui.components.DefaultCappedStepperTiers
 import com.shehabgo.speedinternet.ui.components.DsAlertVariant
 import com.shehabgo.speedinternet.ui.components.DsChip
 import com.shehabgo.speedinternet.ui.components.DsChipVariant
 import com.shehabgo.speedinternet.ui.components.DsSegmentedPillRow
-import com.shehabgo.speedinternet.ui.components.DsToastAlert
 import com.shehabgo.speedinternet.ui.components.EmptyStateCard
 import com.shehabgo.speedinternet.ui.components.ErrorActionBanner
 import com.shehabgo.speedinternet.ui.components.PocketHairlineDivider
 import com.shehabgo.speedinternet.ui.components.PocketScreenHeader
 import com.shehabgo.speedinternet.ui.components.ShimmerListPlaceholder
 import com.shehabgo.speedinternet.ui.components.SignalStrengthBars
+import com.shehabgo.speedinternet.ui.components.SpeedTierStepperControls
+import com.shehabgo.speedinternet.ui.components.TopFloatingAlertCard
+import com.shehabgo.speedinternet.ui.components.formatStepperSpeedLabel
+import com.shehabgo.speedinternet.ui.components.showTopAlert
 import com.shehabgo.speedinternet.ui.theme.Radius400
 import com.shehabgo.speedinternet.ui.theme.Radius500
 import com.shehabgo.speedinternet.ui.theme.Radius600
 import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
+import com.shehabgo.speedinternet.ui.theme.accentForeground
+import com.shehabgo.speedinternet.ui.theme.cardShadowColor
+import com.shehabgo.speedinternet.ui.theme.isDarkSurface
 
 @Composable
 fun AppsRoute(
@@ -131,9 +145,9 @@ fun AppsRoute(
                         effect.count,
                         resources.getString(catRes),
                     )
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    val result = snackbarHostState.showSnackbar(
+                    val result = snackbarHostState.showTopAlert(
                         message = msg,
+                        variant = DsAlertVariant.Success,
                         actionLabel = resources.getString(R.string.action_undo),
                         duration = SnackbarDuration.Long,
                     )
@@ -143,9 +157,9 @@ fun AppsRoute(
                 }
 
                 AppsEffect.ShowResetDone -> {
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    val result = snackbarHostState.showSnackbar(
+                    val result = snackbarHostState.showTopAlert(
                         message = resources.getString(R.string.snackbar_apps_reset),
+                        variant = DsAlertVariant.Info,
                         actionLabel = resources.getString(R.string.action_undo),
                         duration = SnackbarDuration.Long,
                     )
@@ -154,6 +168,20 @@ fun AppsRoute(
                     }
                 }
             }
+        }
+    }
+
+    val contentState = uiState as? AppsUiState.Content
+    val isEmptyOnlySelected = contentState?.filterMode == AppFilterMode.ONLY_SELECTED &&
+        contentState.selectedPackagesCount == 0
+    LaunchedEffect(isEmptyOnlySelected) {
+        if (isEmptyOnlySelected) {
+            snackbarHostState.showTopAlert(
+                message = resources.getString(R.string.apps_only_selected_empty_warning),
+                variant = DsAlertVariant.Warning,
+                withDismissAction = true,
+                duration = SnackbarDuration.Long,
+            )
         }
     }
 
@@ -238,19 +266,28 @@ fun AppsScreen(
                 )
             }
 
-            LazyColumn(
+            val layoutDirection = LocalLayoutDirection.current
+            Box(
                 modifier = modifier
                     .fillMaxSize()
-                    .background(scheme.background)
-                    .padding(contentPadding),
-                contentPadding = PaddingValues(
-                    start = SpacingTokens.Spacing500,
-                    end = SpacingTokens.Spacing500,
-                    top = SpacingTokens.Spacing300,
-                    bottom = SpacingTokens.Spacing700,
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .background(scheme.background),
             ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(
+                            top = contentPadding.calculateTopPadding(),
+                            start = contentPadding.calculateStartPadding(layoutDirection),
+                            end = contentPadding.calculateEndPadding(layoutDirection),
+                        ),
+                    contentPadding = PaddingValues(
+                        start = SpacingTokens.Spacing500,
+                        end = SpacingTokens.Spacing500,
+                        top = SpacingTokens.Spacing300 + if (uiState.pendingRoutingChangesCount > 0) 76.dp else 0.dp,
+                        bottom = contentPadding.calculateBottomPadding() + SpacingTokens.Spacing700,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                 item(key = "apps_controls_header", contentType = "header") {
                     Column(
                         modifier = Modifier
@@ -273,39 +310,48 @@ fun AppsScreen(
                             onActionClick = { showAdvancedFilters = true },
                         )
 
-                        AnimatedVisibility(visible = uiState.pendingRoutingChangesCount > 0) {
-                            DsToastAlert(
-                                message = stringResource(R.string.apps_pending_changes_fmt, uiState.pendingRoutingChangesCount),
-                                variant = DsAlertVariant.Info,
-                                actionLabel = stringResource(R.string.apps_apply_changes_btn),
-                                onAction = { onEvent(AppsEvent.OnApplyPendingRoutingChanges) },
-                                onDismiss = { onEvent(AppsEvent.OnDiscardPendingRoutingChanges) },
-                            )
-                        }
-
-                        AnimatedVisibility(
-                            visible = uiState.filterMode == AppFilterMode.ONLY_SELECTED && uiState.selectedPackagesCount == 0,
-                        ) {
-                            DsToastAlert(
-                                message = stringResource(R.string.apps_only_selected_empty_warning),
-                                variant = DsAlertVariant.Warning,
-                            )
-                        }
-
-                        // Compact indicator if user explicitly switched to Selected or Exclude mode on Android 10+
+                        // Sleek compact mode indicator pill if user switched to Selected or Exclude mode
                         if (uiState.perAppCustomSupported && uiState.filterMode != AppFilterMode.ALL_APPS) {
-                            DsToastAlert(
-                                message = stringResource(
-                                    if (uiState.filterMode == AppFilterMode.ONLY_SELECTED) {
-                                        R.string.apps_active_mode_banner_only
-                                    } else {
-                                        R.string.apps_active_mode_banner_exclude
-                                    },
-                                ),
-                                variant = DsAlertVariant.Info,
-                                actionLabel = stringResource(R.string.apps_filter_all),
-                                onAction = { onEvent(AppsEvent.OnFilterModeChanged(AppFilterMode.ALL_APPS)) },
-                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = scheme.primaryContainer,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            if (uiState.filterMode == AppFilterMode.ONLY_SELECTED) {
+                                                R.string.apps_active_mode_banner_only
+                                            } else {
+                                                R.string.apps_active_mode_banner_exclude
+                                            },
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = scheme.onPrimaryContainer,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    TextButton(
+                                        onClick = { onEvent(AppsEvent.OnFilterModeChanged(AppFilterMode.ALL_APPS)) },
+                                        modifier = Modifier.minimumInteractiveComponentSize(),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.apps_filter_all),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = scheme.accentForeground,
+                                        )
+                                    }
+                                }
+                            }
                         }
 
                         AppSearchField(
@@ -381,6 +427,29 @@ fun AppsScreen(
                             },
                         )
                     }
+                }
+            }
+
+                // Pinned top floating bar for pending routing changes so it stays reachable while scrolling
+                AnimatedVisibility(
+                    visible = uiState.pendingRoutingChangesCount > 0,
+                    enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(tween(180)),
+                    exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(tween(150)),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(
+                            top = contentPadding.calculateTopPadding() + 10.dp,
+                            start = contentPadding.calculateStartPadding(layoutDirection) + 16.dp,
+                            end = contentPadding.calculateEndPadding(layoutDirection) + 16.dp,
+                        ),
+                ) {
+                    TopFloatingAlertCard(
+                        message = stringResource(R.string.apps_pending_changes_fmt, uiState.pendingRoutingChangesCount),
+                        variant = DsAlertVariant.Info,
+                        actionLabel = stringResource(R.string.apps_apply_changes_btn),
+                        onAction = { onEvent(AppsEvent.OnApplyPendingRoutingChanges) },
+                        onDismiss = { onEvent(AppsEvent.OnDiscardPendingRoutingChanges) },
+                    )
                 }
             }
 
@@ -532,7 +601,7 @@ fun AppsScreen(
                                     checkedTrackColor = scheme.primary,
                                     uncheckedThumbColor = scheme.onSurfaceVariant,
                                     uncheckedTrackColor = scheme.surfaceContainer,
-                                    uncheckedBorderColor = scheme.outline,
+                                    uncheckedBorderColor = Color.Transparent,
                                 ),
                             )
                         }
@@ -663,7 +732,11 @@ private fun CategoryBatchActionCard(
 ) {
     val haptics = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
-    val shadowTint = scheme.onSurface.copy(alpha = 0.07f)
+    val shadowTint = scheme.cardShadowColor()
+    val openLabel = stringResource(R.string.stepper_open)
+    var batchDlMbps by remember(category) { mutableStateOf(1f) }
+    var batchUlMbps by remember(category) { mutableStateOf(0.5f) }
+
     val categoryName = when (category) {
         AppCategory.ALL -> stringResource(R.string.category_all)
         AppCategory.SOCIAL -> stringResource(R.string.category_social)
@@ -672,6 +745,7 @@ private fun CategoryBatchActionCard(
         AppCategory.TOOLS -> stringResource(R.string.category_tools)
         AppCategory.SYSTEM -> stringResource(R.string.category_system)
     }
+    val selectedSpeedLabel = formatStepperSpeedLabel(batchDlMbps, openLabel)
 
     Card(
         modifier = modifier
@@ -690,7 +764,7 @@ private fun CategoryBatchActionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -706,7 +780,7 @@ private fun CategoryBatchActionCard(
                     Icon(
                         painter = painterResource(R.drawable.ic_speed),
                         contentDescription = null,
-                        tint = scheme.primary,
+                        tint = scheme.accentForeground,
                         modifier = Modifier.size(15.dp),
                     )
                 }
@@ -715,6 +789,8 @@ private fun CategoryBatchActionCard(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Text(
@@ -722,72 +798,97 @@ private fun CategoryBatchActionCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
             )
+
+            SpeedTierStepperControls(
+                currentDlMbps = batchDlMbps,
+                onSpeedChange = { dl, ul ->
+                    batchDlMbps = dl
+                    batchUlMbps = ul
+                },
+                onDraggingSpeedPreview = { dl, ul ->
+                    batchDlMbps = dl
+                    batchUlMbps = ul
+                },
+                tiers = DefaultCappedStepperTiers,
+                compact = true,
+                showDescription = false,
+            )
+
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                DsChip(
-                    label = "300 Kbps",
+                Button(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onBatchSetSpeed(0.3f, 0.15f)
+                        onBatchSetSpeed(batchDlMbps, batchUlMbps)
                     },
-                    variant = DsChipVariant.Warning,
-                )
-                DsChip(
-                    label = "1 Mbps",
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onBatchSetSpeed(1f, 0.5f)
-                    },
-                    variant = DsChipVariant.Warning,
-                )
-                DsChip(
-                    label = "2 Mbps",
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onBatchSetSpeed(2f, 1f)
-                    },
-                    variant = DsChipVariant.Warning,
-                )
-                DsChip(
-                    label = "4 Mbps",
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onBatchSetSpeed(4f, 2f)
-                    },
-                    variant = DsChipVariant.Warning,
-                )
-                DsChip(
-                    label = stringResource(R.string.badge_app_global),
+                    shape = Radius400,
+                    modifier = Modifier
+                        .weight(1.4f)
+                        .minimumInteractiveComponentSize(),
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_apply_speed_fmt, selectedSpeedLabel),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Surface(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onBatchSetSpeed(0f, 0f)
                     },
-                    variant = DsChipVariant.Default,
-                )
-                DsChip(
-                    label = stringResource(R.string.badge_app_blocked),
+                    shape = Radius400,
+                    color = scheme.surfaceContainer,
+                    modifier = Modifier
+                        .weight(0.9f)
+                        .minimumInteractiveComponentSize(),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.badge_app_global),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Surface(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onBatchSetSpeed(-1f, -1f)
                     },
-                    variant = DsChipVariant.Error,
-                )
+                    shape = Radius400,
+                    color = scheme.errorContainer,
+                    modifier = Modifier
+                        .weight(0.8f)
+                        .minimumInteractiveComponentSize(),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.badge_app_blocked),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.onErrorContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         }
     }
 }
-
-private data class AppSpeedOption(
-    val dlMbps: Float,
-    val ulMbps: Float,
-    val titleRes: Int,
-    val descRes: Int,
-    val iconRes: Int,
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -807,6 +908,7 @@ private fun QuickSpeedPickerSheet(
 ) {
     val haptics = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.isDarkSurface
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showManualInput by remember { mutableStateOf(false) }
     val suffix = when (unit) {
@@ -814,16 +916,20 @@ private fun QuickSpeedPickerSheet(
         SpeedUnit.MB_PER_SEC -> "MB/s"
         SpeedUnit.MBPS -> "Mbps"
     }
+    val openLabel = stringResource(R.string.stepper_open)
 
-    val options = remember {
-        listOf(
-            AppSpeedOption(0f, 0f, R.string.tier_default_title, R.string.tier_default_desc, R.drawable.ic_wifi),
-            AppSpeedOption(1f, 0.5f, R.string.speed_tier_1mbps_title, R.string.speed_tier_1mbps_desc, R.drawable.ic_speed),
-            AppSpeedOption(4f, 2f, R.string.speed_tier_4mbps_title, R.string.speed_tier_4mbps_desc, R.drawable.ic_speed),
-            AppSpeedOption(10f, 5f, R.string.speed_tier_10mbps_title, R.string.speed_tier_10mbps_desc, R.drawable.ic_shield),
-            AppSpeedOption(-1f, -1f, R.string.tier_blocked_title, R.string.tier_blocked_desc, R.drawable.ic_close),
-        )
+    val initialDlMbps = remember(currentDlBps, isBlocked) {
+        if (!isBlocked && currentDlBps != null && currentDlBps > 0L) {
+            (currentDlBps / 125_000f).coerceIn(0.3f, 100f)
+        } else {
+            1f
+        }
     }
+    var draftDlMbps by remember(appName, currentDlBps, isBlocked) { mutableStateOf(initialDlMbps) }
+    var draftUlMbps by remember(appName, currentDlBps, isBlocked) { mutableStateOf(initialDlMbps * 0.5f) }
+
+    val isGlobalSelected = currentDlBps == null && !isBlocked
+    val draftLabel = formatStepperSpeedLabel(draftDlMbps, openLabel)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -837,7 +943,7 @@ private fun QuickSpeedPickerSheet(
                 .imePadding()
                 .padding(horizontal = 20.dp, vertical = 8.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -853,7 +959,7 @@ private fun QuickSpeedPickerSheet(
                     Icon(
                         painter = painterResource(R.drawable.ic_apps),
                         contentDescription = null,
-                        tint = scheme.primary,
+                        tint = scheme.accentForeground,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -875,77 +981,147 @@ private fun QuickSpeedPickerSheet(
 
             PocketHairlineDivider()
 
-            Column(
+            // Quick Mode Row: Follow Global vs Block Internet
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                options.forEach { opt ->
-                    val isSelected = when {
-                        opt.dlMbps == -1f -> isBlocked
-                        opt.dlMbps == 0f -> currentDlBps == null && !isBlocked
-                        else -> {
-                            val targetBps = (opt.dlMbps * 125_000L).toLong()
-                            currentDlBps != null && kotlin.math.abs(currentDlBps - targetBps) < 50_000L
-                        }
+                val globalSolidLight = isGlobalSelected && !isDark
+                Surface(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelectTier(0f, 0f)
+                    },
+                    shape = Radius400,
+                    color = when {
+                        isGlobalSelected && isDark -> scheme.primaryContainer
+                        isGlobalSelected -> scheme.primary
+                        else -> scheme.surface
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_wifi),
+                            contentDescription = null,
+                            tint = when {
+                                globalSolidLight -> scheme.onPrimary
+                                isGlobalSelected -> scheme.accentForeground
+                                else -> scheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.tier_default_title),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = when {
+                                globalSolidLight -> scheme.onPrimary
+                                isGlobalSelected -> scheme.accentForeground
+                                else -> scheme.onSurface
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    val isDestructive = opt.dlMbps == -1f
+                }
 
-                    Surface(
+                val blockSolidLight = isBlocked && !isDark
+                val destructiveInk = if (isDark) scheme.onErrorContainer else scheme.error
+                Surface(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelectTier(-1f, -1f)
+                    },
+                    shape = Radius400,
+                    color = when {
+                        isBlocked && isDark -> scheme.errorContainer
+                        isBlocked -> scheme.error
+                        else -> scheme.surface
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = null,
+                            tint = if (blockSolidLight) scheme.onError else destructiveInk,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.tier_blocked_title),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = if (blockSolidLight) scheme.onError else destructiveInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+
+            // Full Progressive 300 Kbps – 100 Mbps Stepper & Interactive Slider
+            Surface(
+                shape = Radius500,
+                color = scheme.surface,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.quick_picker_custom_scale_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onSurfaceVariant,
+                    )
+
+                    SpeedTierStepperControls(
+                        currentDlMbps = draftDlMbps,
+                        onSpeedChange = { dl, ul ->
+                            draftDlMbps = dl
+                            draftUlMbps = ul
+                        },
+                        onDraggingSpeedPreview = { dl, ul ->
+                            draftDlMbps = dl
+                            draftUlMbps = ul
+                        },
+                        tiers = DefaultCappedStepperTiers,
+                        compact = true,
+                        showDescription = true,
+                    )
+
+                    Button(
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelectTier(opt.dlMbps, opt.ulMbps)
+                            onSelectTier(draftDlMbps, draftUlMbps)
                         },
                         shape = Radius400,
-                        color = when {
-                            isSelected && isDestructive -> scheme.error
-                            isSelected -> scheme.primary
-                            else -> scheme.surface
-                        },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize(),
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(opt.iconRes),
-                                contentDescription = null,
-                                tint = when {
-                                    isSelected -> scheme.onPrimary
-                                    isDestructive -> scheme.error
-                                    else -> scheme.primary
-                                },
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(opt.titleRes),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = when {
-                                        isSelected -> scheme.onPrimary
-                                        isDestructive -> scheme.error
-                                        else -> scheme.onSurface
-                                    },
-                                )
-                                Text(
-                                    text = stringResource(opt.descRes),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (isSelected) scheme.onPrimary.copy(alpha = 0.85f) else scheme.onSurfaceVariant,
-                                )
-                            }
-                            if (isSelected) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = scheme.onPrimary,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
+                        Text(
+                            text = stringResource(R.string.action_apply_speed_fmt, draftLabel),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
@@ -959,6 +1135,7 @@ private fun QuickSpeedPickerSheet(
                 Text(
                     text = stringResource(R.string.label_advanced_manual_input),
                     style = MaterialTheme.typography.labelLarge,
+                    color = scheme.accentForeground,
                 )
             }
 
@@ -972,7 +1149,18 @@ private fun QuickSpeedPickerSheet(
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                     )
-                    OutlinedTextField(
+                    val borderlessInputColors = TextFieldDefaults.colors(
+                        focusedContainerColor = scheme.surfaceContainer,
+                        unfocusedContainerColor = scheme.surfaceContainer,
+                        errorContainerColor = scheme.errorContainer.copy(alpha = 0.45f),
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent,
+                        errorIndicatorColor = Color.Transparent,
+                        focusedTextColor = scheme.onSurface,
+                        unfocusedTextColor = scheme.onSurface,
+                    )
+                    TextField(
                         value = dlInput,
                         onValueChange = onDlChanged,
                         label = { Text(stringResource(R.string.custom_speed_dl_label)) },
@@ -981,9 +1169,10 @@ private fun QuickSpeedPickerSheet(
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         shape = Radius400,
+                        colors = borderlessInputColors,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    OutlinedTextField(
+                    TextField(
                         value = ulInput,
                         onValueChange = onUlChanged,
                         label = { Text(stringResource(R.string.custom_speed_ul_label)) },
@@ -992,6 +1181,7 @@ private fun QuickSpeedPickerSheet(
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         shape = Radius400,
+                        colors = borderlessInputColors,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (hasError) {
@@ -1034,9 +1224,9 @@ private fun AppSearchField(
     onQueryChange: (String) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shadowTint = scheme.onSurface.copy(alpha = 0.07f)
+    val shadowTint = scheme.cardShadowColor()
 
-    OutlinedTextField(
+    TextField(
         value = query,
         onValueChange = onQueryChange,
         placeholder = {
@@ -1070,11 +1260,13 @@ private fun AppSearchField(
             }
         } else null,
         shape = Radius400,
-        colors = OutlinedTextFieldDefaults.colors(
+        colors = TextFieldDefaults.colors(
             focusedContainerColor = scheme.surface,
             unfocusedContainerColor = scheme.surface,
-            focusedBorderColor = scheme.primary,
-            unfocusedBorderColor = Color.Transparent,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+            errorIndicatorColor = Color.Transparent,
             focusedTextColor = scheme.onSurface,
             unfocusedTextColor = scheme.onSurface,
         ),
@@ -1127,15 +1319,27 @@ private fun AppFloatingPillRow(
         }
     }
 
+    val isDark = scheme.isDarkSurface
+    val useSolidFill = isSelectedPill && !isDark
+    val blockedInk = if (isDark) scheme.onErrorContainer else scheme.error
+
     val containerColor by animateColorAsState(
-        targetValue = if (isSelectedPill) scheme.primary else scheme.surface,
+        targetValue = when {
+            isSelectedPill && isDark -> scheme.primaryContainer
+            isSelectedPill -> scheme.primary
+            isBlocked && isDark -> scheme.errorContainer.copy(alpha = 0.72f)
+            else -> scheme.surface
+        },
         animationSpec = tween(180),
         label = "appRowBg",
     )
-    val titleColor = if (isSelectedPill) scheme.onPrimary else scheme.onSurface
-    val subtitleColor = if (isSelectedPill) scheme.onPrimary.copy(alpha = 0.82f) else scheme.onSurfaceVariant
-    val dividerColor = if (isSelectedPill) scheme.onPrimary.copy(alpha = 0.28f) else scheme.outlineVariant
-    val shadowTint = if (isSelectedPill) scheme.primary.copy(alpha = 0.26f) else scheme.onSurface.copy(alpha = 0.06f)
+    val titleColor = if (useSolidFill) scheme.onPrimary else scheme.onSurface
+    val subtitleColor = if (useSolidFill) scheme.onPrimary.copy(alpha = 0.82f) else scheme.onSurfaceVariant
+    val dividerColor = if (useSolidFill) scheme.onPrimary.copy(alpha = 0.28f) else scheme.outlineVariant
+    val shadowTint = when {
+        useSolidFill -> scheme.primary.copy(alpha = 0.26f)
+        else -> scheme.cardShadowColor(lightAlpha = 0.06f, darkAlpha = 0.36f)
+    }
 
     Surface(
         onClick = {
@@ -1187,19 +1391,11 @@ private fun AppFloatingPillRow(
                             .clip(CircleShape)
                             .background(
                                 when {
-                                    rule.isSelected && isSelectedPill -> scheme.onPrimary
+                                    rule.isSelected && useSolidFill -> scheme.onPrimary
                                     rule.isSelected -> scheme.primary
-                                    else -> Color.Transparent
+                                    useSolidFill -> scheme.onPrimary.copy(alpha = 0.25f)
+                                    else -> scheme.surfaceContainer
                                 },
-                            )
-                            .border(
-                                width = 1.5.dp,
-                                color = when {
-                                    isSelectedPill -> scheme.onPrimary
-                                    rule.isSelected -> scheme.primary
-                                    else -> scheme.outline
-                                },
-                                shape = CircleShape,
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -1208,7 +1404,7 @@ private fun AppFloatingPillRow(
                                 modifier = Modifier
                                     .size(8.dp)
                                     .clip(CircleShape)
-                                    .background(if (isSelectedPill) scheme.primary else scheme.onPrimary),
+                                    .background(if (useSolidFill) scheme.primary else scheme.onPrimary),
                             )
                         }
                     }
@@ -1219,7 +1415,7 @@ private fun AppFloatingPillRow(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(if (isSelectedPill) scheme.onPrimary.copy(alpha = 0.16f) else scheme.surfaceContainer),
+                    .background(if (useSolidFill) scheme.onPrimary.copy(alpha = 0.16f) else scheme.surfaceContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 val bmp = iconBitmap
@@ -1233,7 +1429,7 @@ private fun AppFloatingPillRow(
                     Icon(
                         painter = painterResource(R.drawable.ic_apps),
                         contentDescription = null,
-                        tint = if (isSelectedPill) scheme.onPrimary else scheme.onSurfaceVariant,
+                        tint = if (useSolidFill) scheme.onPrimary else scheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -1263,7 +1459,7 @@ private fun AppFloatingPillRow(
                 Text(
                     text = statusSubtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isBlocked && !isSelectedPill) scheme.error else subtitleColor,
+                    color = if (isBlocked && !useSolidFill) blockedInk else subtitleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1272,12 +1468,11 @@ private fun AppFloatingPillRow(
             if (perAppCustomSupported) {
                 val badgeText = when {
                     isBlocked -> stringResource(R.string.badge_app_blocked)
-                    hasCustom -> {
-                        val bps = rule.customDownloadBytesPerSec!!
-                        val kbps = (bps * 8.0) / 1000.0
-                        if (kbps < 950.0) "${kbps.toInt()} Kbps"
-                        else "${(kbps / 1000.0).toInt().coerceAtLeast(1)} Mbps"
-                    }
+                    hasCustom -> SpeedFormatter.formatRate(
+                        bytesPerSec = rule.customDownloadBytesPerSec!!,
+                        unit = preferredUnit,
+                        unlimitedLabel = stringResource(R.string.badge_app_global),
+                    )
                     else -> stringResource(R.string.badge_app_global)
                 }
 
@@ -1287,14 +1482,16 @@ private fun AppFloatingPillRow(
                 ) {
                     SignalStrengthBars(
                         level = signalLevel,
-                        isInverted = isSelectedPill,
+                        isInverted = useSolidFill,
                     )
                     Text(
                         text = badgeText,
                         style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = if (isSelectedPill || isBlocked) FontWeight.Bold else FontWeight.Medium,
                         color = when {
-                            isBlocked -> scheme.error
-                            isSelectedPill -> scheme.onPrimary
+                            isBlocked -> blockedInk
+                            useSolidFill -> scheme.onPrimary
+                            isSelectedPill -> scheme.accentForeground
                             else -> scheme.onSurfaceVariant
                         },
                         maxLines = 1,
@@ -1311,7 +1508,11 @@ private fun AppFloatingPillRow(
                 Icon(
                     painter = painterResource(R.drawable.ic_chevron_right),
                     contentDescription = null,
-                    tint = if (isSelectedPill) scheme.onPrimary else scheme.onSurfaceVariant,
+                    tint = when {
+                        useSolidFill -> scheme.onPrimary
+                        isSelectedPill -> scheme.accentForeground
+                        else -> scheme.onSurfaceVariant
+                    },
                     modifier = Modifier.size(18.dp),
                 )
             }

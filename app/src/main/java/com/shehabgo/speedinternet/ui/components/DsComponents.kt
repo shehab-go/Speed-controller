@@ -1,7 +1,6 @@
 ﻿package com.shehabgo.speedinternet.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +18,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +45,8 @@ import com.shehabgo.speedinternet.ui.theme.Radius300
 import com.shehabgo.speedinternet.ui.theme.Radius400
 import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
+import com.shehabgo.speedinternet.ui.theme.cardShadowColor
+import com.shehabgo.speedinternet.ui.theme.isDarkSurface
 
 // ==============================================================================
 // Structural Primitives (Header, Section Header, Hairline) — Speed Gauge Utility
@@ -86,6 +86,8 @@ fun PocketScreenHeader(
                     text = title,
                     style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (actionIconRes != null && onActionClick != null) {
@@ -182,8 +184,9 @@ fun DsChip(
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
 
+    val isDark = scheme.isDarkSurface
     val containerColor = when (variant) {
-        DsChipVariant.Default -> scheme.surface
+        DsChipVariant.Default -> if (isDark) scheme.surfaceContainer else scheme.surface
         DsChipVariant.Selected -> scheme.primary
         DsChipVariant.Success -> scheme.tertiaryContainer
         DsChipVariant.Warning -> scheme.primaryContainer
@@ -199,8 +202,8 @@ fun DsChip(
     }
 
     val shadowTint = when (variant) {
-        DsChipVariant.Selected -> scheme.primary.copy(alpha = 0.25f)
-        else -> scheme.onSurface.copy(alpha = 0.06f)
+        DsChipVariant.Selected -> scheme.primary.copy(alpha = if (isDark) 0.30f else 0.25f)
+        else -> scheme.cardShadowColor(lightAlpha = 0.06f, darkAlpha = 0.30f)
     }
 
     Surface(
@@ -306,7 +309,6 @@ fun DsToastAlert(
         color = containerColor,
         contentColor = onContainerColor,
         shape = Radius400,
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.22f)),
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
@@ -496,22 +498,24 @@ fun DsButton(
         }
 
         DsButtonVariant.Outlined -> {
-            val shadowTint = scheme.onSurface.copy(alpha = 0.06f)
-            OutlinedButton(
+            val shadowTint = scheme.cardShadowColor(lightAlpha = 0.06f, darkAlpha = 0.32f)
+            Button(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onClick()
                 },
                 enabled = enabled,
-                colors = ButtonDefaults.outlinedButtonColors(
+                colors = ButtonDefaults.buttonColors(
                     containerColor = scheme.surface,
                     contentColor = scheme.primary,
-                    disabledContainerColor = Color.Transparent,
+                    disabledContainerColor = scheme.surfaceContainer,
                     disabledContentColor = scheme.onSurfaceVariant.copy(alpha = 0.5f),
                 ),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (enabled) scheme.outlineVariant else scheme.outlineVariant.copy(alpha = 0.5f),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp,
+                    focusedElevation = 0.dp,
+                    hoveredElevation = 0.dp,
                 ),
                 shape = shape,
                 contentPadding = contentPadding,

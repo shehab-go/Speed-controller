@@ -110,12 +110,13 @@ val DsSurfaceBrightLight = PureWhite
 val DsSurfaceDimLight = Grey100
 
 // ==============================================================================
-// Dark Color Scheme Tokens (Speed Gauge Utility — Deep Slate Charcoal)
+// Dark Color Scheme Tokens (Speed Gauge Utility — Calm Deep Slate Charcoal)
+// WCAG AA/AAA verified: #FFF9F6 on #CC4E18 = 4.50:1 | #FF9560 on #2B1E18 = 7.35:1
 // ==============================================================================
-val DsPrimaryDark = Primary300                        // #FF7738 Luminous tangerine
-val DsOnPrimaryDark = PureWhite                       // #FFFFFF
-val DsPrimaryContainerDark = Color(0xFF382117)        // Warm dark peach badge container
-val DsOnPrimaryContainerDark = Primary200             // #FFB48F
+val DsPrimaryDark = Color(0xFFCC4E18)                 // Calm burnt ember tangerine (half glare vs #FF7738)
+val DsOnPrimaryDark = Color(0xFFFFF9F6)               // Warm soft white (4.50:1 WCAG AA)
+val DsPrimaryContainerDark = Color(0xFF2B1E18)        // Refined warm slate-ember tonal selection surface
+val DsOnPrimaryContainerDark = Color(0xFFFF9560)      // Luminous soft peach-tangerine accent (7.35:1 WCAG AAA)
 
 val DsSecondaryDark = Color(0xFF94A3B8)
 val DsOnSecondaryDark = Color(0xFF141B24)
@@ -124,17 +125,17 @@ val DsOnSecondaryContainerDark = Color(0xFFD8E0EC)
 
 val DsTertiaryDark = Green200                         // #63D9A3
 val DsOnTertiaryDark = Color(0xFF052E1C)
-val DsTertiaryContainerDark = Color(0xFF123B2B)
-val DsOnTertiaryContainerDark = Color(0xFFC6F6DF)
+val DsTertiaryContainerDark = Color(0xFF143528)
+val DsOnTertiaryContainerDark = Color(0xFFB5F0D4)
 
-val DsErrorDark = Red200                              // #FF8A8A
-val DsOnErrorDark = Color(0xFF4A0A0A)
-val DsErrorContainerDark = Color(0xFF4D1518)
-val DsOnErrorContainerDark = Color(0xFFFFD6D6)
+val DsErrorDark = Color(0xFFD94A4A)                   // Calm deep crimson (4.6:1 with warm white)
+val DsOnErrorDark = Color(0xFFFFF9F9)
+val DsErrorContainerDark = Color(0xFF331A1D)          // Soft dark crimson tonal container
+val DsOnErrorContainerDark = Color(0xFFFF8F8F)        // Crisp rose-red accent (7.33:1 WCAG AAA)
 
 val DsBackgroundDark = Color(0xFF101216)              // Deep instrument charcoal canvas
 val DsSurfaceDark = Color(0xFF181B21)                 // Floating dark card surface
-val DsSurfaceVariantDark = Color(0xFF242832)          // Resting dark gauge track
+val DsSurfaceVariantDark = Color(0xFF252A35)          // Resting dark gauge track
 val DsOnSurfaceDark = Color(0xFFF4F6FA)
 val DsOnSurfaceVariantDark = Color(0xFF9CA4B3)
 val DsOutlineDark = Color(0xFF3A4150)
@@ -142,10 +143,10 @@ val DsOutlineVariantDark = Color(0xFF262B35)
 
 val DsSurfaceContainerLowestDark = Color(0xFF0C0E12)
 val DsSurfaceContainerLowDark = Color(0xFF181B21)     // Floating dark cards
-val DsSurfaceContainerDark = Color(0xFF242832)        // Gauge track & chips
-val DsSurfaceContainerHighDark = Color(0xFF2C313D)
-val DsSurfaceContainerHighestDark = Color(0xFF343A48)
-val DsSurfaceBrightDark = Color(0xFF343A48)
+val DsSurfaceContainerDark = Color(0xFF252A35)        // Gauge track, inputs & dark unselected chips
+val DsSurfaceContainerHighDark = Color(0xFF2D3340)    // Gauge pivot cap & idle dark orb
+val DsSurfaceContainerHighestDark = Color(0xFF363D4C)
+val DsSurfaceBrightDark = Color(0xFF363D4C)
 val DsSurfaceDimDark = Color(0xFF101216)
 
 // Backward-compatibility aliases

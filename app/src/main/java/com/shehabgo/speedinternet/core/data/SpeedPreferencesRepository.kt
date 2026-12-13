@@ -62,7 +62,20 @@ class SpeedPreferencesRepository(private val context: Context) {
                 throw error
             }
         }
-        .map { prefs -> mapPreferences(prefs) }
+        .map { prefs -> mapPreferences(prefs, readSystemPerAppLanguage()) }
+
+    private fun readSystemPerAppLanguage(): AppLanguage? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+        val localeManager = context.getSystemService(LocaleManager::class.java) ?: return null
+        val appLocales = localeManager.applicationLocales
+        if (appLocales.isEmpty) return null
+        val firstLang = appLocales[0]?.language?.lowercase(java.util.Locale.ROOT) ?: return null
+        return when (firstLang) {
+            "ar" -> AppLanguage.ARABIC
+            "en" -> AppLanguage.ENGLISH
+            else -> null
+        }
+    }
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
         context.speedPrefsDataStore.edit { prefs ->
@@ -237,7 +250,10 @@ class SpeedPreferencesRepository(private val context: Context) {
     }
 
     internal companion object {
-        fun mapPreferences(prefs: Preferences): AppPreferences {
+        fun mapPreferences(
+            prefs: Preferences,
+            systemPerAppLanguage: AppLanguage? = null,
+        ): AppPreferences {
             val defaults = AppPreferences()
             var activeDl = prefs[Keys.ACTIVE_DL_BPS] ?: defaults.activeLimit.downloadBytesPerSec
             var activeUl = prefs[Keys.ACTIVE_UL_BPS] ?: defaults.activeLimit.uploadBytesPerSec
@@ -304,9 +320,21 @@ class SpeedPreferencesRepository(private val context: Context) {
                 blockQuicUdp443 = prefs[Keys.BLOCK_QUIC_UDP_443] ?: defaults.blockQuicUdp443,
                 markVpnAsMetered = prefs[Keys.MARK_VPN_METERED] ?: defaults.markVpnAsMetered,
                 preferredUnit = preferredUnit,
-                appLanguage = AppLanguage.fromCode(prefs[Keys.APP_LANGUAGE]),
+                appLanguage = resolveStoredLanguage(prefs[Keys.APP_LANGUAGE], systemPerAppLanguage),
                 themeMode = ThemeMode.fromCode(prefs[Keys.THEME_MODE]),
             )
+        }
+
+        private fun resolveStoredLanguage(
+            storedCode: String?,
+            systemPerAppLanguage: AppLanguage?,
+        ): AppLanguage {
+            val stored = AppLanguage.fromCode(storedCode)
+            return if (stored == AppLanguage.SYSTEM && systemPerAppLanguage != null) {
+                systemPerAppLanguage
+            } else {
+                stored
+            }
         }
 
         fun encodePerAppLimits(limits: Map<String, LimitPair>): Set<String> =

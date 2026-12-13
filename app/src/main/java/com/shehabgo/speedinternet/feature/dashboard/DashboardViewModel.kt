@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.shehabgo.speedinternet.core.data.SpeedPreferencesRepository
+import com.shehabgo.speedinternet.core.model.AppFilterMode
 import com.shehabgo.speedinternet.core.model.LastSessionSummary
 import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
@@ -12,7 +13,13 @@ import com.shehabgo.speedinternet.core.model.SpeedPreset
 import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.model.TrafficSnapshot
 import com.shehabgo.speedinternet.core.model.VpnConnectionState
+import com.shehabgo.speedinternet.core.network.SpeedTestEngine
+import com.shehabgo.speedinternet.core.network.SpeedTestError
+import com.shehabgo.speedinternet.core.network.SpeedTestPhase
+import com.shehabgo.speedinternet.core.network.SpeedTestState
 import com.shehabgo.speedinternet.core.network.VpnStateHolder
+import com.shehabgo.speedinternet.ui.components.mbpsToBytesPerSec
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,11 +61,14 @@ sealed interface DashboardUiState {
         val customUlInput: String,
         val customInputError: Boolean,
         val persistenceError: Boolean,
+        val speedTestState: SpeedTestState = SpeedTestState(),
     ) : DashboardUiState
 }
 
 sealed interface DashboardEvent {
     data object OnToggleVpnClick : DashboardEvent
+    data object OnStartSpeedTest : DashboardEvent
+    data object OnCancelSpeedTest : DashboardEvent
     data class OnSelectPreset(val preset: SpeedPreset) : DashboardEvent
     data class OnApplySpeedMbps(val dlMbps: Float, val ulMbps: Float) : DashboardEvent
     data object OnOpenCustomSheet : DashboardEvent
@@ -80,11 +90,13 @@ sealed interface DashboardEffect {
         val downloadBytesPerSec: Long,
         val isVpnActive: Boolean,
     ) : DashboardEffect
+    data class ShowSpeedTestError(val error: SpeedTestError) : DashboardEffect
 }
 
 class DashboardViewModel(
     private val preferencesRepository: SpeedPreferencesRepository,
     private val vpnStateHolder: VpnStateHolder = VpnStateHolder,
+    private val speedTestEngine: SpeedTestEngine = SpeedTestEngine(),
 ) : ViewModel() {
 
     private data class SheetDraftState(
@@ -96,6 +108,22 @@ class DashboardViewModel(
     )
 
     private val draftState = MutableStateFlow(SheetDraftState())
+    private val speedTestState = MutableStateFlow(SpeedTestState())
+    private var speedTestJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            var wasActive = vpnStateHolder.connectionState.value.isActive
+            vpnStateHolder.connectionState.collect { conn ->
+                val isNowActive = conn.isActive
+                if (isNowActive && !wasActive && !speedTestState.value.isRunning) {
+                    // Clear any previous offline speed test result so live VPN traffic shows immediately
+                    speedTestState.value = SpeedTestState()
+                }
+                wasActive = isNowActive
+            }
+        }
+    }
 
     private val _effects = MutableSharedFlow<DashboardEffect>(extraBufferCapacity = 8)
     val effects: SharedFlow<DashboardEffect> = _effects.asSharedFlow()
@@ -120,8 +148,10 @@ class DashboardViewModel(
         vpnStateHolder.connectionState,
         combine(vpnStateHolder.trafficSnapshot, vpnStateHolder.lastSessionSummary) { snap, summary -> snap to summary },
         vpnStateHolder.physicalTransport,
-        combine(elapsedMsFlow, draftState) { elapsed, draft -> elapsed to draft },
-    ) { prefs, connState, (snapshot, lastSummary), transport, (elapsed, draft) ->
+        combine(elapsedMsFlow, draftState, speedTestState) { elapsed, draft, test ->
+            Triple(elapsed, draft, test)
+        },
+    ) { prefs, connState, (snapshot, lastSummary), transport, (elapsed, draft, testState) ->
         val activeLimit = if (connState is VpnConnectionState.Connected) {
             SpeedLimitConfig(
                 downloadBytesPerSec = connState.activeDownloadLimitBytesPerSec,
@@ -161,6 +191,7 @@ class DashboardViewModel(
             customUlInput = draft.customUlInput,
             customInputError = draft.customInputError,
             persistenceError = draft.persistenceError,
+            speedTestState = testState,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -175,6 +206,9 @@ class DashboardViewModel(
                     _effects.tryEmit(DashboardEffect.ToggleVpn)
                 }
             }
+
+            DashboardEvent.OnStartSpeedTest -> startSpeedTest()
+            DashboardEvent.OnCancelSpeedTest -> cancelSpeedTest()
 
             is DashboardEvent.OnSelectPreset -> applyPreset(event.preset)
             is DashboardEvent.OnApplySpeedMbps -> applySpeedMbps(event.dlMbps, event.ulMbps)
@@ -251,16 +285,8 @@ class DashboardViewModel(
     }
 
     private fun applySpeedMbps(dlMbps: Float, ulMbps: Float) {
-        val dlBps = when {
-            dlMbps <= 0f -> 0L
-            dlMbps < 1f -> (dlMbps * 1_000f * 125L).toLong()
-            else -> (dlMbps * 125_000L).toLong()
-        }
-        val ulBps = when {
-            ulMbps <= 0f -> 0L
-            ulMbps < 1f -> (ulMbps * 1_000f * 125L).toLong()
-            else -> (ulMbps * 125_000L).toLong()
-        }
+        val dlBps = mbpsToBytesPerSec(dlMbps)
+        val ulBps = mbpsToBytesPerSec(ulMbps)
         val matchingPreset = SpeedPreset.defaults.firstOrNull {
             it.downloadBytesPerSec == dlBps && it.uploadBytesPerSec == ulBps
         }
@@ -321,6 +347,9 @@ class DashboardViewModel(
                     preferencesRepository.updateNetworkProfiles(updatedProfiles)
                 }
                 preferencesRepository.updateActiveLimit(limitConfig)
+                if (!speedTestState.value.isRunning && speedTestState.value.phase == SpeedTestPhase.COMPLETED) {
+                    speedTestState.value = SpeedTestState()
+                }
                 _effects.emit(
                     DashboardEffect.ShowLimitFeedback(
                         downloadBytesPerSec = limitConfig.downloadBytesPerSec,
@@ -341,6 +370,49 @@ class DashboardViewModel(
         } else {
             String.format(Locale.US, "%.2f", converted)
         }
+    }
+
+    private fun startSpeedTest() {
+        if (speedTestState.value.isRunning) return
+        if (vpnStateHolder.physicalTransport.value == NetworkTransport.NONE) {
+            _effects.tryEmit(DashboardEffect.ShowSpeedTestError(SpeedTestError.NO_INTERNET))
+            return
+        }
+        speedTestJob?.cancel()
+        speedTestJob = viewModelScope.launch {
+            val prefs = preferencesRepository.preferencesFlow.first()
+            val isVpnActive = vpnStateHolder.connectionState.value.isActive
+            val measuredViaVpn = isVpnActive && prefs.filterMode != AppFilterMode.ONLY_SELECTED
+            speedTestEngine.runTest(measuredViaVpn = measuredViaVpn).collect { state ->
+                speedTestState.value = state
+                if (state.phase == SpeedTestPhase.ERROR && state.error != null) {
+                    _effects.tryEmit(DashboardEffect.ShowSpeedTestError(state.error))
+                }
+            }
+            // When VPN is active, hold the completed test result briefly (5s) then smoothly
+            // hand the speedometer & metric cards back to real-time live device traffic.
+            if (speedTestState.value.phase == SpeedTestPhase.COMPLETED &&
+                vpnStateHolder.connectionState.value.isActive
+            ) {
+                delay(5_000L)
+                if (speedTestState.value.phase == SpeedTestPhase.COMPLETED &&
+                    vpnStateHolder.connectionState.value.isActive
+                ) {
+                    speedTestState.value = SpeedTestState()
+                }
+            }
+        }
+    }
+
+    private fun cancelSpeedTest() {
+        speedTestJob?.cancel()
+        speedTestJob = null
+        speedTestState.value = SpeedTestState()
+    }
+
+    override fun onCleared() {
+        speedTestJob?.cancel()
+        super.onCleared()
     }
 
     class Factory(

@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,9 +47,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -68,8 +72,6 @@ import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.model.ThemeMode
 import com.shehabgo.speedinternet.ui.components.DsAlertVariant
 import com.shehabgo.speedinternet.ui.components.DsSegmentedPillRow
-import com.shehabgo.speedinternet.ui.components.DsToastAlert
-import com.shehabgo.speedinternet.ui.components.ErrorActionBanner
 import com.shehabgo.speedinternet.ui.components.PocketHairlineDivider
 import com.shehabgo.speedinternet.ui.components.PocketScreenHeader
 import com.shehabgo.speedinternet.ui.components.PocketSectionHeader
@@ -77,11 +79,14 @@ import com.shehabgo.speedinternet.ui.components.PrivacyPolicyDialog
 import com.shehabgo.speedinternet.ui.components.SettingsHairlineRow
 import com.shehabgo.speedinternet.ui.components.ShimmerListPlaceholder
 import com.shehabgo.speedinternet.ui.components.VpnDisclosureDialog
+import com.shehabgo.speedinternet.ui.components.showTopAlert
 import com.shehabgo.speedinternet.ui.theme.Radius400
 import com.shehabgo.speedinternet.ui.theme.Radius500
 import com.shehabgo.speedinternet.ui.theme.Radius600
 import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
+import com.shehabgo.speedinternet.ui.theme.accentForeground
+import com.shehabgo.speedinternet.ui.theme.cardShadowColor
 
 @Composable
 fun SettingsRoute(
@@ -97,13 +102,40 @@ fun SettingsRoute(
         viewModel.effects.collect { effect ->
             when (effect) {
                 SettingsEffect.ShowSettingsReset -> {
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarHostState.showSnackbar(
+                    snackbarHostState.showTopAlert(
                         message = resources.getString(R.string.snackbar_settings_reset),
+                        variant = DsAlertVariant.Success,
                         duration = SnackbarDuration.Short,
                     )
                 }
             }
+        }
+    }
+
+    val contentState = uiState as? SettingsUiState.Content
+    val saveError = contentState?.saveError == true
+    val calibrationMsgRes = contentState?.calibrationSuccessMessageRes
+    LaunchedEffect(saveError) {
+        if (saveError) {
+            snackbarHostState.showTopAlert(
+                message = resources.getString(R.string.error_native_failed),
+                variant = DsAlertVariant.Error,
+                actionLabel = resources.getString(R.string.action_retry),
+                withDismissAction = true,
+                duration = SnackbarDuration.Long,
+            )
+            viewModel.onEvent(SettingsEvent.OnDismissError)
+        }
+    }
+    LaunchedEffect(calibrationMsgRes) {
+        if (calibrationMsgRes != null) {
+            snackbarHostState.showTopAlert(
+                message = resources.getString(calibrationMsgRes),
+                variant = DsAlertVariant.Success,
+                actionLabel = resources.getString(R.string.settings_done),
+                duration = SnackbarDuration.Long,
+            )
+            viewModel.onEvent(SettingsEvent.OnDismissCalibrationMessage)
         }
     }
 
@@ -128,7 +160,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
-    val shadowTint = scheme.onSurface.copy(alpha = 0.07f)
+    val shadowTint = scheme.cardShadowColor()
 
     when (uiState) {
         SettingsUiState.Loading -> {
@@ -147,12 +179,18 @@ fun SettingsScreen(
             var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
             var showOpenSourceDialog by remember { mutableStateOf(false) }
 
+            val layoutDirection = LocalLayoutDirection.current
             Column(
                 modifier = modifier
                     .fillMaxSize()
                     .background(scheme.background)
-                    .padding(contentPadding)
+                    .padding(
+                        top = contentPadding.calculateTopPadding(),
+                        start = contentPadding.calculateStartPadding(layoutDirection),
+                        end = contentPadding.calculateEndPadding(layoutDirection),
+                    )
                     .verticalScroll(rememberScrollState())
+                    .padding(bottom = contentPadding.calculateBottomPadding())
                     .padding(horizontal = SpacingTokens.Spacing500, vertical = SpacingTokens.Spacing300),
                 verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing400),
             ) {
@@ -161,25 +199,6 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_title),
                     subtitle = stringResource(R.string.settings_header_desc),
                 )
-
-                AnimatedVisibility(visible = uiState.saveError) {
-                    ErrorActionBanner(
-                        message = stringResource(R.string.error_native_failed),
-                        actionLabel = stringResource(R.string.action_retry),
-                        onActionClick = { onEvent(SettingsEvent.OnDismissError) },
-                    )
-                }
-
-                AnimatedVisibility(visible = uiState.calibrationSuccessMessageRes != null) {
-                    uiState.calibrationSuccessMessageRes?.let { msgRes ->
-                        DsToastAlert(
-                            message = stringResource(msgRes),
-                            variant = DsAlertVariant.Success,
-                            actionLabel = stringResource(R.string.settings_done),
-                            onAction = { onEvent(SettingsEvent.OnDismissCalibrationMessage) },
-                        )
-                    }
-                }
 
                 // Group 1: Appearance & Language Card
                 PocketSectionHeader(title = stringResource(R.string.settings_theme_header))
@@ -211,7 +230,7 @@ fun SettingsScreen(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_theme),
                                     contentDescription = null,
-                                    tint = scheme.primary,
+                                    tint = scheme.accentForeground,
                                     modifier = Modifier.size(20.dp),
                                 )
                                 Text(
@@ -253,7 +272,7 @@ fun SettingsScreen(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_language),
                                     contentDescription = null,
-                                    tint = scheme.primary,
+                                    tint = scheme.accentForeground,
                                     modifier = Modifier.size(20.dp),
                                 )
                                 Text(
@@ -307,7 +326,7 @@ fun SettingsScreen(
                                     checkedTrackColor = scheme.primary,
                                     uncheckedThumbColor = scheme.onSurfaceVariant,
                                     uncheckedTrackColor = scheme.surfaceContainer,
-                                    uncheckedBorderColor = scheme.outline,
+                                    uncheckedBorderColor = Color.Transparent,
                                 ),
                             )
                         },
@@ -333,7 +352,7 @@ fun SettingsScreen(
                                         checkedTrackColor = scheme.primary,
                                         uncheckedThumbColor = scheme.onSurfaceVariant,
                                         uncheckedTrackColor = scheme.surfaceContainer,
-                                        uncheckedBorderColor = scheme.outline,
+                                        uncheckedBorderColor = Color.Transparent,
                                     ),
                                 )
                             },

@@ -86,7 +86,7 @@
     <string name="apps_badge_custom">Custom Limit</string>
 
     <!-- Profiles Screen -->
-    <string name="profiles_title">Networks (Wi-Fi &amp; 5G)</string>
+    <string name="profiles_title">Networks</string>
     <string name="profiles_auto_toggle_title">Auto-Switch by Network</string>
     <string name="profiles_auto_toggle_desc">Use different speeds automatically on Wi-Fi and Mobile Data.</string>
     <string name="profiles_wifi_title">Wi-Fi Speed</string>
@@ -352,4 +352,19 @@
     <string name="speed_tier_10mbps_title">10 Mbps · High Speed</string>
     <string name="speed_tier_10mbps_desc">Smooth HD video &amp; fast downloads</string>
     <string name="profiles_auto_hint_off">Pick any speed below to enable Auto-Switch automatically.</string>
+    <string name="cd_speed_scale_slider">Speed limit scale from 300 Kbps to 100 Mbps</string>
+    <string name="action_apply_speed_fmt">Apply %1$s</string>
+    <string name="quick_picker_custom_scale_title">Custom Speed (300 Kbps – 100 Mbps)</string>
+    <string name="action_test_speed">Test Speed</string>
+    <string name="action_stop_test">Stop Test</string>
+    <string name="action_test_again">Test Again</string>
+    <string name="speed_test_pinging">Measuring latency…</string>
+    <string name="speed_test_downloading">Testing download…</string>
+    <string name="speed_test_uploading">Testing upload…</string>
+    <string name="speed_test_ping_fmt">Ping %1$d ms</string>
+    <string name="speed_test_via_vpn_fmt">Ping %1$d ms · Via Speed Control</string>
+    <string name="speed_test_line_speed_fmt">Ping %1$d ms · Raw Line Speed</string>
+    <string name="speed_test_error_no_internet">No internet connection available for speed test.</string>
+    <string name="speed_test_error_timeout">Speed test timed out. Please try again.</string>
+    <string name="speed_test_error_server">Could not reach speed test server. Please retry.</string>
 </resources>

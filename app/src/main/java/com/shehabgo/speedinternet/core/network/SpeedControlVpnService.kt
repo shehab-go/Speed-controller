@@ -23,6 +23,7 @@ import com.shehabgo.speedinternet.MainActivity
 import com.shehabgo.speedinternet.R
 import com.shehabgo.speedinternet.SpeedInternetApplication
 import com.shehabgo.speedinternet.core.model.AppFilterMode
+import com.shehabgo.speedinternet.core.model.AppLanguage
 import com.shehabgo.speedinternet.core.model.AppPreferences
 import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.PerAppLimitOverride
@@ -500,13 +501,16 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
 
             when (prefs.filterMode) {
                 AppFilterMode.ALL_APPS -> {
-                    runCatching { builder.addDisallowedApplication(packageName) }
+                    // All native upstream TCP/UDP sockets in vpn_engine.cpp are explicitly protected
+                    // via VpnService.protect(), so routing this app's own HTTPS traffic through tun0
+                    // is loop-free and lets the built-in speed test verify the active throttle live.
                 }
 
                 AppFilterMode.EXCLUDE_SELECTED -> {
-                    runCatching { builder.addDisallowedApplication(packageName) }
                     prefs.selectedPackages.forEach { pkg ->
-                        runCatching { builder.addDisallowedApplication(pkg) }
+                        if (pkg != packageName) {
+                            runCatching { builder.addDisallowedApplication(pkg) }
+                        }
                     }
                 }
 
@@ -539,6 +543,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         }
         val result = ArrayList<PerAppLimitOverride>(prefs.perAppLimits.size)
         for ((pkg, pair) in prefs.perAppLimits) {
+            if (pkg == packageName) continue
             val uid = runCatching {
                 packageManager.getApplicationInfo(pkg, 0).uid
             }.getOrNull() ?: continue
@@ -675,6 +680,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         limit: SpeedLimitConfig,
         prefs: AppPreferences,
     ): Boolean {
+        ensureNotificationChannel(prefs.appLanguage)
         val notification = buildNotification(limit, prefs)
         return try {
             val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -690,6 +696,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
     }
 
     private fun updateNotification(limit: SpeedLimitConfig, prefs: AppPreferences) {
+        ensureNotificationChannel(prefs.appLanguage)
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.notify(NOTIFICATION_ID, buildNotification(limit, prefs))
     }
@@ -794,21 +801,19 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             .build()
     }
 
-    private fun ensureNotificationChannel() {
+    private fun ensureNotificationChannel(appLanguage: AppLanguage = AppLanguage.SYSTEM) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val existing = nm.getNotificationChannel(NOTIFICATION_CHANNEL_ID)
-            if (existing == null) {
-                val channel = NotificationChannel(
-                    NOTIFICATION_CHANNEL_ID,
-                    getString(R.string.notif_channel_name),
-                    NotificationManager.IMPORTANCE_LOW,
-                ).apply {
-                    description = getString(R.string.notif_channel_desc)
-                    setShowBadge(false)
-                }
-                nm.createNotificationChannel(channel)
+            val localized = createLocalizedContext(appLanguage)
+            val channel = NotificationChannel(
+                NOTIFICATION_CHANNEL_ID,
+                localized.getString(R.string.notif_channel_name),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = localized.getString(R.string.notif_channel_desc)
+                setShowBadge(false)
             }
+            nm.createNotificationChannel(channel)
         }
     }
 

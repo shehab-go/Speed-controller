@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Bundle
+import android.os.LocaleList
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -25,6 +27,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shehabgo.speedinternet.core.model.ThemeMode
+import com.shehabgo.speedinternet.core.model.isRtlLocale
 import com.shehabgo.speedinternet.core.model.resolveAppLocale
 import com.shehabgo.speedinternet.ui.navigation.SpeedAppScaffold
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
@@ -88,17 +91,26 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
 
-            val targetLocale = remember(preferences.appLanguage) {
-                resolveAppLocale(preferences.appLanguage)
+            val baseConfiguration = LocalConfiguration.current
+            val targetLocale = remember(preferences.appLanguage, baseConfiguration) {
+                resolveAppLocale(preferences.appLanguage, baseConfiguration)
             }
 
-            val isRtl = targetLocale.language == "ar"
+            val isRtl = isRtlLocale(targetLocale)
             val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
-            val baseConfiguration = LocalConfiguration.current
+            DisposableEffect(isRtl) {
+                window.decorView.layoutDirection = if (isRtl) {
+                    View.LAYOUT_DIRECTION_RTL
+                } else {
+                    View.LAYOUT_DIRECTION_LTR
+                }
+                onDispose {}
+            }
+
             val localizedConfiguration = remember(baseConfiguration, targetLocale) {
                 Configuration(baseConfiguration).apply {
-                    setLocale(targetLocale)
+                    setLocales(LocaleList(targetLocale))
                     setLayoutDirection(targetLocale)
                 }
             }
