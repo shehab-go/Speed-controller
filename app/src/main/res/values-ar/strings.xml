@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">متحكم سرعة الإنترنت VPN</string>
+    <string name="app_name">المتحكم بالسرعة</string>
     <string name="tile_speed_control">تحديد السرعة</string>
 
     <!-- Navigation -->
@@ -175,7 +175,7 @@
     <string name="tier_default_desc">يتبع السرعة المحددة في الشاشة الرئيسية</string>
 
     <!-- UI Polish & Full Localization Strings -->
-    <string name="dashboard_header_title">التحكم بالسرعة</string>
+    <string name="dashboard_header_title">المتحكم بالسرعة</string>
     <string name="dashboard_header_subtitle">تشكيل وتحديد سرعة البيانات محلياً بدون خوادم خارجية</string>
     <string name="network_status_connected_wifi">متصل عبر Wi-Fi</string>
     <string name="network_status_wifi">شبكة Wi-Fi</string>
@@ -232,7 +232,7 @@
     <!-- Google Play Policy & Privacy Compliance -->
     <string name="label_privacy_policy">سياسة الخصوصية</string>
     <string name="privacy_policy_title">سياسة الخصوصية وأمان البيانات</string>
-    <string name="privacy_policy_full_text">تم تصميم تطبيق متحكم سرعة الإنترنت (من ShehabGo) ليضع خصوصيتك في المقام الأول:\n\n1. معالجة محلية 100% على جهازك:\nتتم جميع عمليات فحص الحزم وتحديد سرعات التحميل والرفع محلياً بالكامل على هاتفك عبر واجهة VpnService الافتراضية. لا يتم إرسال أو توجيه بياناتك إلى أي خوادم خارجية أو بروكسي إطلاقاً.\n\n2. عدم تسجيل أو جمع أي بيانات:\nنحن لا نجمع، ولا نسجل، ولا نراقب، ولا نشارك سجل تصفحك، أو المواقع التي تزورها، أو عناوين IP، أو استعلامات DNS، أو محتوى أي تطبيق.\n\n3. مؤشرات لحظية مؤقتة:\nيتم احتساب سرعات التنزيل والرفع بشكل فوري داخل ذاكرة الرام (RAM) المؤقتة فقط، ويتم مسحها بالكامل بمجرد إيقاف التحكم.\n\n4. بدون إعلانات وبدون أدوات تتبع:\nالتطبيق خالٍ تماماً من شبكات الإعلانات (No Ads) وخالٍ من مكتبات التتبع أو التحليلات الخارجية.\n\n5. الأذونات المستخدمة:\n• خدمة VPN: لتشكيل وتحديد السرعة محلياً.\n• الخدمة الأمامية: لإبقاء المحرك نشطاً مع إشعار حي.\n• الإشعارات: لإظهار السرعة الحالية والتحكم السريع.\n\nللتواصل: support@shehabgo.com</string>
+    <string name="privacy_policy_full_text">تم تصميم تطبيق المتحكم بالسرعة (من ShehabGo) ليضع خصوصيتك في المقام الأول:\n\n1. معالجة محلية 100% على جهازك:\nتتم جميع عمليات فحص الحزم وتحديد سرعات التحميل والرفع محلياً بالكامل على هاتفك عبر واجهة VpnService الافتراضية. لا يتم إرسال أو توجيه بياناتك إلى أي خوادم خارجية أو بروكسي إطلاقاً.\n\n2. عدم تسجيل أو جمع أي بيانات:\nنحن لا نجمع، ولا نسجل، ولا نراقب، ولا نشارك سجل تصفحك، أو المواقع التي تزورها، أو عناوين IP، أو استعلامات DNS، أو محتوى أي تطبيق.\n\n3. مؤشرات لحظية مؤقتة:\nيتم احتساب سرعات التنزيل والرفع بشكل فوري داخل ذاكرة الرام (RAM) المؤقتة فقط، ويتم مسحها بالكامل بمجرد إيقاف التحكم.\n\n4. بدون إعلانات وبدون أدوات تتبع:\nالتطبيق خالٍ تماماً من شبكات الإعلانات (No Ads) وخالٍ من مكتبات التتبع أو التحليلات الخارجية.\n\n5. الأذونات المستخدمة:\n• خدمة VPN: لتشكيل وتحديد السرعة محلياً.\n• الخدمة الأمامية: لإبقاء المحرك نشطاً مع إشعار حي.\n• الإشعارات: لإظهار السرعة الحالية والتحكم السريع.\n\nللتواصل: shehabadal9999@gmail.com</string>
 
     <!-- Onboarding -->
     <string name="onboarding_skip">تخطي</string>
@@ -306,9 +306,9 @@
     <string name="settings_about_header">خيارات متقدمة والخصوصية</string>
     <string name="settings_open_source_title">تراخيص المصادر المفتوحة</string>
     <string name="settings_open_source_desc">حزمة lwIP (رخصة BSD 3-Clause) ومكتبات AndroidX</string>
-    <string name="settings_open_source_body">حزمة lwIP TCP/IP (رخصة BSD 3-Clause)\nCopyright (c) 2001-2004 Swedish Institute of Computer Science.\nAll rights reserved.\n\nيُسمح بإعادة التوزيع والاستخدام في الصيغة المصدرية أو الثنائية مع الاحتفاظ بإشعار حقوق النشر وإخلاء المسؤولية المرفق مع الرخصة.\n\nمكتبات AndroidX Jetpack وKotlin Coroutines\nمرخصة بموجب رخصة Apache 2.0.</string>
+    <string name="settings_open_source_body">حزمة lwIP TCP/IP (رخصة BSD 3-Clause)\nCopyright (c) 2001-2004 Swedish Institute of Computer Science.\nAll rights reserved.\n\nيُسمح بإعادة التوزيع والاستخدام في الصيغة المصدرية أو الثنائية مع الاحتفاظ بإشعار حقوق النشر وإخلاء المسؤولية المرفق مع الرخصة.\n\nمكتبات AndroidX Jetpack وKotlin Coroutines\nمرخصة بموجب رخصة Apache 2.0.\n\nخطوط IBM Plex Sans Arabic وManrope\nمرخصة بموجب رخصة SIL Open Font License 1.1.</string>
     <string name="settings_contact_support_title">التواصل مع الدعم الفني</string>
-    <string name="settings_contact_support_desc">أرسل ملاحظاتك أو أبلغ عن مشكلة عبر support@shehabgo.com</string>
+    <string name="settings_contact_support_desc">أرسل ملاحظاتك أو أبلغ عن مشكلة عبر shehabadal9999@gmail.com</string>
     <string name="settings_reset_defaults_title">إعادة ضبط الإعدادات</string>
     <string name="settings_reset_defaults_desc">استعادة حدود السرعة وقواعد التطبيقات وإعدادات المحرك الافتراضية.</string>
     <string name="settings_reset_confirm_title">إعادة ضبط كافة الإعدادات؟</string>
@@ -339,7 +339,7 @@
     <string name="dashboard_managed_by_cellular">تلقائي: بيانات الجوال</string>
     <string name="apps_advanced_filters_title">خيارات التصفية المتقدمة</string>
     <string name="apps_routing_mode_title">نطاق تطبيق التحكم</string>
-    <string name="apps_routing_mode_desc">اختر ما إذا كان التحديد يُطبّق على كل التطبيقات أو المحددة فقط أو باستثناء تطبيقات معينة.</string>
+    <string name="apps_routing_mode_desc">اختر ما إذا كان التحديد يُطبّق على كل التطبيقات أو المحددة فقط (الأقل استهلاكاً للبطارية والحرارة) أو باستثناء تطبيقات معينة.</string>
     <string name="apps_show_offline_system_title">تطبيقات النظام غير المتصلة</string>
     <string name="apps_show_offline_system_desc">عرض أدوات مثل الساعة والكاميرا والحاسبة التي لا تستخدم الإنترنت.</string>
     <string name="apps_status_global">يتبع السرعة العامة</string>

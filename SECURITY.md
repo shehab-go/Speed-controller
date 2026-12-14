@@ -23,7 +23,7 @@ If you discover a security issue — such as a memory safety issue in `app/src/m
 
 Instead, please report it responsibly via one of the following private channels:
 1. **GitHub Private Vulnerability Reporting** (Security tab → *Report a vulnerability* on this repository).
-2. **Email:** `support@shehabgo.com` with the subject `[SECURITY] Speed Control VPN`.
+2. **Email:** `shehabadal9999@gmail.com` with the subject `[SECURITY] Speed Controller`.
 
 ### What to Include
 - Description of the vulnerability and potential impact.

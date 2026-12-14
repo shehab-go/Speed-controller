@@ -13,14 +13,23 @@ import androidx.compose.ui.unit.sp
 import com.shehabgo.speedinternet.R
 
 // ==============================================================================
-// Speed Gauge Utility Typography System (Manrope Geometric Sans · SIL OFL)
-// Live telemetry hero readout: 38sp Bold (tnum)
-// Split metric card values: 28sp Bold (tnum)
-// Screen titles: 28-30sp Bold tight tracking (LTR only; 0sp tracking in Arabic RTL
-// so HarfBuzz/Skia never miscomputes Arabic cursive line widths or breaks ligatures).
-// OptIn(ExperimentalTextApi::class) is required for FontVariation.Settings on the
-// bundled variable manrope.ttf; stable alternative is bundling static weight TTFs.
+// Speed Gauge Utility Dual-Script Typography System (SIL OFL 1.1)
+// - Arabic (RTL): IBM Plex Sans Arabic static weights (400 / 500 / 600 / 700)
+//   for crisp multi-weight hierarchy from Android 7 (API 24) through Android 16,
+//   paired with 0.sp tracking and generous Arabic line heights.
+// - English (LTR): Manrope Geometric Sans variable font.
+//   OptIn(ExperimentalTextApi::class) is required for FontVariation.Settings on the
+//   bundled variable manrope.ttf; static weight TTFs (like IBM Plex Sans Arabic)
+//   require no opt-in.
 // ==============================================================================
+
+val IbmPlexSansArabicFontFamily = FontFamily(
+    Font(resId = R.font.ibm_plex_sans_arabic_regular, weight = FontWeight.Normal),
+    Font(resId = R.font.ibm_plex_sans_arabic_medium, weight = FontWeight.Medium),
+    Font(resId = R.font.ibm_plex_sans_arabic_semibold, weight = FontWeight.SemiBold),
+    Font(resId = R.font.ibm_plex_sans_arabic_bold, weight = FontWeight.Bold),
+    Font(resId = R.font.ibm_plex_sans_arabic_bold, weight = FontWeight.ExtraBold),
+)
 
 @OptIn(ExperimentalTextApi::class)
 val ManropeFontFamily = FontFamily(
@@ -52,17 +61,19 @@ val ManropeFontFamily = FontFamily(
 )
 
 /**
- * Builds the Material 3 [Typography] adapted to layout script direction:
- * - In Arabic (`isRtl = true`), enforces `0.sp` letter spacing across every style to preserve
- *   connected cursive shaping and accurate line measurement across OEM system Arabic fonts,
- *   and applies [LineBreak.Heading] / [LineBreak.Paragraph] to eliminate orphan word wraps.
+ * Builds the Material 3 [Typography] tailored to the active script direction:
+ * - Arabic (`isRtl = true`): Uses [IbmPlexSansArabicFontFamily] with `0.sp` letter spacing,
+ *   elevated vertical line heights for tall Arabic ascenders/descenders, optically balanced
+ *   label sizes (`labelSmall = 12.sp`), and [LineBreak.Heading] / [LineBreak.Paragraph].
+ * - English (`isRtl = false`): Uses [ManropeFontFamily] with crisp geometric tracking.
  */
 fun speedGaugeTypography(isRtl: Boolean = false): Typography {
+    val family = if (isRtl) IbmPlexSansArabicFontFamily else ManropeFontFamily
     fun track(ltrSpacing: TextUnit): TextUnit = if (isRtl) 0.sp else ltrSpacing
 
     return Typography(
         displayLarge = TextStyle(
-            fontFamily = ManropeFontFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Bold,
             fontSize = 38.sp,
             lineHeight = 44.sp,
@@ -70,7 +81,7 @@ fun speedGaugeTypography(isRtl: Boolean = false): Typography {
             lineBreak = LineBreak.Heading,
         ),
         displayMedium = TextStyle(
-            fontFamily = ManropeFontFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Bold,
             fontSize = 28.sp,
             lineHeight = 34.sp,
@@ -78,105 +89,105 @@ fun speedGaugeTypography(isRtl: Boolean = false): Typography {
             lineBreak = LineBreak.Heading,
         ),
         displaySmall = TextStyle(
-            fontFamily = ManropeFontFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Bold,
             fontSize = 24.sp,
-            lineHeight = 32.sp,
+            lineHeight = if (isRtl) 34.sp else 32.sp,
             letterSpacing = track((-0.5).sp),
             lineBreak = LineBreak.Heading,
         ),
         headlineLarge = TextStyle(
-            fontFamily = ManropeFontFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Bold,
             fontSize = 22.sp,
-            lineHeight = 28.sp,
+            lineHeight = if (isRtl) 32.sp else 28.sp,
             letterSpacing = track((-0.4).sp),
             lineBreak = LineBreak.Heading,
         ),
         headlineMedium = TextStyle(
-            fontFamily = ManropeFontFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Bold,
-            fontSize = 20.sp,
-            lineHeight = 26.sp,
+            fontSize = 22.sp,
+            lineHeight = if (isRtl) 32.sp else 28.sp,
             letterSpacing = track((-0.3).sp),
             lineBreak = LineBreak.Heading,
         ),
         headlineSmall = TextStyle(
-            fontFamily = ManropeFontFamily,
+            fontFamily = family,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 18.sp,
-            lineHeight = 24.sp,
+            fontSize = 19.sp,
+            lineHeight = if (isRtl) 28.sp else 25.sp,
             letterSpacing = track((-0.2).sp),
             lineBreak = LineBreak.Heading,
         ),
         titleLarge = TextStyle(
-            fontFamily = ManropeFontFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
-            lineHeight = 24.sp,
+            fontSize = 19.sp,
+            lineHeight = if (isRtl) 28.sp else 25.sp,
             letterSpacing = track((-0.2).sp),
             lineBreak = LineBreak.Heading,
         ),
         titleMedium = TextStyle(
-            fontFamily = ManropeFontFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Bold,
-            fontSize = 16.sp,
-            lineHeight = 22.sp,
+            fontSize = 17.sp,
+            lineHeight = if (isRtl) 26.sp else 23.sp,
             letterSpacing = 0.sp,
             lineBreak = LineBreak.Heading,
         ),
         titleSmall = TextStyle(
-            fontFamily = ManropeFontFamily,
+            fontFamily = family,
             fontWeight = FontWeight.SemiBold,
             fontSize = 15.sp,
-            lineHeight = 20.sp,
+            lineHeight = if (isRtl) 23.sp else 21.sp,
             letterSpacing = 0.sp,
             lineBreak = LineBreak.Heading,
         ),
         bodyLarge = TextStyle(
-            fontFamily = ManropeFontFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Normal,
             fontSize = 16.sp,
-            lineHeight = 24.sp,
+            lineHeight = if (isRtl) 26.sp else 24.sp,
             letterSpacing = 0.sp,
             lineBreak = LineBreak.Paragraph,
         ),
         bodyMedium = TextStyle(
-            fontFamily = ManropeFontFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Normal,
             fontSize = 14.sp,
-            lineHeight = 20.sp,
+            lineHeight = if (isRtl) 22.sp else 20.sp,
             letterSpacing = 0.sp,
             lineBreak = LineBreak.Paragraph,
         ),
         bodySmall = TextStyle(
-            fontFamily = ManropeFontFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Normal,
             fontSize = 13.sp,
-            lineHeight = 18.sp,
+            lineHeight = if (isRtl) 21.sp else 19.sp,
             letterSpacing = track(0.1.sp),
             lineBreak = LineBreak.Paragraph,
         ),
         labelLarge = TextStyle(
-            fontFamily = ManropeFontFamily,
+            fontFamily = family,
             fontWeight = FontWeight.Bold,
-            fontSize = 15.sp,
-            lineHeight = 20.sp,
+            fontSize = if (isRtl) 14.5.sp else 14.sp,
+            lineHeight = if (isRtl) 22.sp else 20.sp,
             letterSpacing = track(0.1.sp),
         ),
         labelMedium = TextStyle(
-            fontFamily = ManropeFontFamily,
+            fontFamily = family,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            letterSpacing = track(0.4.sp),
+            fontSize = 12.5.sp,
+            lineHeight = if (isRtl) 19.sp else 17.sp,
+            letterSpacing = track(0.3.sp),
         ),
         labelSmall = TextStyle(
-            fontFamily = ManropeFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
-            letterSpacing = track(0.8.sp),
+            fontFamily = family,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = if (isRtl) 12.sp else 11.5.sp,
+            lineHeight = if (isRtl) 17.sp else 15.sp,
+            letterSpacing = track(0.5.sp),
         ),
     )
 }

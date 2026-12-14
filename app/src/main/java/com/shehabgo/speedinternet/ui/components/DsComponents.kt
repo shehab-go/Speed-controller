@@ -1,16 +1,23 @@
 ﻿package com.shehabgo.speedinternet.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -23,6 +30,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,21 +45,131 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shehabgo.speedinternet.R
+import com.shehabgo.speedinternet.ui.theme.MotionTokens
 import com.shehabgo.speedinternet.ui.theme.Radius200
 import com.shehabgo.speedinternet.ui.theme.Radius300
 import com.shehabgo.speedinternet.ui.theme.Radius400
 import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
+import com.shehabgo.speedinternet.ui.theme.accentForeground
 import com.shehabgo.speedinternet.ui.theme.cardShadowColor
 import com.shehabgo.speedinternet.ui.theme.isDarkSurface
+import com.shehabgo.speedinternet.ui.theme.tactilePressScale
 
 // ==============================================================================
 // Structural Primitives (Header, Section Header, Hairline) — Speed Gauge Utility
 // ==============================================================================
+
+/**
+ * Unified Speed Gauge Utility top utility bar used identically across all 4 primary tabs
+ * (Dashboard, Apps, Networks, Settings).
+ *
+ * Keeps a consistent 46dp minimum height, centered bold title, optional single-line caption,
+ * and symmetrical 46dp leading/trailing squircle slots so tab switching never jumps vertically.
+ */
+@Composable
+fun SpeedGaugeTopHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    @DrawableRes subtitleIconRes: Int? = null,
+    subtitleAccent: Boolean = false,
+    onSubtitleClick: (() -> Unit)? = null,
+    @DrawableRes leadingIconRes: Int? = null,
+    leadingContentDescription: String? = null,
+    leadingIconTint: Color? = null,
+    onLeadingClick: (() -> Unit)? = null,
+    @DrawableRes trailingIconRes: Int? = null,
+    trailingContentDescription: String? = null,
+    trailingIconTint: Color? = null,
+    onTrailingClick: (() -> Unit)? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = SpacingTokens.SquircleIconSize),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        if (leadingIconRes != null && onLeadingClick != null) {
+            SpeedGaugeSquircleButton(
+                iconRes = leadingIconRes,
+                contentDescription = leadingContentDescription ?: title,
+                onClick = onLeadingClick,
+                iconTint = leadingIconTint ?: scheme.onSurfaceVariant,
+            )
+        } else {
+            Spacer(modifier = Modifier.width(SpacingTokens.SquircleIconSize))
+        }
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 8.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = scheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                val subtitleColor = if (subtitleAccent) scheme.accentForeground else scheme.onSurfaceVariant
+                val subtitleModifier = if (onSubtitleClick != null) {
+                    Modifier
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onSubtitleClick)
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                } else {
+                    Modifier.padding(top = 1.dp)
+                }
+                Row(
+                    modifier = subtitleModifier,
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                ) {
+                    if (subtitleIconRes != null) {
+                        Icon(
+                            painter = painterResource(subtitleIconRes),
+                            contentDescription = null,
+                            tint = subtitleColor,
+                            modifier = Modifier.size(13.dp),
+                        )
+                    }
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        color = subtitleColor,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        if (trailingIconRes != null && onTrailingClick != null) {
+            SpeedGaugeSquircleButton(
+                iconRes = trailingIconRes,
+                contentDescription = trailingContentDescription ?: title,
+                onClick = onTrailingClick,
+                iconTint = trailingIconTint ?: scheme.onSurfaceVariant,
+            )
+        } else {
+            Spacer(modifier = Modifier.width(SpacingTokens.SquircleIconSize))
+        }
+    }
+}
 
 @Composable
 fun PocketScreenHeader(
@@ -185,21 +304,31 @@ fun DsChip(
     val scheme = MaterialTheme.colorScheme
 
     val isDark = scheme.isDarkSurface
-    val containerColor = when (variant) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val targetContainer = when (variant) {
         DsChipVariant.Default -> if (isDark) scheme.surfaceContainer else scheme.surface
         DsChipVariant.Selected -> scheme.primary
         DsChipVariant.Success -> scheme.tertiaryContainer
         DsChipVariant.Warning -> scheme.primaryContainer
         DsChipVariant.Error -> scheme.errorContainer
     }
-
-    val contentColor = when (variant) {
+    val targetContent = when (variant) {
         DsChipVariant.Default -> scheme.onSurface
         DsChipVariant.Selected -> scheme.onPrimary
         DsChipVariant.Success -> scheme.onTertiaryContainer
         DsChipVariant.Warning -> scheme.onPrimaryContainer
         DsChipVariant.Error -> scheme.onErrorContainer
     }
+    val containerColor by animateColorAsState(
+        targetValue = targetContainer,
+        animationSpec = tween(180),
+        label = "dsChipBg",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = targetContent,
+        animationSpec = tween(180),
+        label = "dsChipContent",
+    )
 
     val shadowTint = when (variant) {
         DsChipVariant.Selected -> scheme.primary.copy(alpha = if (isDark) 0.30f else 0.25f)
@@ -211,6 +340,7 @@ fun DsChip(
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onClick()
         },
+        interactionSource = interactionSource,
         enabled = enabled,
         color = containerColor,
         contentColor = contentColor,
@@ -219,6 +349,7 @@ fun DsChip(
         tonalElevation = 0.dp,
         modifier = modifier
             .minimumInteractiveComponentSize()
+            .tactilePressScale(interactionSource, pressedScale = 0.94f, enabled = enabled)
             .shadow(
                 elevation = 4.dp,
                 shape = Radius300,
@@ -228,7 +359,9 @@ fun DsChip(
             .semantics { role = Role.Button },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier
+                .animateContentSize(animationSpec = MotionTokens.SpatialSizeSpring)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -455,12 +588,14 @@ fun DsButton(
                 disabledContentColor = scheme.onSurfaceVariant.copy(alpha = 0.55f),
             )
             val shadowTint = if (enabled) accent.copy(alpha = 0.30f) else Color.Transparent
+            val btnInteraction = remember { MutableInteractionSource() }
 
             Button(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onClick()
                 },
+                interactionSource = btnInteraction,
                 enabled = enabled,
                 colors = colors,
                 shape = shape,
@@ -473,6 +608,7 @@ fun DsButton(
                 ),
                 modifier = modifier
                     .minimumInteractiveComponentSize()
+                    .tactilePressScale(btnInteraction, pressedScale = 0.96f, enabled = enabled)
                     .heightIn(min = minHeight)
                     .shadow(
                         elevation = if (enabled) 10.dp else 0.dp,
@@ -499,11 +635,13 @@ fun DsButton(
 
         DsButtonVariant.Outlined -> {
             val shadowTint = scheme.cardShadowColor(lightAlpha = 0.06f, darkAlpha = 0.32f)
+            val btnInteraction = remember { MutableInteractionSource() }
             Button(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onClick()
                 },
+                interactionSource = btnInteraction,
                 enabled = enabled,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = scheme.surface,
@@ -521,6 +659,7 @@ fun DsButton(
                 contentPadding = contentPadding,
                 modifier = modifier
                     .minimumInteractiveComponentSize()
+                    .tactilePressScale(btnInteraction, pressedScale = 0.96f, enabled = enabled)
                     .heightIn(min = minHeight)
                     .shadow(
                         elevation = 4.dp,
@@ -591,12 +730,15 @@ private fun SpeedGaugeDsPreview() {
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            PocketScreenHeader(
-                eyebrow = "Wi-Fi Network",
+            SpeedGaugeTopHeader(
                 title = "Speed Control",
-                actionIconRes = R.drawable.ic_tune,
-                actionContentDescription = "Custom Speed",
-                onActionClick = {},
+                subtitle = "Wi-Fi Network",
+                leadingIconRes = R.drawable.ic_shield,
+                leadingContentDescription = "Privacy",
+                onLeadingClick = {},
+                trailingIconRes = R.drawable.ic_tune,
+                trailingContentDescription = "Filters",
+                onTrailingClick = {},
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DsChip(label = "4 Mbps", onClick = {}, variant = DsChipVariant.Selected)

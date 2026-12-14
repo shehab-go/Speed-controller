@@ -73,11 +73,11 @@ import com.shehabgo.speedinternet.core.model.ThemeMode
 import com.shehabgo.speedinternet.ui.components.DsAlertVariant
 import com.shehabgo.speedinternet.ui.components.DsSegmentedPillRow
 import com.shehabgo.speedinternet.ui.components.PocketHairlineDivider
-import com.shehabgo.speedinternet.ui.components.PocketScreenHeader
 import com.shehabgo.speedinternet.ui.components.PocketSectionHeader
 import com.shehabgo.speedinternet.ui.components.PrivacyPolicyDialog
 import com.shehabgo.speedinternet.ui.components.SettingsHairlineRow
 import com.shehabgo.speedinternet.ui.components.ShimmerListPlaceholder
+import com.shehabgo.speedinternet.ui.components.SpeedGaugeTopHeader
 import com.shehabgo.speedinternet.ui.components.VpnDisclosureDialog
 import com.shehabgo.speedinternet.ui.components.showTopAlert
 import com.shehabgo.speedinternet.ui.theme.Radius400
@@ -191,13 +191,11 @@ fun SettingsScreen(
                     )
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = contentPadding.calculateBottomPadding())
-                    .padding(horizontal = SpacingTokens.Spacing500, vertical = SpacingTokens.Spacing300),
-                verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing400),
+                    .padding(horizontal = SpacingTokens.Spacing500, vertical = SpacingTokens.Spacing200),
+                verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing300),
             ) {
-                PocketScreenHeader(
-                    eyebrow = stringResource(R.string.app_name),
+                SpeedGaugeTopHeader(
                     title = stringResource(R.string.settings_title),
-                    subtitle = stringResource(R.string.settings_header_desc),
                 )
 
                 // Group 1: Appearance & Language Card

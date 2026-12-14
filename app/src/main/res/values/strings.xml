@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Speed Control VPN</string>
+    <string name="app_name">Speed Controller</string>
     <string name="tile_speed_control">Speed Limit</string>
 
     <!-- Navigation -->
@@ -60,7 +60,7 @@
 
     <!-- Prominent VPN Disclosure -->
     <string name="disclosure_title">Local VPN Permission Disclosure</string>
-    <string name="disclosure_body">Speed Control VPN uses Android\'s VpnService to create a 100% local on-device virtual interface. All traffic inspection and bandwidth throttling run exclusively on your phone—no data is ever sent to external VPN servers or third parties.</string>
+    <string name="disclosure_body">Speed Controller uses Android\'s VpnService to create a 100% local on-device virtual interface. All traffic inspection and bandwidth throttling run exclusively on your phone—no data is ever sent to external VPN servers or third parties.</string>
     <string name="disclosure_bullet_local">100% on-device packet shaping (zero remote servers)</string>
     <string name="disclosure_bullet_privacy">Zero traffic logging or personal data collection</string>
     <string name="disclosure_bullet_control">Requires persistent notification while active</string>
@@ -175,7 +175,7 @@
     <string name="tier_default_desc">Follows the speed cap selected on Dashboard</string>
 
     <!-- UI Polish & Full Localization Strings -->
-    <string name="dashboard_header_title">Speed Control</string>
+    <string name="dashboard_header_title">Speed Controller</string>
     <string name="dashboard_header_subtitle">Local on-device bandwidth shaping without external servers</string>
     <string name="network_status_connected_wifi">Connected via Wi-Fi</string>
     <string name="network_status_wifi">Wi-Fi Network</string>
@@ -232,7 +232,7 @@
     <!-- Google Play Policy & Privacy Compliance -->
     <string name="label_privacy_policy">Privacy Policy</string>
     <string name="privacy_policy_title">Privacy &amp; Data Security</string>
-    <string name="privacy_policy_full_text">Speed Control VPN (by ShehabGo) is designed from the ground up to respect your digital privacy:\n\n1. 100% On-Device Processing:\nAll packet analysis, TCP/IP rate control, and bandwidth throttling run entirely locally on your phone using Android\'s VpnService loopback. Your internet traffic is never routed to external VPN servers or proxies.\n\n2. Zero Data Logging:\nWe do not collect, monitor, store, or transmit your browsing history, visited websites, IP addresses, DNS queries, or app payloads.\n\n3. Real-Time Volatile Metrics:\nSpeed metrics (download/upload throughput) are calculated purely in RAM while the controller is active and are discarded immediately when you stop the VPN.\n\n4. Zero Ads &amp; Zero Trackers:\nThe app contains no advertising networks and no third-party analytics SDKs.\n\n5. Permissions Used:\n• BIND_VPN_SERVICE: To shape packets locally.\n• FOREGROUND_SERVICE: To keep traffic pacing active with a live notification.\n• POST_NOTIFICATIONS: To display real-time speed.\n\nContact: support@shehabgo.com</string>
+    <string name="privacy_policy_full_text">Speed Controller (by ShehabGo) is designed from the ground up to respect your digital privacy:\n\n1. 100% On-Device Processing:\nAll packet analysis, TCP/IP rate control, and bandwidth throttling run entirely locally on your phone using Android\'s VpnService loopback. Your internet traffic is never routed to external VPN servers or proxies.\n\n2. Zero Data Logging:\nWe do not collect, monitor, store, or transmit your browsing history, visited websites, IP addresses, DNS queries, or app payloads.\n\n3. Real-Time Volatile Metrics:\nSpeed metrics (download/upload throughput) are calculated purely in RAM while the controller is active and are discarded immediately when you stop the VPN.\n\n4. Zero Ads &amp; Zero Trackers:\nThe app contains no advertising networks and no third-party analytics SDKs.\n\n5. Permissions Used:\n• BIND_VPN_SERVICE: To shape packets locally.\n• FOREGROUND_SERVICE: To keep traffic pacing active with a live notification.\n• POST_NOTIFICATIONS: To display real-time speed.\n\nContact: shehabadal9999@gmail.com</string>
 
     <!-- Onboarding -->
     <string name="onboarding_skip">Skip</string>
@@ -281,8 +281,8 @@
     <string name="badge_app_not_targeted">Bypassed</string>
 
     <!-- Live Notification & Pro Settings -->
-    <string name="notif_title_active_limit">Speed Control · %1$s</string>
-    <string name="notif_title_unlimited_temp">Speed Control · Unlimited</string>
+    <string name="notif_title_active_limit">Speed Controller · %1$s</string>
+    <string name="notif_title_unlimited_temp">Speed Controller · Unlimited</string>
     <string name="notif_content_live">↓ %1$s · ↑ %2$s · %3$s</string>
     <string name="notif_action_unlock_short">Unlimited</string>
     <string name="notif_action_limit_short">Re-Limit</string>
@@ -306,9 +306,9 @@
     <string name="settings_about_header">Advanced &amp; Privacy</string>
     <string name="settings_open_source_title">Open Source Licenses</string>
     <string name="settings_open_source_desc">lwIP TCP/IP stack (BSD 3-Clause) &amp; AndroidX libraries</string>
-    <string name="settings_open_source_body">lwIP TCP/IP Stack (BSD 3-Clause License)\nCopyright (c) 2001-2004 Swedish Institute of Computer Science.\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.\n2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.\n3. The name of the author may not be used to endorse or promote products derived from this software without specific prior written permission.\n\nAndroidX Jetpack &amp; Kotlin Coroutines\nLicensed under the Apache License, Version 2.0.</string>
+    <string name="settings_open_source_body">lwIP TCP/IP Stack (BSD 3-Clause License)\nCopyright (c) 2001-2004 Swedish Institute of Computer Science.\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.\n2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.\n3. The name of the author may not be used to endorse or promote products derived from this software without specific prior written permission.\n\nAndroidX Jetpack &amp; Kotlin Coroutines\nLicensed under the Apache License, Version 2.0.\n\nIBM Plex Sans Arabic &amp; Manrope Typefaces\nLicensed under the SIL Open Font License, Version 1.1.</string>
     <string name="settings_contact_support_title">Contact Support</string>
-    <string name="settings_contact_support_desc">Send feedback or report an issue to support@shehabgo.com</string>
+    <string name="settings_contact_support_desc">Send feedback or report an issue to shehabadal9999@gmail.com</string>
     <string name="settings_reset_defaults_title">Reset to Default Settings</string>
     <string name="settings_reset_defaults_desc">Restore default speed limits, per-app rules, and engine options.</string>
     <string name="settings_reset_confirm_title">Reset All Settings?</string>
@@ -339,7 +339,7 @@
     <string name="dashboard_managed_by_cellular">Auto: Mobile Speed</string>
     <string name="apps_advanced_filters_title">Advanced Filtering</string>
     <string name="apps_routing_mode_title">VPN Scope Mode</string>
-    <string name="apps_routing_mode_desc">Choose whether speed control applies to all apps, only selected apps, or excludes chosen apps.</string>
+    <string name="apps_routing_mode_desc">Choose whether speed control applies to all apps, only selected apps (lowest CPU &amp; battery usage), or excludes chosen apps.</string>
     <string name="apps_show_offline_system_title">Show Offline System Apps</string>
     <string name="apps_show_offline_system_desc">Include utility apps like Clock, Camera, or Calculator without internet permission.</string>
     <string name="apps_status_global">Follows global limit</string>

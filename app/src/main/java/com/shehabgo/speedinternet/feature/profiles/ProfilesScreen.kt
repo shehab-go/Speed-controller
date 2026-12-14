@@ -2,6 +2,14 @@
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
@@ -73,13 +81,14 @@ import com.shehabgo.speedinternet.core.model.SpeedFormatter
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.ui.components.DsAlertVariant
-import com.shehabgo.speedinternet.ui.components.PocketScreenHeader
 import com.shehabgo.speedinternet.ui.components.ShimmerListPlaceholder
 import com.shehabgo.speedinternet.ui.components.SignalStrengthBars
+import com.shehabgo.speedinternet.ui.components.SpeedGaugeTopHeader
 import com.shehabgo.speedinternet.ui.components.SpeedTierStepperControls
 import com.shehabgo.speedinternet.ui.components.showTopAlert
 import com.shehabgo.speedinternet.ui.theme.Radius200
 import com.shehabgo.speedinternet.ui.theme.Radius400
+import com.shehabgo.speedinternet.ui.theme.MotionTokens
 import com.shehabgo.speedinternet.ui.theme.Radius500
 import com.shehabgo.speedinternet.ui.theme.Radius600
 import com.shehabgo.speedinternet.ui.theme.SpacingTokens
@@ -144,12 +153,6 @@ fun ProfilesScreen(
 
         is ProfilesUiState.Content -> {
             val unlimitedLabel = stringResource(R.string.label_unlimited)
-            val currentNetworkLabel = when (uiState.currentTransport) {
-                NetworkTransport.WIFI -> stringResource(R.string.network_wifi)
-                NetworkTransport.CELLULAR -> stringResource(R.string.network_cellular)
-                NetworkTransport.OTHER -> stringResource(R.string.network_other)
-                NetworkTransport.NONE -> stringResource(R.string.network_none)
-            }
 
             val layoutDirection = LocalLayoutDirection.current
             Column(
@@ -163,17 +166,15 @@ fun ProfilesScreen(
                     )
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = contentPadding.calculateBottomPadding())
-                    .padding(horizontal = SpacingTokens.Spacing500, vertical = SpacingTokens.Spacing300),
-                verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing400),
+                    .padding(horizontal = SpacingTokens.Spacing500, vertical = SpacingTokens.Spacing200),
+                verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing300),
             ) {
-                PocketScreenHeader(
-                    eyebrow = currentNetworkLabel,
+                val isAutoEnabled = uiState.rules.usePerNetworkProfiles
+                SpeedGaugeTopHeader(
                     title = stringResource(R.string.profiles_title),
-                    subtitle = stringResource(R.string.profiles_auto_toggle_desc),
                 )
 
                 // Floating White Auto-Switch Card (Tangerine Accent when active)
-                val isAutoEnabled = uiState.rules.usePerNetworkProfiles
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -200,16 +201,26 @@ fun ProfilesScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
+                        val toggleIconBg by animateColorAsState(
+                            targetValue = if (isAutoEnabled) scheme.primary else scheme.primaryContainer,
+                            animationSpec = tween(220),
+                            label = "profilesToggleIconBg",
+                        )
+                        val toggleIconTint by animateColorAsState(
+                            targetValue = if (isAutoEnabled) scheme.onPrimary else scheme.accentForeground,
+                            animationSpec = tween(220),
+                            label = "profilesToggleIconTint",
+                        )
                         Surface(
                             shape = CircleShape,
-                            color = if (isAutoEnabled) scheme.primary else scheme.primaryContainer,
+                            color = toggleIconBg,
                             modifier = Modifier.size(46.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_network_switch),
                                     contentDescription = null,
-                                    tint = if (isAutoEnabled) scheme.onPrimary else scheme.accentForeground,
+                                    tint = toggleIconTint,
                                     modifier = Modifier.size(22.dp),
                                 )
                             }
@@ -251,7 +262,11 @@ fun ProfilesScreen(
                     }
                 }
 
-                if (!isAutoEnabled) {
+                AnimatedVisibility(
+                    visible = !isAutoEnabled,
+                    enter = expandVertically(animationSpec = MotionTokens.SpatialSizeSpring) + fadeIn(tween(180)),
+                    exit = shrinkVertically(animationSpec = MotionTokens.SpatialSizeSpring) + fadeOut(tween(140)),
+                ) {
                     Text(
                         text = stringResource(R.string.profiles_auto_hint_off),
                         style = MaterialTheme.typography.bodySmall,
@@ -259,6 +274,12 @@ fun ProfilesScreen(
                         modifier = Modifier.padding(horizontal = 4.dp),
                     )
                 }
+
+                val profileCardAlpha by animateFloatAsState(
+                    targetValue = if (isAutoEnabled) 1f else 0.72f,
+                    animationSpec = tween(220),
+                    label = "profileCardAlpha",
+                )
 
                 SmartNetworkProfileCard(
                     iconRes = R.drawable.ic_wifi,
@@ -274,7 +295,9 @@ fun ProfilesScreen(
                     onCustomClick = {
                         onEvent(ProfilesEvent.OnEditProfile(ProfileTargetNetwork.WIFI))
                     },
-                    modifier = Modifier.alpha(if (isAutoEnabled) 1f else 0.72f),
+                    modifier = Modifier
+                        .animateContentSize(animationSpec = MotionTokens.SpatialSizeSpring)
+                        .alpha(profileCardAlpha),
                 )
 
                 SmartNetworkProfileCard(
@@ -291,7 +314,9 @@ fun ProfilesScreen(
                     onCustomClick = {
                         onEvent(ProfilesEvent.OnEditProfile(ProfileTargetNetwork.CELLULAR))
                     },
-                    modifier = Modifier.alpha(if (isAutoEnabled) 1f else 0.72f),
+                    modifier = Modifier
+                        .animateContentSize(animationSpec = MotionTokens.SpatialSizeSpring)
+                        .alpha(profileCardAlpha),
                 )
 
                 Spacer(modifier = Modifier.height(SpacingTokens.Spacing400))

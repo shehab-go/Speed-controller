@@ -4,9 +4,11 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.VpnService
@@ -18,6 +20,7 @@ import android.system.OsConstants
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import com.shehabgo.speedinternet.BuildConfig
 import com.shehabgo.speedinternet.MainActivity
 import com.shehabgo.speedinternet.R
@@ -38,6 +41,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
@@ -58,6 +62,29 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
     private lateinit var networkMonitor: NetworkMonitor
     private lateinit var connectivityManager: ConnectivityManager
     private lateinit var powerManager: PowerManager
+    private lateinit var notificationManager: NotificationManager
+
+    private lateinit var openAppPendingIntent: PendingIntent
+    private lateinit var stopPendingIntent: PendingIntent
+    private lateinit var togglePendingIntent: PendingIntent
+
+    private val isScreenInteractive = MutableStateFlow(true)
+    private var screenReceiverRegistered = false
+    private val screenStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_ON -> isScreenInteractive.value = true
+                Intent.ACTION_SCREEN_OFF -> isScreenInteractive.value = false
+            }
+        }
+    }
+
+    @Volatile
+    private var cachedLocalizedLang: AppLanguage? = null
+    @Volatile
+    private var cachedLocalizedContext: Context? = null
+    @Volatile
+    private var lastNotificationSignature: String? = null
 
     @Volatile
     private var latestEffectiveLimit: SpeedLimitConfig = SpeedLimitConfig()
@@ -99,6 +126,42 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             ?: NetworkMonitor(applicationContext)
         connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        openAppPendingIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        stopPendingIntent = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, SpeedControlVpnService::class.java).apply { action = ACTION_STOP },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        togglePendingIntent = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, SpeedControlVpnService::class.java).apply { action = ACTION_TOGGLE_UNLIMITED },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        isScreenInteractive.value = powerManager.isInteractive
+        val screenFilter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+        }
+        ContextCompat.registerReceiver(
+            this,
+            screenStateReceiver,
+            screenFilter,
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        screenReceiverRegistered = true
+
         ensureNotificationChannel()
     }
 
@@ -150,6 +213,10 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         engine?.destroy()
         if (!wasStopping && VpnStateHolder.connectionState.value.isActive) {
             VpnStateHolder.setDisconnected()
+        }
+        if (screenReceiverRegistered) {
+            runCatching { unregisterReceiver(screenStateReceiver) }
+            screenReceiverRegistered = false
         }
         serviceScope.cancel()
         super.onDestroy()
@@ -408,7 +475,20 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             var notifTick = 0
 
             while (isActive && !isStopping) {
+                // Suspend cleanly with zero CPU wakeups while the screen is turned off
+                if (!isScreenInteractive.value) {
+                    isScreenInteractive.first { it }
+                    // Re-baseline counters on wake so screen-off downloads don't cause an artificial rate spike
+                    if (engine.readStats(statsBuffer)) {
+                        lastRx = statsBuffer[0].coerceAtLeast(0L)
+                        lastTx = statsBuffer[1].coerceAtLeast(0L)
+                        lastSampleTimeNs = System.nanoTime()
+                    }
+                    continue
+                }
+
                 delay(STATS_POLL_INTERVAL_MS)
+                if (!isScreenInteractive.value) continue
                 if (!engine.readStats(statsBuffer)) continue
 
                 val nowNs = System.nanoTime()
@@ -446,7 +526,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 )
 
                 notifTick += 1
-                if (notifTick % LIVE_NOTIF_EVERY_N_TICKS == 0 && powerManager.isInteractive) {
+                if (notifTick % LIVE_NOTIF_EVERY_N_TICKS == 0 && isScreenInteractive.value) {
                     updateLiveNotification(
                         limit = latestEffectiveLimit,
                         prefs = latestPrefs,
@@ -637,7 +717,25 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
 
         observerJob?.cancel()
         statsJob?.cancel()
+
+        // Capture final byte totals once before shutdown (covers screen-off background transfers)
+        nativeEngine?.let { engine ->
+            val finalStats = LongArray(NativeVpnEngine.STATS_ARRAY_SIZE)
+            if (engine.readStats(finalStats)) {
+                VpnStateHolder.recordStatsSample(
+                    downloadSpeedBytesPerSec = 0L,
+                    uploadSpeedBytesPerSec = 0L,
+                    totalDownloadedBytes = finalStats[0].coerceAtLeast(0L),
+                    totalUploadedBytes = finalStats[1].coerceAtLeast(0L),
+                    activeTcpSessions = 0,
+                    activeUdpSessions = 0,
+                    droppedUdpPackets = finalStats[4].coerceAtLeast(0L),
+                )
+            }
+        }
+
         stopEngineOnly()
+        lastNotificationSignature = null
 
         if (errorType != null) {
             VpnStateHolder.setError(errorType)
@@ -676,10 +774,22 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         stopSelf()
     }
 
+    private fun localizedContextFor(appLanguage: AppLanguage): Context {
+        val existing = cachedLocalizedContext
+        if (existing != null && cachedLocalizedLang == appLanguage) {
+            return existing
+        }
+        val created = createLocalizedContext(appLanguage)
+        cachedLocalizedLang = appLanguage
+        cachedLocalizedContext = created
+        return created
+    }
+
     private fun promoteToForeground(
         limit: SpeedLimitConfig,
         prefs: AppPreferences,
     ): Boolean {
+        lastNotificationSignature = null
         ensureNotificationChannel(prefs.appLanguage)
         val notification = buildNotification(limit, prefs)
         return try {
@@ -697,8 +807,8 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
 
     private fun updateNotification(limit: SpeedLimitConfig, prefs: AppPreferences) {
         ensureNotificationChannel(prefs.appLanguage)
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(NOTIFICATION_ID, buildNotification(limit, prefs))
+        val notification = buildNotification(limit, prefs, forceRebuild = true) ?: return
+        notificationManager.notify(NOTIFICATION_ID, notification)
     }
 
     private fun updateLiveNotification(
@@ -708,17 +818,15 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         liveUlBps: Long,
         totalBytes: Long,
     ) {
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(
-            NOTIFICATION_ID,
-            buildNotification(
-                limit = limit,
-                prefs = prefs,
-                liveDlBps = liveDlBps,
-                liveUlBps = liveUlBps,
-                totalBytes = totalBytes,
-            ),
-        )
+        val notification = buildNotification(
+            limit = limit,
+            prefs = prefs,
+            liveDlBps = liveDlBps,
+            liveUlBps = liveUlBps,
+            totalBytes = totalBytes,
+            forceRebuild = false,
+        ) ?: return
+        notificationManager.notify(NOTIFICATION_ID, notification)
     }
 
     private fun buildNotification(
@@ -727,36 +835,29 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         liveDlBps: Long? = null,
         liveUlBps: Long? = null,
         totalBytes: Long? = null,
-    ): Notification {
-        val localized = createLocalizedContext(prefs.appLanguage)
+    ): Notification = buildNotification(
+        limit = limit,
+        prefs = prefs,
+        liveDlBps = liveDlBps,
+        liveUlBps = liveUlBps,
+        totalBytes = totalBytes,
+        forceRebuild = true,
+    )!!
+
+    private fun buildNotification(
+        limit: SpeedLimitConfig,
+        prefs: AppPreferences,
+        liveDlBps: Long? = null,
+        liveUlBps: Long? = null,
+        totalBytes: Long? = null,
+        forceRebuild: Boolean,
+    ): Notification? {
+        val localized = localizedContextFor(prefs.appLanguage)
         val unlimited = localized.getString(R.string.label_unlimited)
         val dlText = SpeedFormatter.formatRate(limit.downloadBytesPerSec, prefs.preferredUnit, unlimited)
         val ulText = SpeedFormatter.formatRate(limit.uploadBytesPerSec, prefs.preferredUnit, unlimited)
 
-        val openAppIntent = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
-        val stopIntent = PendingIntent.getService(
-            this,
-            1,
-            Intent(this, SpeedControlVpnService::class.java).apply { action = ACTION_STOP },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
         val isCurrentlyUnlimited = limit.downloadBytesPerSec == 0L && limit.uploadBytesPerSec == 0L
-        val toggleIntent = PendingIntent.getService(
-            this,
-            2,
-            Intent(this, SpeedControlVpnService::class.java).apply { action = ACTION_TOGGLE_UNLIMITED },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
         val toggleActionTitle = if (isCurrentlyUnlimited) {
             localized.getString(R.string.notif_action_limit_short)
         } else {
@@ -780,31 +881,36 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             localized.getString(R.string.notif_content_limits, dlText, ulText)
         }
 
+        val signature = "$title|$content|$isCurrentlyUnlimited|${prefs.appLanguage}"
+        if (!forceRebuild && signature == lastNotificationSignature) {
+            return null
+        }
+        lastNotificationSignature = signature
+
         return NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_speed)
             .setContentTitle(title)
             .setContentText(content)
-            .setContentIntent(openAppIntent)
+            .setContentIntent(openAppPendingIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .addAction(
                 toggleActionIcon,
                 toggleActionTitle,
-                toggleIntent,
+                togglePendingIntent,
             )
             .addAction(
                 R.drawable.ic_power,
                 localized.getString(R.string.notif_action_stop_short),
-                stopIntent,
+                stopPendingIntent,
             )
             .build()
     }
 
     private fun ensureNotificationChannel(appLanguage: AppLanguage = AppLanguage.SYSTEM) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val localized = createLocalizedContext(appLanguage)
+            val localized = localizedContextFor(appLanguage)
             val channel = NotificationChannel(
                 NOTIFICATION_CHANNEL_ID,
                 localized.getString(R.string.notif_channel_name),
@@ -813,7 +919,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 description = localized.getString(R.string.notif_channel_desc)
                 setShowBadge(false)
             }
-            nm.createNotificationChannel(channel)
+            notificationManager.createNotificationChannel(channel)
         }
     }
 
@@ -839,7 +945,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         private const val NOTIFICATION_ID = 1001
         private const val VPN_MTU = 1500
         private const val STATS_POLL_INTERVAL_MS = 1000L
-        private const val LIVE_NOTIF_EVERY_N_TICKS = 2
+        private const val LIVE_NOTIF_EVERY_N_TICKS = 4
         private const val ENGINE_JOIN_TIMEOUT_MS = 3_000L
 
         fun startServiceIntent(context: Context): Intent =

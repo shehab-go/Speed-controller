@@ -9,10 +9,22 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,9 +61,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -60,6 +74,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -89,8 +104,11 @@ import com.shehabgo.speedinternet.feature.settings.SettingsViewModel
 import com.shehabgo.speedinternet.ui.components.AppTopAlertHost
 import com.shehabgo.speedinternet.ui.components.ConcentricPowerOrb
 import com.shehabgo.speedinternet.ui.components.VpnDisclosureDialog
+import com.shehabgo.speedinternet.ui.theme.MotionTokens
 import com.shehabgo.speedinternet.ui.theme.Radius300
 import com.shehabgo.speedinternet.ui.theme.accentForeground
+import com.shehabgo.speedinternet.ui.theme.rememberIsReducedMotionEnabled
+import com.shehabgo.speedinternet.ui.theme.tactilePressScale
 import kotlinx.coroutines.launch
 
 enum class AppDestination(
@@ -234,10 +252,69 @@ fun SpeedAppScaffold(
                 )
             },
         ) { innerPadding ->
+            val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            val reducedMotion = rememberIsReducedMotionEnabled()
+
+            fun routeOrder(route: String?): Int = when (route) {
+                AppDestination.DASHBOARD.route -> 0
+                AppDestination.APPS.route -> 1
+                AppDestination.PROFILES.route -> 2
+                AppDestination.SETTINGS.route -> 3
+                else -> 0
+            }
+
             NavHost(
                 navController = navController,
                 startDestination = AppDestination.DASHBOARD.route,
                 modifier = Modifier.fillMaxSize(),
+                enterTransition = {
+                    if (reducedMotion) {
+                        EnterTransition.None
+                    } else {
+                        val forward = routeOrder(targetState.destination.route) >= routeOrder(initialState.destination.route)
+                        val dir = (if (forward) 1 else -1) * (if (isRtl) -1 else 1)
+                        fadeIn(tween(MotionTokens.TAB_TRANSITION_MS)) +
+                            slideInHorizontally(tween(MotionTokens.TAB_TRANSITION_MS)) { fullWidth ->
+                                (fullWidth * 0.06f * dir).toInt()
+                            }
+                    }
+                },
+                exitTransition = {
+                    if (reducedMotion) {
+                        ExitTransition.None
+                    } else {
+                        val forward = routeOrder(targetState.destination.route) >= routeOrder(initialState.destination.route)
+                        val dir = (if (forward) 1 else -1) * (if (isRtl) -1 else 1)
+                        fadeOut(tween(160)) +
+                            slideOutHorizontally(tween(200)) { fullWidth ->
+                                (-fullWidth * 0.05f * dir).toInt()
+                            }
+                    }
+                },
+                popEnterTransition = {
+                    if (reducedMotion) {
+                        EnterTransition.None
+                    } else {
+                        val forward = routeOrder(targetState.destination.route) >= routeOrder(initialState.destination.route)
+                        val dir = (if (forward) 1 else -1) * (if (isRtl) -1 else 1)
+                        fadeIn(tween(MotionTokens.TAB_TRANSITION_MS)) +
+                            slideInHorizontally(tween(MotionTokens.TAB_TRANSITION_MS)) { fullWidth ->
+                                (fullWidth * 0.06f * dir).toInt()
+                            }
+                    }
+                },
+                popExitTransition = {
+                    if (reducedMotion) {
+                        ExitTransition.None
+                    } else {
+                        val forward = routeOrder(targetState.destination.route) >= routeOrder(initialState.destination.route)
+                        val dir = (if (forward) 1 else -1) * (if (isRtl) -1 else 1)
+                        fadeOut(tween(160)) +
+                            slideOutHorizontally(tween(200)) { fullWidth ->
+                                (-fullWidth * 0.05f * dir).toInt()
+                            }
+                    }
+                },
             ) {
                 composable(AppDestination.DASHBOARD.route) {
                     val vm: DashboardViewModel = viewModel(
@@ -447,6 +524,8 @@ private fun SpeedGaugeNavItem(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val reducedMotion = rememberIsReducedMotionEnabled()
+    val interactionSource = remember { MutableInteractionSource() }
     val contentColor by animateColorAsState(
         targetValue = if (isSelected) scheme.accentForeground else scheme.onSurfaceVariant,
         animationSpec = tween(durationMillis = 180),
@@ -457,6 +536,23 @@ private fun SpeedGaugeNavItem(
         animationSpec = tween(durationMillis = 180),
         label = "navPillBg",
     )
+    val pillHorizontalPadding by animateDpAsState(
+        targetValue = if (isSelected) 14.dp else 8.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "navPillWidth",
+    )
+    val iconScale = remember { Animatable(1f) }
+    LaunchedEffect(isSelected) {
+        if (isSelected && !reducedMotion) {
+            iconScale.snapTo(0.86f)
+            iconScale.animateTo(1f, animationSpec = MotionTokens.IconPopSpring)
+        } else {
+            iconScale.snapTo(1f)
+        }
+    }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -464,8 +560,13 @@ private fun SpeedGaugeNavItem(
         modifier = modifier
             .fillMaxHeight()
             .padding(vertical = 4.dp, horizontal = 2.dp)
+            .tactilePressScale(interactionSource, pressedScale = 0.92f)
             .clip(Radius300)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick,
+            )
             .minimumInteractiveComponentSize()
             .semantics {
                 role = Role.Tab
@@ -476,14 +577,19 @@ private fun SpeedGaugeNavItem(
             modifier = Modifier
                 .clip(CircleShape)
                 .background(pillBg)
-                .padding(horizontal = 12.dp, vertical = 4.dp),
+                .padding(horizontal = pillHorizontalPadding, vertical = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(destination.iconRes),
                 contentDescription = null,
                 tint = contentColor,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier
+                    .size(20.dp)
+                    .graphicsLayer {
+                        scaleX = iconScale.value
+                        scaleY = iconScale.value
+                    },
             )
         }
         Text(

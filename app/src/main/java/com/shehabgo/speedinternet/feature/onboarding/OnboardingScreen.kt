@@ -2,9 +2,16 @@ package com.shehabgo.speedinternet.feature.onboarding
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -57,7 +65,10 @@ import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
 import com.shehabgo.speedinternet.ui.theme.accentForeground
 import com.shehabgo.speedinternet.ui.theme.cardShadowColor
+import com.shehabgo.speedinternet.ui.theme.rememberIsReducedMotionEnabled
+import com.shehabgo.speedinternet.ui.theme.tactilePressScale
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 @Immutable
 private data class OnboardingPage(
@@ -127,11 +138,14 @@ fun OnboardingScreen(
                     stringResource(R.string.settings_lang_ar)
                 }
                 val toggleDesc = stringResource(R.string.settings_language_title)
+                val langInteraction = remember { MutableInteractionSource() }
                 Surface(
                     onClick = { onSelectLanguage(targetLang) },
+                    interactionSource = langInteraction,
                     shape = CircleShape,
                     color = scheme.surface,
                     modifier = Modifier
+                        .tactilePressScale(langInteraction, pressedScale = 0.93f)
                         .shadow(
                             elevation = SpacingTokens.IconElevation,
                             shape = CircleShape,
@@ -162,7 +176,11 @@ fun OnboardingScreen(
                         )
                     }
                 }
-                if (!isLastPage) {
+                AnimatedVisibility(
+                    visible = !isLastPage,
+                    enter = fadeIn(tween(180)),
+                    exit = fadeOut(tween(150)),
+                ) {
                     TextButton(
                         onClick = onFinished,
                         modifier = Modifier.minimumInteractiveComponentSize(),
@@ -176,6 +194,7 @@ fun OnboardingScreen(
                 }
             }
 
+            val reducedMotion = rememberIsReducedMotionEnabled()
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier
@@ -186,16 +205,30 @@ fun OnboardingScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .graphicsLayer {
+                            if (!reducedMotion) {
+                                val offset = abs(pagerState.getOffsetDistanceInPages(pageIndex)).coerceIn(0f, 1f)
+                                alpha = 1f - (offset * 0.45f)
+                            }
+                        }
                         .padding(horizontal = SpacingTokens.Spacing300),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    // Concentric soft-elevated Speed Gauge Utility hero orb
+                    // Concentric soft-elevated Speed Gauge Utility hero orb (GPU-scaled in draw phase)
                     Surface(
                         shape = CircleShape,
                         color = scheme.surface,
                         modifier = Modifier
                             .size(124.dp)
+                            .graphicsLayer {
+                                if (!reducedMotion) {
+                                    val offset = abs(pagerState.getOffsetDistanceInPages(pageIndex)).coerceIn(0f, 1f)
+                                    val s = 1f - (offset * 0.16f)
+                                    scaleX = s
+                                    scaleY = s
+                                }
+                            }
                             .shadow(
                                 elevation = 12.dp,
                                 shape = CircleShape,
@@ -249,12 +282,20 @@ fun OnboardingScreen(
                     val selected = idx == pagerState.currentPage
                     val color by animateColorAsState(
                         targetValue = if (selected) scheme.accentForeground else scheme.outline,
-                        animationSpec = tween(200),
+                        animationSpec = tween(220),
                         label = "onboardingDotColor",
+                    )
+                    val dotWidth by animateDpAsState(
+                        targetValue = if (selected) 26.dp else 8.dp,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMedium,
+                        ),
+                        label = "onboardingDotWidth",
                     )
                     Box(
                         modifier = Modifier
-                            .size(width = if (selected) 24.dp else 8.dp, height = 8.dp)
+                            .size(width = dotWidth, height = 8.dp)
                             .clip(CircleShape)
                             .background(color),
                     )

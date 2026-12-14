@@ -1,5 +1,4 @@
-• Built-in "Test Speed" right on the speedometer gauge (Download, Upload & Ping) with automatic return to live monitoring.
-• Unified interactive 300 Kbps – 100 Mbps speed slider across Dashboard, Networks, Per-App, and Category Batch controls.
-• Sleek top-floating overlay alerts with swipe-up dismiss.
-• First-launch system language auto-detection, calm WCAG-verified Dark Mode, and a clean borderless UI.
-• Precision throttling & smooth edge-to-edge scrolling improvements.
+• Major CPU, thermal & battery upgrade: adaptive epoll pacing (~95% fewer wakeups at high speeds), true deep idle sleep, and screen-off polling pause.
+• Fluid GPU-accelerated motion & micro-interactions across tabs, power orb, speed stepper, app rows, and onboarding with zero idle overhead.
+• Dual-script typography (IBM Plex Sans Arabic + Manrope), unified minimal headers, and a prominent "Test Speed" CTA.
+• Calmer tinted app selection rows and renamed to "Speed Controller".

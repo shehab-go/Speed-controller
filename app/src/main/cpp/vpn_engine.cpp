@@ -86,10 +86,13 @@ public:
 
     size_t min_pacing_bytes() const {
         if (rate_bps_ == 0) return 1;
-        // ~25ms pacing cadence at low bitrates, clamped to [512 B, 1500 B] (1 IPv4 wire MSS)
-        uint64_t target = rate_bps_ / 40ULL;
-        if (target < 512ULL) return 512;
-        if (target > 1500ULL) return 1500;
+        // Low rates (<= 1 Mbps): keep tight ~25ms cadence in [512 B, 1500 B] for exact low-rate shaping.
+        // Medium/high rates (> 1 Mbps): scale to ~20ms cadence up to 12 KB so epoll wakes ~50 Hz instead of 1000 Hz.
+        uint64_t target = (rate_bps_ <= 125000ULL)
+            ? std::clamp<uint64_t>(rate_bps_ / 40ULL, 512ULL, 1500ULL)
+            : std::clamp<uint64_t>(rate_bps_ / 50ULL, 1500ULL, 12000ULL);
+        uint64_t cap = static_cast<uint64_t>(capacity_);
+        if (cap > 0 && target > cap) target = cap;
         return static_cast<size_t>(target);
     }
 
@@ -196,6 +199,62 @@ struct BucketPair {
     TokenBucket ul;
 };
 
+class LinearByteQueue {
+public:
+    bool empty() const { return head_ >= buf_.size(); }
+    size_t size() const { return buf_.size() - head_; }
+    const uint8_t *data() const { return buf_.data() + head_; }
+
+    void append(const uint8_t *src, size_t len) {
+        if (len == 0) return;
+        if (head_ > 0 && head_ == buf_.size()) {
+            buf_.clear();
+            head_ = 0;
+        }
+        buf_.insert(buf_.end(), src, src + len);
+    }
+
+    void consume(size_t n) {
+        if (n >= size()) {
+            buf_.clear();
+            head_ = 0;
+            if (buf_.capacity() > 65536) {
+                buf_.shrink_to_fit();
+            }
+            return;
+        }
+        head_ += n;
+        if (head_ >= 16384 && head_ * 2 >= buf_.size()) {
+            size_t rem = buf_.size() - head_;
+            std::memmove(buf_.data(), buf_.data() + head_, rem);
+            buf_.resize(rem);
+            head_ = 0;
+        }
+    }
+
+private:
+    std::vector<uint8_t> buf_;
+    size_t head_ = 0;
+};
+
+struct UidCacheEntry {
+    int32_t uid = -1;
+    int64_t expires_ns = 0;
+};
+
+constexpr int64_t UID_CACHE_TTL_NS = 2LL * 1000LL * 1000LL * 1000LL;
+constexpr size_t MAX_UID_CACHE_ENTRIES = 128;
+
+inline uint64_t make_uid_cache_key(int proto, u16_t src_port, u16_t dst_port) {
+    return (static_cast<uint64_t>(static_cast<uint16_t>(proto)) << 32) |
+           (static_cast<uint64_t>(src_port) << 16) |
+           static_cast<uint64_t>(dst_port);
+}
+
+inline bool has_tcp_snd_space(struct tcp_pcb *pcb) {
+    return pcb != nullptr && tcp_sndbuf(pcb) >= TCP_MSS_BYTES;
+}
+
 struct EpollTag {
     enum class Kind { TUN, WAKE, TCP, UDP };
     Kind kind;
@@ -219,7 +278,7 @@ struct TcpSession {
     bool rx_epoll_enabled = false;
     bool tx_epoll_enabled = false;
     uint32_t current_events = 0;
-    std::deque<uint8_t> tx_queue;
+    LinearByteQueue tx_queue;
     size_t unacked_local_bytes = 0;
     int64_t created_ns = 0;
 };
@@ -286,6 +345,9 @@ struct VpnEngineContext {
     std::unordered_set<UdpSession *> udp_sessions;
     std::vector<TcpSession *> pending_tcp_delete;
     std::vector<UdpSession *> pending_udp_delete;
+    std::vector<TcpSession *> scratch_tcp;
+    std::vector<UdpSession *> scratch_udp;
+    std::unordered_map<uint64_t, UidCacheEntry> uid_cache;
     size_t tcp_rr_cursor = 0;
 
     std::atomic<uint64_t> total_rx_bytes{0};
@@ -391,6 +453,14 @@ int32_t resolve_connection_uid(
     if (!ctx->has_per_uid_rules || !env || !ctx->callback_global || !ctx->resolve_uid_mid) {
         return -1;
     }
+
+    int64_t now_ns = monotonic_ns();
+    uint64_t cache_key = make_uid_cache_key(proto, src_port, dst_port);
+    auto cached = ctx->uid_cache.find(cache_key);
+    if (cached != ctx->uid_cache.end() && now_ns < cached->second.expires_ns) {
+        return cached->second.uid;
+    }
+
     char src_buf[INET6_ADDRSTRLEN]{};
     char dst_buf[INET6_ADDRSTRLEN]{};
     if (IP_IS_V4(src_ip)) {
@@ -421,7 +491,15 @@ int32_t resolve_connection_uid(
     }
     if (j_src) env->DeleteLocalRef(j_src);
     if (j_dst) env->DeleteLocalRef(j_dst);
-    return static_cast<int32_t>(uid);
+
+    int32_t resolved = static_cast<int32_t>(uid);
+    if (resolved >= 0) {
+        if (ctx->uid_cache.size() >= MAX_UID_CACHE_ENTRIES) {
+            ctx->uid_cache.clear();
+        }
+        ctx->uid_cache[cache_key] = UidCacheEntry{resolved, now_ns + UID_CACHE_TTL_NS};
+    }
+    return resolved;
 }
 
 void update_tun_epoll(VpnEngineContext *ctx) {
@@ -516,15 +594,18 @@ size_t tx_min_wire_needed(const TcpSession *s, const TokenBucket &ul) {
 void update_tcp_epoll(TcpSession *s) {
     if (s->closed || s->sock_fd < 0) return;
 
-    int64_t now_ns = monotonic_ns();
     BucketPair &bp = buckets_for_uid(s->ctx, s->uid);
+    const bool need_dl_clock = (bp.dl.rate_bps() > 0);
+    const bool need_ul_clock = (bp.ul.rate_bps() > 0);
+    int64_t now_ns = (need_dl_clock || need_ul_clock) ? monotonic_ns() : 0;
 
     bool want_in = false;
-    if (!s->connecting && !s->remote_eof_received && s->pcb != nullptr) {
-        u16_t snd_space = tcp_sndbuf(s->pcb);
-        if (snd_space > 0) {
+    if (!s->connecting && !s->remote_eof_received && has_tcp_snd_space(s->pcb)) {
+        if (!need_dl_clock) {
+            want_in = true;
+        } else {
             size_t min_wire = rx_min_wire_needed(s, bp.dl);
-            if (bp.dl.rate_bps() == 0 || bp.dl.nanos_until_available(now_ns, min_wire) == 0) {
+            if (bp.dl.nanos_until_available(now_ns, min_wire) == 0) {
                 want_in = true;
             }
         }
@@ -534,9 +615,13 @@ void update_tcp_epoll(TcpSession *s) {
     if (s->connecting) {
         want_out = true;
     } else if (!s->tx_queue.empty()) {
-        size_t min_wire = tx_min_wire_needed(s, bp.ul);
-        if (bp.ul.rate_bps() == 0 || bp.ul.nanos_until_available(now_ns, min_wire) == 0) {
+        if (!need_ul_clock) {
             want_out = true;
+        } else {
+            size_t min_wire = tx_min_wire_needed(s, bp.ul);
+            if (bp.ul.nanos_until_available(now_ns, min_wire) == 0) {
+                want_out = true;
+            }
         }
     }
 
@@ -594,7 +679,7 @@ void drain_tcp_tx(TcpSession *s) {
     if (s->closed || s->sock_fd < 0 || s->connecting) return;
 
     BucketPair &bp = buckets_for_uid(s->ctx, s->uid);
-    uint8_t buf[16384];
+    constexpr size_t MAX_SEND_CHUNK = 16384;
     const uint64_t rate = bp.ul.rate_bps();
     const bool multi_flow = (rate > 0 && s->ctx->tcp_sessions.size() > 1);
     const size_t turn_limit = multi_flow ? std::max<size_t>(3000, static_cast<size_t>(rate / 20ULL)) : SIZE_MAX;
@@ -603,12 +688,12 @@ void drain_tcp_tx(TcpSession *s) {
     while (!s->tx_queue.empty()) {
         if (sent_this_turn >= turn_limit) break;
 
-        int64_t now_ns = monotonic_ns();
-        size_t chunk_payload = s->tx_queue.size() < sizeof(buf) ? s->tx_queue.size() : sizeof(buf);
+        size_t chunk_payload = s->tx_queue.size() < MAX_SEND_CHUNK ? s->tx_queue.size() : MAX_SEND_CHUNK;
         size_t allowed_wire = 0;
         size_t payload_to_send = chunk_payload;
 
         if (rate > 0) {
+            int64_t now_ns = monotonic_ns();
             size_t min_wire = tx_min_wire_needed(s, bp.ul);
             if (bp.ul.available_bytes(now_ns) < min_wire) break;
 
@@ -625,15 +710,11 @@ void drain_tcp_tx(TcpSession *s) {
             if (payload_to_send > chunk_payload) payload_to_send = chunk_payload;
         }
 
-        for (size_t i = 0; i < payload_to_send; ++i) {
-            buf[i] = s->tx_queue[i];
-        }
-
-        ssize_t sent = send(s->sock_fd, buf, payload_to_send, MSG_NOSIGNAL);
+        ssize_t sent = send(s->sock_fd, s->tx_queue.data(), payload_to_send, MSG_NOSIGNAL);
         if (sent > 0) {
             size_t n = static_cast<size_t>(sent);
             size_t actual_wire = tcp_wire_bytes(n, s->is_ipv6);
-            s->tx_queue.erase(s->tx_queue.begin(), s->tx_queue.begin() + n);
+            s->tx_queue.consume(n);
             s->ctx->total_tx_bytes.fetch_add(rate > 0 ? actual_wire : n, std::memory_order_relaxed);
             sent_this_turn += actual_wire;
             if (s->pcb != nullptr) {
@@ -676,20 +757,21 @@ void drain_tcp_rx(TcpSession *s) {
     const bool multi_flow = (rate > 0 && s->ctx->tcp_sessions.size() > 1);
     const size_t turn_limit = multi_flow ? std::max<size_t>(3000, static_cast<size_t>(rate / 20ULL)) : SIZE_MAX;
     size_t rcvd_this_turn = 0;
+    bool wrote_any = false;
 
     while (!s->closed && s->pcb && !s->remote_eof_received) {
         if (rcvd_this_turn >= turn_limit) break;
 
         u16_t snd_space = tcp_sndbuf(s->pcb);
-        if (snd_space == 0) break;
+        if (snd_space < TCP_MSS_BYTES) break;
 
-        int64_t now_ns = monotonic_ns();
         size_t max_payload = sizeof(buf);
         if (snd_space < max_payload) max_payload = snd_space;
         size_t allowed_wire = 0;
         size_t read_limit = max_payload;
 
         if (rate > 0) {
+            int64_t now_ns = monotonic_ns();
             size_t min_wire = rx_min_wire_needed(s, bp.dl);
             if (bp.dl.available_bytes(now_ns) < min_wire) break;
 
@@ -718,13 +800,17 @@ void drain_tcp_rx(TcpSession *s) {
             if (err == ERR_OK) {
                 s->ctx->total_rx_bytes.fetch_add(rate > 0 ? actual_wire : static_cast<uint64_t>(len), std::memory_order_relaxed);
                 rcvd_this_turn += actual_wire;
-                tcp_output(s->pcb);
+                wrote_any = true;
             } else {
                 close_tcp_session(s, true);
                 return;
             }
         } else if (n == 0) {
             if (rate > 0) bp.dl.refund(allowed_wire);
+            if (wrote_any && s->pcb) {
+                tcp_output(s->pcb);
+                wrote_any = false;
+            }
             s->remote_eof_received = true;
             if (s->local_fin_received && s->tx_queue.empty()) {
                 close_tcp_session(s, false);
@@ -740,6 +826,10 @@ void drain_tcp_rx(TcpSession *s) {
             close_tcp_session(s, true);
             return;
         }
+    }
+
+    if (wrote_any && !s->closed && s->pcb) {
+        tcp_output(s->pcb);
     }
 
     update_tcp_epoll(s);
@@ -769,7 +859,7 @@ err_t tcp_recv_cb(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err) {
 
     for (struct pbuf *q = p; q != nullptr; q = q->next) {
         const auto *bytes = static_cast<const uint8_t *>(q->payload);
-        s->tx_queue.insert(s->tx_queue.end(), bytes, bytes + q->len);
+        s->tx_queue.append(bytes, q->len);
     }
     pbuf_free(p);
 
@@ -838,11 +928,14 @@ err_t tcp_accept_cb(void *arg, struct tcp_pcb *pcb, err_t err) {
 
     int one = 1;
     setsockopt(sock_fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
-    // Clamp upstream socket receive buffer tightly at low bitrates to avoid kernel-level bursts
+    // Clamp upstream socket receive buffer only when actively rate-limiting;
+    // leave unlimited (0) sockets on kernel TCP auto-tuning for low CPU overhead.
     BucketPair &initial_bp = buckets_for_uid(ctx, uid);
     uint64_t dl_rate = initial_bp.dl.rate_bps();
-    int rcvbuf = (dl_rate > 0 && dl_rate <= 250000ULL) ? 16384 : 32768;
-    setsockopt(sock_fd, SOL_SOCKET, SO_RCVBUF, &rcvbuf, sizeof(rcvbuf));
+    if (dl_rate > 0) {
+        int rcvbuf = (dl_rate <= 250000ULL) ? 16384 : (dl_rate <= 1250000ULL ? 32768 : 65536);
+        setsockopt(sock_fd, SOL_SOCKET, SO_RCVBUF, &rcvbuf, sizeof(rcvbuf));
+    }
 
     if (env) {
         if (!protect_upstream_fd(ctx, env, sock_fd)) {
@@ -888,7 +981,7 @@ err_t tcp_accept_cb(void *arg, struct tcp_pcb *pcb, err_t err) {
     tcp_recv(pcb, tcp_recv_cb);
     tcp_sent(pcb, tcp_sent_cb);
     tcp_err(pcb, tcp_err_cb);
-    tcp_poll(pcb, tcp_poll_cb, 2);
+    tcp_poll(pcb, tcp_poll_cb, 8);
     return ERR_OK;
 }
 
@@ -1251,15 +1344,26 @@ void handle_tun_writable(VpnEngineContext *ctx) {
     update_tun_epoll(ctx);
 }
 
-int compute_epoll_timeout_ms(VpnEngineContext *ctx, int64_t next_tcp_tmr_ns) {
+int compute_epoll_timeout_ms(VpnEngineContext *ctx, int64_t next_tcp_tmr_ns, int64_t next_slow_tmr_ns) {
+    const bool has_tcp_work = !ctx->tcp_sessions.empty() || (tcp_active_pcbs != nullptr) || (tcp_tw_pcbs != nullptr);
+    const bool has_udp_work = !ctx->udp_sessions.empty();
+
+    // True Idle Sleep: zero active sessions and no TIME_WAIT PCBs -> block indefinitely until TUN packet or wake_fd.
+    if (!has_tcp_work && !has_udp_work) {
+        return -1;
+    }
+
     int64_t now_ns = monotonic_ns();
-    int64_t wait_ns = next_tcp_tmr_ns - now_ns;
+    int64_t wait_ns = has_tcp_work
+        ? (next_tcp_tmr_ns - now_ns)
+        : (next_slow_tmr_ns - now_ns);
     if (wait_ns < 0) wait_ns = 0;
 
     for (TcpSession *s : ctx->tcp_sessions) {
         if (s->closed || s->connecting) continue;
+        if (s->rx_epoll_enabled && (s->tx_epoll_enabled || s->tx_queue.empty())) continue;
         BucketPair &bp = buckets_for_uid(ctx, s->uid);
-        if (!s->rx_epoll_enabled && !s->remote_eof_received && s->pcb && tcp_sndbuf(s->pcb) > 0 && bp.dl.rate_bps() > 0) {
+        if (!s->rx_epoll_enabled && !s->remote_eof_received && has_tcp_snd_space(s->pcb) && bp.dl.rate_bps() > 0) {
             size_t min_wire = rx_min_wire_needed(s, bp.dl);
             int64_t dl_wait = bp.dl.nanos_until_available(now_ns, min_wire);
             if (dl_wait < wait_ns) wait_ns = dl_wait;
@@ -1281,9 +1385,10 @@ int compute_epoll_timeout_ms(VpnEngineContext *ctx, int64_t next_tcp_tmr_ns) {
         }
     }
 
+    int64_t max_ms = has_tcp_work ? 250LL : 1000LL;
     int64_t ms = (wait_ns + 999999LL) / 1000000LL;
     if (ms < 1 && wait_ns > 0) ms = 1;
-    if (ms > 250) ms = 250;
+    if (ms > max_ms) ms = max_ms;
     return static_cast<int>(ms);
 }
 
@@ -1464,11 +1569,17 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
 
     struct epoll_event events[MAX_EPOLL_EVENTS];
     while (!ctx->stop_requested.load(std::memory_order_acquire)) {
-        int timeout_ms = compute_epoll_timeout_ms(ctx, next_tcp_tmr_ns);
+        int timeout_ms = compute_epoll_timeout_ms(ctx, next_tcp_tmr_ns, next_slow_tmr_ns);
         int nfds = epoll_wait(ctx->epoll_fd, events, MAX_EPOLL_EVENTS, timeout_ms);
         if (nfds < 0) {
             if (errno == EINTR) continue;
             break;
+        }
+        if (timeout_ms < 0) {
+            // Woke from deep idle sleep -> reset timers to avoid firing stale backlogs
+            int64_t wake_ns = monotonic_ns();
+            next_tcp_tmr_ns = wake_ns + TCP_TIMER_INTERVAL_NS;
+            next_slow_tmr_ns = wake_ns + SLOW_TIMER_INTERVAL_NS;
         }
 
         for (int i = 0; i < nfds; ++i) {
@@ -1526,62 +1637,84 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
             }
         }
 
-        // Re-wake throttled TCP sessions in round-robin order whose TokenBucket refilled
-        std::vector<TcpSession *> active_tcp(ctx->tcp_sessions.begin(), ctx->tcp_sessions.end());
-        if (!active_tcp.empty()) {
-            size_t count = active_tcp.size();
+        // Re-wake only throttled TCP sessions in round-robin order using reusable scratch storage (zero heap alloc)
+        ctx->scratch_tcp.clear();
+        for (TcpSession *s : ctx->tcp_sessions) {
+            if (s->closed || s->connecting) continue;
+            bool need_rx = !s->rx_epoll_enabled && !s->remote_eof_received && has_tcp_snd_space(s->pcb);
+            bool need_tx = !s->tx_epoll_enabled && !s->tx_queue.empty();
+            if (need_rx || need_tx) {
+                ctx->scratch_tcp.push_back(s);
+            }
+        }
+        if (!ctx->scratch_tcp.empty()) {
+            size_t count = ctx->scratch_tcp.size();
             size_t start_idx = ctx->tcp_rr_cursor % count;
             ctx->tcp_rr_cursor = (start_idx + 1) % count;
+            int64_t rr_now_ns = monotonic_ns();
             for (size_t offset = 0; offset < count; ++offset) {
-                TcpSession *s = active_tcp[(start_idx + offset) % count];
+                TcpSession *s = ctx->scratch_tcp[(start_idx + offset) % count];
                 if (s->closed || s->connecting) continue;
                 BucketPair &bp = buckets_for_uid(ctx, s->uid);
-                if (!s->rx_epoll_enabled && !s->remote_eof_received && s->pcb && tcp_sndbuf(s->pcb) > 0) {
+                if (!s->rx_epoll_enabled && !s->remote_eof_received && has_tcp_snd_space(s->pcb)) {
                     size_t min_wire = rx_min_wire_needed(s, bp.dl);
-                    if (bp.dl.rate_bps() == 0 || bp.dl.nanos_until_available(monotonic_ns(), min_wire) == 0) {
+                    if (bp.dl.rate_bps() == 0 || bp.dl.nanos_until_available(rr_now_ns, min_wire) == 0) {
                         drain_tcp_rx(s);
                     }
                 }
                 if (!s->closed && !s->tx_epoll_enabled && !s->tx_queue.empty()) {
                     size_t min_wire = tx_min_wire_needed(s, bp.ul);
-                    if (bp.ul.rate_bps() == 0 || bp.ul.nanos_until_available(monotonic_ns(), min_wire) == 0) {
+                    if (bp.ul.rate_bps() == 0 || bp.ul.nanos_until_available(rr_now_ns, min_wire) == 0) {
                         drain_tcp_tx(s);
                     }
                 }
             }
         }
 
-        // Re-drain queued UDP datagrams whose upload bucket refilled
-        std::vector<UdpSession *> active_udp(ctx->udp_sessions.begin(), ctx->udp_sessions.end());
-        for (UdpSession *s : active_udp) {
+        // Re-drain only UDP sessions that actually have queued datagrams (zero heap alloc)
+        ctx->scratch_udp.clear();
+        for (UdpSession *s : ctx->udp_sessions) {
+            if (!s->closed && !s->tx_queue.empty()) {
+                ctx->scratch_udp.push_back(s);
+            }
+        }
+        for (UdpSession *s : ctx->scratch_udp) {
             if (!s->closed && !s->tx_queue.empty()) {
                 drain_udp_tx(s);
             }
         }
 
-        now_ns = monotonic_ns();
-        if (now_ns >= next_tcp_tmr_ns) {
-            tcp_tmr();
-            next_tcp_tmr_ns = now_ns + TCP_TIMER_INTERVAL_NS;
-        }
+        const bool has_tcp_timers = !ctx->tcp_sessions.empty() || (tcp_active_pcbs != nullptr) || (tcp_tw_pcbs != nullptr);
+        const bool has_slow_timers = has_tcp_timers || !ctx->udp_sessions.empty();
+        if (has_slow_timers) {
+            now_ns = monotonic_ns();
+            if (has_tcp_timers && now_ns >= next_tcp_tmr_ns) {
+                tcp_tmr();
+                next_tcp_tmr_ns = now_ns + TCP_TIMER_INTERVAL_NS;
+            }
 
-        if (now_ns >= next_slow_tmr_ns) {
-            ip_reass_tmr();
-            ip6_reass_tmr();
-            nd6_tmr();
-            std::vector<TcpSession *> tcp_check(ctx->tcp_sessions.begin(), ctx->tcp_sessions.end());
-            for (TcpSession *s : tcp_check) {
-                if (!s->closed && s->connecting && (now_ns - s->created_ns) > 10LL * 1000LL * 1000LL * 1000LL) {
-                    close_tcp_session(s, true);
+            if (now_ns >= next_slow_tmr_ns) {
+                ip_reass_tmr();
+                ip6_reass_tmr();
+                nd6_tmr();
+                if (!ctx->tcp_sessions.empty()) {
+                    ctx->scratch_tcp.assign(ctx->tcp_sessions.begin(), ctx->tcp_sessions.end());
+                    for (TcpSession *s : ctx->scratch_tcp) {
+                        if (!s->closed && s->connecting && (now_ns - s->created_ns) > 10LL * 1000LL * 1000LL * 1000LL) {
+                            close_tcp_session(s, true);
+                        }
+                    }
                 }
-            }
-            std::vector<UdpSession *> udp_check(ctx->udp_sessions.begin(), ctx->udp_sessions.end());
-            for (UdpSession *s : udp_check) {
-                if (!s->closed && (now_ns - s->last_active_ns) > UDP_IDLE_TIMEOUT_NS) {
-                    close_udp_session(s);
+                if (!ctx->udp_sessions.empty()) {
+                    ctx->scratch_udp.assign(ctx->udp_sessions.begin(), ctx->udp_sessions.end());
+                    for (UdpSession *s : ctx->scratch_udp) {
+                        if (!s->closed && (now_ns - s->last_active_ns) > UDP_IDLE_TIMEOUT_NS) {
+                            close_udp_session(s);
+                        }
+                    }
                 }
+                next_slow_tmr_ns = now_ns + SLOW_TIMER_INTERVAL_NS;
             }
-            next_slow_tmr_ns = now_ns + SLOW_TIMER_INTERVAL_NS;
         }
 
         flush_pending_deletes(ctx);

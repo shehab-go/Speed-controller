@@ -105,7 +105,7 @@ Navigate to: **App content** -> **Privacy policy**
 
 #### 2. Privacy Policy Hosting & Contact Email
 - [ ] Publish `privacy_policy.html` on a permanent **HTTPS** URL (GitHub Pages / Cloudflare Pages / custom domain) returning HTTP `200 OK` without login or redirect walls.
-- [ ] Verify that `support@shehabgo.com` (referenced in `privacy_policy.html` and in-app policy text) is active and monitored.
+- [ ] Verify that `shehabadal9999@gmail.com` (referenced in `privacy_policy.html` and in-app policy text) is active and monitored.
 - [ ] Paste the exact HTTPS URL in **Play Console -> App content -> Privacy policy** and **Store settings -> Store listing contact details**.
 
 #### 3. Reviewer Demonstration Video (Mandatory for `VpnService` + `FGS specialUse`)

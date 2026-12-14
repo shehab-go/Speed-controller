@@ -77,11 +77,10 @@ import com.shehabgo.speedinternet.ui.components.DsButtonSize
 import com.shehabgo.speedinternet.ui.components.DsButtonVariant
 import com.shehabgo.speedinternet.ui.components.DsChip
 import com.shehabgo.speedinternet.ui.components.DsChipVariant
-import com.shehabgo.speedinternet.ui.components.FloatingSelectorPill
 import com.shehabgo.speedinternet.ui.components.NonLinearSpeedometerGauge
 import com.shehabgo.speedinternet.ui.components.PocketHairlineDivider
 import com.shehabgo.speedinternet.ui.components.ShimmerListPlaceholder
-import com.shehabgo.speedinternet.ui.components.SpeedGaugeSquircleButton
+import com.shehabgo.speedinternet.ui.components.SpeedGaugeTopHeader
 import com.shehabgo.speedinternet.ui.components.SpeedSparklineCard
 import com.shehabgo.speedinternet.ui.components.SpeedometerVisualMode
 import com.shehabgo.speedinternet.ui.components.SplitSpeedMetricCard
@@ -297,17 +296,11 @@ fun DashboardScreen(
                 SpeedFormatter.formatBytes(uiState.trafficSnapshot.totalUploadedBytes)
             }
 
-            val networkTitle = when (uiState.physicalTransport) {
-                NetworkTransport.WIFI -> stringResource(
-                    if (isActive) R.string.network_status_connected_wifi else R.string.network_status_wifi,
-                )
-                NetworkTransport.CELLULAR -> stringResource(
-                    if (isActive) R.string.network_status_connected_cellular else R.string.network_status_cellular,
-                )
-                NetworkTransport.OTHER -> stringResource(
-                    if (isActive) R.string.network_status_connected_other else R.string.network_status_other,
-                )
-                NetworkTransport.NONE -> stringResource(R.string.network_status_offline)
+            val shortNetworkName = when (uiState.physicalTransport) {
+                NetworkTransport.WIFI -> stringResource(R.string.network_wifi)
+                NetworkTransport.CELLULAR -> stringResource(R.string.network_cellular)
+                NetworkTransport.OTHER -> stringResource(R.string.network_other)
+                NetworkTransport.NONE -> stringResource(R.string.network_none)
             }
             val networkIconRes = when (uiState.physicalTransport) {
                 NetworkTransport.WIFI -> R.drawable.ic_wifi
@@ -392,45 +385,16 @@ fun DashboardScreen(
                     .padding(horizontal = SpacingTokens.Spacing500, vertical = SpacingTokens.Spacing200),
                 verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing300),
             ) {
-                // 1. Clean Top Utility Bar (Privacy shield + centered title + symmetrical balance spacer)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    SpeedGaugeSquircleButton(
-                        iconRes = R.drawable.ic_shield,
-                        contentDescription = stringResource(R.string.disclosure_title),
-                        onClick = { showPrivacyInfo = true },
-                        iconTint = if (isActive) scheme.accentForeground else scheme.onSurfaceVariant,
-                    )
-
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 8.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_header_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = scheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (isActive) {
-                            Text(
-                                text = SpeedFormatter.formatDuration(uiState.elapsedMs),
-                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                color = scheme.accentForeground,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(SpacingTokens.SquircleIconSize))
-                }
+                // 1. Unified Top Utility Bar (Privacy shield + centered title + symmetrical balance spacer)
+                SpeedGaugeTopHeader(
+                    title = stringResource(R.string.dashboard_header_title),
+                    subtitle = if (isActive) SpeedFormatter.formatDuration(uiState.elapsedMs) else null,
+                    subtitleAccent = isActive,
+                    leadingIconRes = R.drawable.ic_shield,
+                    leadingContentDescription = stringResource(R.string.disclosure_title),
+                    leadingIconTint = if (isActive) scheme.accentForeground else scheme.onSurfaceVariant,
+                    onLeadingClick = { showPrivacyInfo = true },
+                )
 
                 // 2. Top Split Download / Upload Metric Card
                 SplitSpeedMetricCard(
@@ -445,7 +409,7 @@ fun DashboardScreen(
                     isPopulated = showTestMetrics || isActive || uiState.trafficSnapshot.totalDownloadedBytes > 0L,
                 )
 
-                // 3. Centerpiece Non-Linear 0–100 Radial Speedometer Gauge (Built-in Speed Test + Live Monitor)
+                // 3. Centerpiece Non-Linear 0–100 Radial Speedometer Gauge (Hero Speed Test CTA + Buttonless Network Caption)
                 NonLinearSpeedometerGauge(
                     liveSpeedMbps = gaugeLiveMbps,
                     displayValueText = gaugeDisplayValue,
@@ -458,6 +422,9 @@ fun DashboardScreen(
                     actionLabel = gaugeActionLabel,
                     secondaryBadgeText = gaugeSecondaryBadge,
                     isActionDestructive = isSpeedTesting,
+                    networkLabel = shortNetworkName,
+                    networkIconRes = networkIconRes,
+                    isNetworkHighlighted = isActive || uiState.usePerNetworkProfiles,
                 )
 
                 // 4. Tactile Instant Speed Stepper (Single Preset Selector + 1-Tap Quick Modes + Custom)
@@ -483,35 +450,6 @@ fun DashboardScreen(
                     },
                     onCustomClick = { onEvent(DashboardEvent.OnOpenCustomSheet) },
                     managedProfileBadge = managedBadge,
-                )
-
-                // 5. Active Network & Profile Shortcut Pill
-                val activeProfileBadgeRes = if (uiState.usePerNetworkProfiles && isActive) {
-                    when (uiState.physicalTransport) {
-                        NetworkTransport.WIFI -> R.string.badge_profile_wifi
-                        NetworkTransport.CELLULAR -> R.string.badge_profile_cellular
-                        else -> null
-                    }
-                } else {
-                    null
-                }
-
-                val selectorEyebrow = activeProfileBadgeRes?.let { stringResource(it) }
-                    ?: stringResource(R.string.dashboard_active_network_eyebrow)
-
-                val networkSupportingText = if (uiState.usePerNetworkProfiles) {
-                    stringResource(R.string.dashboard_auto_profiles_hint)
-                } else {
-                    stringResource(R.string.dashboard_manage_profiles_hint)
-                }
-
-                FloatingSelectorPill(
-                    eyebrow = selectorEyebrow,
-                    label = networkTitle,
-                    supportingValue = networkSupportingText,
-                    leadingIconRes = networkIconRes,
-                    isHighlighted = isActive,
-                    onClick = onNavigateToProfiles,
                 )
 
                 // Optional Last Session Summary (when idle after stopping a session)

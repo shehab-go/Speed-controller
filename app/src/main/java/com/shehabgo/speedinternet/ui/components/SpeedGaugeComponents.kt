@@ -3,16 +3,20 @@ package com.shehabgo.speedinternet.ui.components
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,8 +40,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -65,6 +73,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shehabgo.speedinternet.R
+import com.shehabgo.speedinternet.ui.theme.MotionTokens
 import com.shehabgo.speedinternet.ui.theme.Radius100
 import com.shehabgo.speedinternet.ui.theme.Radius300
 import com.shehabgo.speedinternet.ui.theme.Radius400
@@ -75,6 +84,8 @@ import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
 import com.shehabgo.speedinternet.ui.theme.accentForeground
 import com.shehabgo.speedinternet.ui.theme.cardShadowColor
 import com.shehabgo.speedinternet.ui.theme.isDarkSurface
+import com.shehabgo.speedinternet.ui.theme.rememberIsReducedMotionEnabled
+import com.shehabgo.speedinternet.ui.theme.tactilePressScale
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -114,17 +125,20 @@ fun SpeedGaugeSquircleButton(
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
     val shadowTint = scheme.cardShadowColor(lightAlpha = 0.08f, darkAlpha = 0.38f)
+    val interactionSource = remember { MutableInteractionSource() }
 
     Surface(
         onClick = {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onClick()
         },
+        interactionSource = interactionSource,
         shape = Radius300,
         color = scheme.surface,
         contentColor = iconTint,
         modifier = modifier
             .minimumInteractiveComponentSize()
+            .tactilePressScale(interactionSource, pressedScale = 0.92f)
             .size(SpacingTokens.SquircleIconSize)
             .shadow(
                 elevation = SpacingTokens.IconElevation,
@@ -232,7 +246,7 @@ fun SplitSpeedMetricCard(
                 ) {
                     Text(
                         text = downloadLabel,
-                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp),
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = scheme.onSurface,
                         maxLines = 1,
@@ -296,7 +310,7 @@ fun SplitSpeedMetricCard(
                 ) {
                     Text(
                         text = uploadLabel,
-                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp),
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = scheme.onSurface,
                         maxLines = 1,
@@ -366,6 +380,9 @@ fun NonLinearSpeedometerGauge(
     actionLabel: String? = null,
     secondaryBadgeText: String? = null,
     isActionDestructive: Boolean = false,
+    networkLabel: String? = null,
+    @DrawableRes networkIconRes: Int? = null,
+    isNetworkHighlighted: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
@@ -395,14 +412,43 @@ fun NonLinearSpeedometerGauge(
     val pivotColor = if (scheme.isDarkSurface) scheme.surfaceContainerHigh else scheme.surface
     val pivotShadowColor = scheme.cardShadowColor(lightAlpha = 0.14f, darkAlpha = 0.55f)
     val tickBaseStyle = MaterialTheme.typography.labelMedium.copy(
-        fontSize = 13.sp,
         fontFeatureSettings = "tnum",
     )
+    // Pre-measure all 9 tick labels outside Canvas so 60–120 FPS needle animations do zero text layout work
+    val mutedTickLayouts = remember(textMeasurer, tickBaseStyle, tickMutedColor) {
+        GaugeScaleTicks.map { tickValue ->
+            textMeasurer.measure(
+                text = tickValue.toInt().toString(),
+                style = tickBaseStyle.copy(
+                    color = tickMutedColor,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+            )
+        }
+    }
+    val reachedTickLayouts = remember(textMeasurer, tickBaseStyle, tickReachedColor) {
+        GaugeScaleTicks.map { tickValue ->
+            textMeasurer.measure(
+                text = tickValue.toInt().toString(),
+                style = tickBaseStyle.copy(
+                    color = tickReachedColor,
+                    fontWeight = FontWeight.Bold,
+                ),
+            )
+        }
+    }
+    val tickUnitVectors = remember {
+        GaugeScaleTicks.indices.map { idx ->
+            val rad = Math.toRadians(150.0 + idx * 30.0)
+            cos(rad).toFloat() to sin(rad).toFloat()
+        }
+    }
+    val needlePath = remember { Path() }
 
     val dialModifier = if (onClick != null) {
         Modifier
             .fillMaxWidth()
-            .height(206.dp)
+            .height(196.dp)
             .clip(Radius500)
             .clickable(
                 role = Role.Button,
@@ -414,7 +460,7 @@ fun NonLinearSpeedometerGauge(
     } else {
         Modifier
             .fillMaxWidth()
-            .height(206.dp)
+            .height(196.dp)
     }
 
     Column(
@@ -430,7 +476,7 @@ fun NonLinearSpeedometerGauge(
         ) {
             Canvas(
                 modifier = Modifier
-                    .size(width = 266.dp, height = 206.dp),
+                    .size(width = 256.dp, height = 196.dp),
             ) {
                 val strokeWidthPx = 24.dp.toPx()
                 val radius = min(size.width / 2f, size.height / 1.54f) - strokeWidthPx / 2f
@@ -466,19 +512,11 @@ fun NonLinearSpeedometerGauge(
                 // Inner non-linear tick labels (0, 1, 5, 10, 20, 30, 50, 75, 100)
                 val labelRadius = radius - strokeWidthPx / 2f - 22.dp.toPx()
                 GaugeScaleTicks.forEachIndexed { idx, tickValue ->
-                    val deg = 150.0 + idx * 30.0
-                    val rad = Math.toRadians(deg)
-                    val tx = cx + (labelRadius * cos(rad)).toFloat()
-                    val ty = cy + (labelRadius * sin(rad)).toFloat()
+                    val (ux, uy) = tickUnitVectors[idx]
+                    val tx = cx + labelRadius * ux
+                    val ty = cy + labelRadius * uy
                     val isReached = mode == SpeedometerVisualMode.MEASURING && tickValue <= liveSpeedMbps
-                    val tickText = tickValue.toInt().toString()
-                    val measured = textMeasurer.measure(
-                        text = tickText,
-                        style = tickBaseStyle.copy(
-                            color = if (isReached) tickReachedColor else tickMutedColor,
-                            fontWeight = if (isReached) FontWeight.Bold else FontWeight.SemiBold,
-                        ),
-                    )
+                    val measured = if (isReached) reachedTickLayouts[idx] else mutedTickLayouts[idx]
                     drawText(
                         textLayoutResult = measured,
                         topLeft = Offset(
@@ -488,7 +526,7 @@ fun NonLinearSpeedometerGauge(
                     )
                 }
 
-                // Tapered tangerine needle
+                // Tapered tangerine needle (reusing Path instance to avoid per-frame allocations)
                 val needleDeg = 150.0 + 240.0 * animatedFraction
                 val needleRad = Math.toRadians(needleDeg)
                 val needleLength = (labelRadius - 14.dp.toPx()).coerceAtLeast(32.dp.toPx())
@@ -502,12 +540,11 @@ fun NonLinearSpeedometerGauge(
                 val rightX = cx - (baseHalfWidth * cos(perpRad)).toFloat()
                 val rightY = cy - (baseHalfWidth * sin(perpRad)).toFloat()
 
-                val needlePath = Path().apply {
-                    moveTo(leftX, leftY)
-                    lineTo(tipX, tipY)
-                    lineTo(rightX, rightY)
-                    close()
-                }
+                needlePath.reset()
+                needlePath.moveTo(leftX, leftY)
+                needlePath.lineTo(tipX, tipY)
+                needlePath.lineTo(rightX, rightY)
+                needlePath.close()
                 drawPath(path = needlePath, color = activeColor)
 
                 // Soft pivot shadow + elevated circular white pivot cap
@@ -603,25 +640,28 @@ fun NonLinearSpeedometerGauge(
                         }
                         if (actionLabel != null && onClick != null) {
                             Spacer(Modifier.height(4.dp))
-                            GaugeActionPill(
-                                label = actionLabel,
-                                iconRes = actionIconRes,
-                                isDestructive = isActionDestructive,
-                                onClick = {
+                            GaugeActionSlot(
+                                actionLabel = actionLabel,
+                                actionIconRes = actionIconRes,
+                                isActionDestructive = isActionDestructive,
+                                onActionClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onClick()
                                 },
+                                networkLabel = if (!isActionDestructive) networkLabel else null,
+                                networkIconRes = networkIconRes,
+                                isNetworkHighlighted = isNetworkHighlighted,
                             )
                         }
                     }
                 }
 
                 SpeedometerVisualMode.IDLE -> {
-                    GaugeActionPill(
-                        label = actionLabel ?: idleActionHint ?: statusLabel,
-                        iconRes = actionIconRes,
-                        isDestructive = false,
-                        onClick = if (onClick != null) {
+                    GaugeActionSlot(
+                        actionLabel = actionLabel ?: idleActionHint ?: statusLabel,
+                        actionIconRes = actionIconRes,
+                        isActionDestructive = false,
+                        onActionClick = if (onClick != null) {
                             {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onClick()
@@ -629,9 +669,66 @@ fun NonLinearSpeedometerGauge(
                         } else {
                             null
                         },
+                        networkLabel = networkLabel,
+                        networkIconRes = networkIconRes,
+                        isNetworkHighlighted = isNetworkHighlighted,
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GaugeActionSlot(
+    actionLabel: String,
+    @DrawableRes actionIconRes: Int,
+    isActionDestructive: Boolean,
+    onActionClick: (() -> Unit)?,
+    networkLabel: String?,
+    @DrawableRes networkIconRes: Int?,
+    isNetworkHighlighted: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        GaugeActionPill(
+            label = actionLabel,
+            iconRes = actionIconRes,
+            isDestructive = isActionDestructive,
+            onClick = onActionClick,
+        )
+
+        if (!networkLabel.isNullOrBlank() && networkIconRes != null) {
+            val iconTint = if (isNetworkHighlighted) {
+                scheme.accentForeground
+            } else {
+                scheme.onSurfaceVariant
+            }
+            Row(
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Icon(
+                    painter = painterResource(networkIconRes),
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(14.dp),
+                )
+                Text(
+                    text = networkLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -646,50 +743,83 @@ private fun GaugeActionPill(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val containerColor = if (isDestructive) scheme.errorContainer else scheme.primaryContainer
-    val contentColor = if (isDestructive) {
-        if (scheme.isDarkSurface) scheme.onErrorContainer else scheme.error
+    val interactionSource = remember { MutableInteractionSource() }
+    val containerColor by animateColorAsState(
+        targetValue = if (isDestructive) scheme.errorContainer else scheme.primary,
+        animationSpec = tween(220),
+        label = "gaugeActionBg",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (isDestructive) {
+            if (scheme.isDarkSurface) scheme.onErrorContainer else scheme.error
+        } else {
+            scheme.onPrimary
+        },
+        animationSpec = tween(220),
+        label = "gaugeActionContent",
+    )
+    val glowModifier = if (!isDestructive) {
+        val glowColor = scheme.primary.copy(alpha = if (scheme.isDarkSurface) 0.30f else 0.28f)
+        Modifier.shadow(
+            elevation = 10.dp,
+            shape = CircleShape,
+            ambientColor = glowColor,
+            spotColor = glowColor,
+        )
     } else {
-        scheme.accentForeground
+        Modifier
     }
 
     val content: @Composable () -> Unit = {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(15.dp),
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = contentColor,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        AnimatedContent(
+            targetState = label to iconRes,
+            transitionSpec = {
+                (fadeIn(tween(180)) + scaleIn(initialScale = 0.94f, animationSpec = tween(180))) togetherWith
+                    (fadeOut(tween(130)) + scaleOut(targetScale = 0.94f, animationSpec = tween(130)))
+            },
+            label = "gaugeActionLabel",
+        ) { (targetLabel, targetIcon) ->
+            Row(
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    painter = painterResource(targetIcon),
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = targetLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = contentColor,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 
     if (onClick != null) {
         Surface(
             onClick = onClick,
+            interactionSource = interactionSource,
             shape = CircleShape,
             color = containerColor,
-            modifier = modifier.minimumInteractiveComponentSize(),
+            modifier = modifier
+                .minimumInteractiveComponentSize()
+                .tactilePressScale(interactionSource, pressedScale = 0.94f)
+                .then(glowModifier),
             content = content,
         )
     } else {
         Surface(
             shape = CircleShape,
             color = containerColor,
-            modifier = modifier,
+            modifier = modifier.then(glowModifier),
             content = content,
         )
     }
@@ -708,6 +838,7 @@ fun SignalStrengthBars(
     val activeColor = if (isInverted) scheme.onPrimary else scheme.accentForeground
     val inactiveColor = if (isInverted) scheme.onPrimary.copy(alpha = 0.36f) else scheme.outline
     val heights = remember { listOf(5.dp, 8.dp, 11.dp, 14.dp) }
+    val clampedLevel = level.coerceIn(0, 4)
 
     Row(
         modifier = modifier,
@@ -715,12 +846,17 @@ fun SignalStrengthBars(
         horizontalArrangement = Arrangement.spacedBy(2.5.dp),
     ) {
         heights.forEachIndexed { index, barHeight ->
+            val barColor by animateColorAsState(
+                targetValue = if (index < clampedLevel) activeColor else inactiveColor,
+                animationSpec = tween(durationMillis = 160 + index * 35),
+                label = "signalBar$index",
+            )
             Box(
                 modifier = Modifier
                     .width(2.5.dp)
                     .height(barHeight)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(if (index < level.coerceIn(0, 4)) activeColor else inactiveColor),
+                    .background(barColor),
             )
         }
     }
@@ -915,6 +1051,8 @@ fun ConcentricPowerOrb(
 ) {
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
+    val reducedMotion = rememberIsReducedMotionEnabled()
+    val interactionSource = remember { MutableInteractionSource() }
 
     val isDark = scheme.isDarkSurface
     val containerColor by animateColorAsState(
@@ -923,12 +1061,12 @@ fun ConcentricPowerOrb(
             isDark -> scheme.surfaceContainerHigh
             else -> scheme.primaryContainer
         },
-        animationSpec = tween(220),
+        animationSpec = tween(240),
         label = "orbBg",
     )
     val contentColor by animateColorAsState(
         targetValue = if (isActive) scheme.onPrimary else scheme.accentForeground,
-        animationSpec = tween(220),
+        animationSpec = tween(240),
         label = "orbContent",
     )
     val innerDiscColor by animateColorAsState(
@@ -936,7 +1074,7 @@ fun ConcentricPowerOrb(
             isActive -> scheme.onPrimary.copy(alpha = 0.14f)
             else -> scheme.surface
         },
-        animationSpec = tween(220),
+        animationSpec = tween(240),
         label = "orbDisc",
     )
     val shadowTint = when {
@@ -946,62 +1084,109 @@ fun ConcentricPowerOrb(
     }
     val isProminent = sizeDp >= 64
 
-    Surface(
-        onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            onClick()
-        },
-        enabled = !isTransitioning,
-        shape = CircleShape,
-        color = containerColor,
-        contentColor = contentColor,
-        modifier = modifier
-            .minimumInteractiveComponentSize()
-            .size(sizeDp.dp)
-            .shadow(
-                elevation = if (isProminent) 14.dp else 6.dp,
-                shape = CircleShape,
-                ambientColor = shadowTint,
-                spotColor = shadowTint,
+    // One-shot confirmation shockwave ring on Disconnected -> Connected (finishes in 520ms -> 0% idle CPU)
+    var wasActive by remember { mutableStateOf(isActive) }
+    val shockwaveProgress = remember { Animatable(1f) }
+    LaunchedEffect(isActive) {
+        if (isActive && !wasActive && !reducedMotion) {
+            shockwaveProgress.snapTo(0f)
+            shockwaveProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = MotionTokens.SHOCKWAVE_DURATION_MS),
             )
-            .semantics {
-                role = Role.Button
-                this.contentDescription = contentDescription
-            },
+        }
+        wasActive = isActive
+    }
+
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
+        if (shockwaveProgress.value < 0.99f) {
+            val p = shockwaveProgress.value
+            val ringColor = scheme.primary
+            Box(
+                modifier = Modifier
+                    .size(sizeDp.dp)
+                    .graphicsLayer {
+                        val s = 1f + p * 0.48f
+                        scaleX = s
+                        scaleY = s
+                        alpha = (1f - p) * 0.42f
+                    }
+                    .clip(CircleShape)
+                    .background(ringColor),
+            )
+        }
+
+        Surface(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onClick()
+            },
+            interactionSource = interactionSource,
+            enabled = !isTransitioning,
+            shape = CircleShape,
+            color = containerColor,
+            contentColor = contentColor,
             modifier = Modifier
-                .padding(if (isProminent) 6.dp else 4.dp)
-                .clip(CircleShape)
-                .background(innerDiscColor),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (isTransitioning) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(if (isProminent) 24.dp else 18.dp),
-                    color = contentColor,
-                    strokeWidth = 2.4.dp,
+                .minimumInteractiveComponentSize()
+                .tactilePressScale(interactionSource, pressedScale = 0.91f, enabled = !isTransitioning)
+                .size(sizeDp.dp)
+                .shadow(
+                    elevation = if (isProminent) 14.dp else 6.dp,
+                    shape = CircleShape,
+                    ambientColor = shadowTint,
+                    spotColor = shadowTint,
                 )
-            } else {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_power),
-                        contentDescription = null,
-                        tint = contentColor,
-                        modifier = Modifier.size(if (showLabel) 22.dp else if (isProminent) 28.dp else 20.dp),
-                    )
-                    if (showLabel && label.isNotBlank()) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                            fontWeight = FontWeight.Bold,
+                .semantics {
+                    role = Role.Button
+                    this.contentDescription = contentDescription
+                },
+        ) {
+            Box(
+                modifier = Modifier
+                    .padding(if (isProminent) 6.dp else 4.dp)
+                    .clip(CircleShape)
+                    .background(innerDiscColor),
+                contentAlignment = Alignment.Center,
+            ) {
+                AnimatedContent(
+                    targetState = Triple(isTransitioning, isActive, label),
+                    transitionSpec = {
+                        (fadeIn(tween(180)) + scaleIn(initialScale = 0.84f, animationSpec = tween(200))) togetherWith
+                            (fadeOut(tween(120)) + scaleOut(targetScale = 0.84f, animationSpec = tween(140)))
+                    },
+                    label = "powerOrbContent",
+                ) { (loading, _, orbLabel) ->
+                    if (loading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(if (isProminent) 24.dp else 18.dp),
                             color = contentColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            strokeWidth = 2.4.dp,
                         )
+                    } else {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_power),
+                                contentDescription = null,
+                                tint = contentColor,
+                                modifier = Modifier.size(if (showLabel) 22.dp else if (isProminent) 28.dp else 20.dp),
+                            )
+                            if (showLabel && orbLabel.isNotBlank()) {
+                                Text(
+                                    text = orbLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = contentColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1124,6 +1309,7 @@ fun <T> DsSegmentedPillRow(
         ) {
             items.forEach { (item, label) ->
                 val isSelected = item == selectedItem
+                val segmentInteraction = remember { MutableInteractionSource() }
                 val bgColor by animateColorAsState(
                     targetValue = if (isSelected) scheme.primary else Color.Transparent,
                     animationSpec = tween(180),
@@ -1142,11 +1328,13 @@ fun <T> DsSegmentedPillRow(
                             onSelect(item)
                         }
                     },
+                    interactionSource = segmentInteraction,
                     shape = Radius300,
                     color = bgColor,
                     modifier = Modifier
                         .weight(1f)
                         .minimumInteractiveComponentSize()
+                        .tactilePressScale(segmentInteraction, pressedScale = 0.95f)
                         .heightIn(min = 40.dp)
                         .semantics {
                             role = Role.Tab

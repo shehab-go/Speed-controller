@@ -2,12 +2,14 @@
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,11 +54,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shehabgo.speedinternet.R
 import com.shehabgo.speedinternet.core.model.SpeedUnit
+import com.shehabgo.speedinternet.ui.theme.MotionTokens
 import com.shehabgo.speedinternet.ui.theme.Radius500
 import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
 import com.shehabgo.speedinternet.ui.theme.accentForeground
 import com.shehabgo.speedinternet.ui.theme.cardShadowColor
+import com.shehabgo.speedinternet.ui.theme.tactilePressScale
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -221,6 +225,7 @@ fun SpeedTierStepperControls(
                 label = "minusColor",
             )
 
+            val minusInteraction = remember { MutableInteractionSource() }
             Surface(
                 onClick = {
                     if (canDecrement) {
@@ -229,6 +234,7 @@ fun SpeedTierStepperControls(
                         onSpeedChange(newTier.dlMbps, newTier.ulMbps)
                     }
                 },
+                interactionSource = minusInteraction,
                 enabled = canDecrement,
                 shape = CircleShape,
                 color = minusBg,
@@ -236,6 +242,7 @@ fun SpeedTierStepperControls(
                 tonalElevation = 0.dp,
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
+                    .tactilePressScale(minusInteraction, pressedScale = 0.90f, enabled = canDecrement)
                     .size(48.dp)
                     .semantics {
                         role = Role.Button
@@ -322,6 +329,7 @@ fun SpeedTierStepperControls(
                 label = "plusColor",
             )
 
+            val plusInteraction = remember { MutableInteractionSource() }
             Surface(
                 onClick = {
                     if (canIncrement) {
@@ -330,6 +338,7 @@ fun SpeedTierStepperControls(
                         onSpeedChange(newTier.dlMbps, newTier.ulMbps)
                     }
                 },
+                interactionSource = plusInteraction,
                 enabled = canIncrement,
                 shape = CircleShape,
                 color = plusBg,
@@ -337,6 +346,7 @@ fun SpeedTierStepperControls(
                 tonalElevation = 0.dp,
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
+                    .tactilePressScale(plusInteraction, pressedScale = 0.90f, enabled = canIncrement)
                     .size(48.dp)
                     .semantics {
                         role = Role.Button
@@ -452,6 +462,7 @@ fun TactileSpeedStepper(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .animateContentSize(animationSpec = MotionTokens.SpatialSizeSpring)
                 .padding(SpacingTokens.Spacing400),
             verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing300),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -483,14 +494,18 @@ fun TactileSpeedStepper(
                 }
 
                 if (onCustomClick != null) {
+                    val customInteraction = remember { MutableInteractionSource() }
                     Surface(
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onCustomClick()
                         },
+                        interactionSource = customInteraction,
                         shape = CircleShape,
                         color = scheme.surfaceContainer,
-                        modifier = Modifier.minimumInteractiveComponentSize(),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .tactilePressScale(customInteraction, pressedScale = 0.93f),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -559,6 +574,17 @@ fun TactileSpeedStepper(
                     } else {
                         currentDlMbps > 0f && abs(currentDlMbps - dl) < 0.05f
                     }
+                    val pillInteraction = remember { MutableInteractionSource() }
+                    val pillContainerColor by animateColorAsState(
+                        targetValue = if (isMatched) scheme.primary else scheme.surfaceContainer,
+                        animationSpec = tween(200),
+                        label = "quickPresetBg",
+                    )
+                    val pillTextColor by animateColorAsState(
+                        targetValue = if (isMatched) scheme.onPrimary else scheme.onSurface,
+                        animationSpec = tween(200),
+                        label = "quickPresetText",
+                    )
                     Surface(
                         onClick = {
                             if (enabled) {
@@ -566,12 +592,14 @@ fun TactileSpeedStepper(
                                 onSpeedChange(dl, ul)
                             }
                         },
+                        interactionSource = pillInteraction,
                         enabled = enabled,
                         shape = CircleShape,
-                        color = if (isMatched) scheme.primary else scheme.surfaceContainer,
+                        color = pillContainerColor,
                         modifier = Modifier
                             .weight(1f)
-                            .minimumInteractiveComponentSize(),
+                            .minimumInteractiveComponentSize()
+                            .tactilePressScale(pillInteraction, pressedScale = 0.94f, enabled = enabled),
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
@@ -581,7 +609,7 @@ fun TactileSpeedStepper(
                                 text = pillLabel,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isMatched) FontWeight.Bold else FontWeight.SemiBold,
-                                color = if (isMatched) scheme.onPrimary else scheme.onSurface,
+                                color = pillTextColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )

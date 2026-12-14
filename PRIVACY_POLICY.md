@@ -79,5 +79,5 @@ We may periodically update this Privacy Policy to reflect technical enhancements
 If you have questions, feedback, or concerns regarding this Privacy Policy or the security of Speed Control VPN, please contact:
 
 * **Developer:** ShehabGo
-* **Email:** support@shehabgo.com
+* **Email:** shehabadal9999@gmail.com
 * **Application:** Speed Control VPN (`com.shehabgo.speedinternet`)

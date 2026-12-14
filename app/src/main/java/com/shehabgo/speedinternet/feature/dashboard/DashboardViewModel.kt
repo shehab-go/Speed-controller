@@ -29,9 +29,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -128,30 +125,18 @@ class DashboardViewModel(
     private val _effects = MutableSharedFlow<DashboardEffect>(extraBufferCapacity = 8)
     val effects: SharedFlow<DashboardEffect> = _effects.asSharedFlow()
 
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    private val elapsedMsFlow = vpnStateHolder.connectionState
-        .flatMapLatest { conn ->
-            if (conn is VpnConnectionState.Connected) {
-                flow {
-                    while (true) {
-                        emit((System.currentTimeMillis() - conn.connectedSinceEpochMs).coerceAtLeast(0L))
-                        delay(1_000L)
-                    }
-                }
-            } else {
-                flowOf(0L)
-            }
-        }
-
     val uiState: StateFlow<DashboardUiState> = combine(
         preferencesRepository.preferencesFlow,
         vpnStateHolder.connectionState,
         combine(vpnStateHolder.trafficSnapshot, vpnStateHolder.lastSessionSummary) { snap, summary -> snap to summary },
         vpnStateHolder.physicalTransport,
-        combine(elapsedMsFlow, draftState, speedTestState) { elapsed, draft, test ->
-            Triple(elapsed, draft, test)
-        },
-    ) { prefs, connState, (snapshot, lastSummary), transport, (elapsed, draft, testState) ->
+        combine(draftState, speedTestState) { draft, test -> draft to test },
+    ) { prefs, connState, (snapshot, lastSummary), transport, (draft, testState) ->
+        val elapsed = if (connState is VpnConnectionState.Connected) {
+            (System.currentTimeMillis() - connState.connectedSinceEpochMs).coerceAtLeast(0L)
+        } else {
+            0L
+        }
         val activeLimit = if (connState is VpnConnectionState.Connected) {
             SpeedLimitConfig(
                 downloadBytesPerSec = connState.activeDownloadLimitBytesPerSec,

@@ -1,15 +1,22 @@
 ﻿package com.shehabgo.speedinternet.feature.apps
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -101,13 +108,14 @@ import com.shehabgo.speedinternet.ui.components.DsSegmentedPillRow
 import com.shehabgo.speedinternet.ui.components.EmptyStateCard
 import com.shehabgo.speedinternet.ui.components.ErrorActionBanner
 import com.shehabgo.speedinternet.ui.components.PocketHairlineDivider
-import com.shehabgo.speedinternet.ui.components.PocketScreenHeader
 import com.shehabgo.speedinternet.ui.components.ShimmerListPlaceholder
 import com.shehabgo.speedinternet.ui.components.SignalStrengthBars
+import com.shehabgo.speedinternet.ui.components.SpeedGaugeTopHeader
 import com.shehabgo.speedinternet.ui.components.SpeedTierStepperControls
 import com.shehabgo.speedinternet.ui.components.TopFloatingAlertCard
 import com.shehabgo.speedinternet.ui.components.formatStepperSpeedLabel
 import com.shehabgo.speedinternet.ui.components.showTopAlert
+import com.shehabgo.speedinternet.ui.theme.MotionTokens
 import com.shehabgo.speedinternet.ui.theme.Radius400
 import com.shehabgo.speedinternet.ui.theme.Radius500
 import com.shehabgo.speedinternet.ui.theme.Radius600
@@ -116,6 +124,7 @@ import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
 import com.shehabgo.speedinternet.ui.theme.accentForeground
 import com.shehabgo.speedinternet.ui.theme.cardShadowColor
 import com.shehabgo.speedinternet.ui.theme.isDarkSurface
+import com.shehabgo.speedinternet.ui.theme.tactilePressScale
 
 @Composable
 fun AppsRoute(
@@ -283,7 +292,7 @@ fun AppsScreen(
                     contentPadding = PaddingValues(
                         start = SpacingTokens.Spacing500,
                         end = SpacingTokens.Spacing500,
-                        top = SpacingTokens.Spacing300 + if (uiState.pendingRoutingChangesCount > 0) 76.dp else 0.dp,
+                        top = SpacingTokens.Spacing200 + if (uiState.pendingRoutingChangesCount > 0) 76.dp else 0.dp,
                         bottom = contentPadding.calculateBottomPadding() + SpacingTokens.Spacing700,
                     ),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -295,19 +304,16 @@ fun AppsScreen(
                             .padding(bottom = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        PocketScreenHeader(
-                            eyebrow = stringResource(R.string.apps_installed_eyebrow, uiState.apps.size),
+                        SpeedGaugeTopHeader(
                             title = stringResource(R.string.nav_apps),
-                            subtitle = stringResource(
-                                if (uiState.perAppCustomSupported) {
-                                    R.string.apps_per_app_supported
-                                } else {
-                                    R.string.apps_per_app_legacy_note
-                                },
-                            ),
-                            actionIconRes = R.drawable.ic_tune,
-                            actionContentDescription = stringResource(R.string.apps_advanced_filters_title),
-                            onActionClick = { showAdvancedFilters = true },
+                            trailingIconRes = R.drawable.ic_tune,
+                            trailingContentDescription = stringResource(R.string.apps_advanced_filters_title),
+                            trailingIconTint = if (uiState.filterMode != AppFilterMode.ALL_APPS || uiState.showOfflineSystemApps) {
+                                scheme.accentForeground
+                            } else {
+                                scheme.onSurfaceVariant
+                            },
+                            onTrailingClick = { showAdvancedFilters = true },
                         )
 
                         // Sleek compact mode indicator pill if user switched to Selected or Exclude mode
@@ -367,9 +373,12 @@ fun AppsScreen(
                             onToggleModifiedOnly = { onEvent(AppsEvent.OnToggleModifiedOnly(it)) },
                         )
 
-                        if (uiState.perAppCustomSupported &&
-                            !uiState.showModifiedOnly &&
-                            uiState.selectedCategory != AppCategory.ALL
+                        AnimatedVisibility(
+                            visible = uiState.perAppCustomSupported &&
+                                !uiState.showModifiedOnly &&
+                                uiState.selectedCategory != AppCategory.ALL,
+                            enter = expandVertically(animationSpec = MotionTokens.SpatialSizeSpring) + fadeIn(tween(180)),
+                            exit = shrinkVertically(animationSpec = MotionTokens.SpatialSizeSpring) + fadeOut(tween(140)),
                         ) {
                             CategoryBatchActionCard(
                                 category = uiState.selectedCategory,
@@ -425,6 +434,11 @@ fun AppsScreen(
                             onQuickBadgeClick = {
                                 onEvent(AppsEvent.OnOpenPerAppLimitEditor(rule))
                             },
+                            modifier = Modifier.animateItem(
+                                fadeInSpec = tween(180),
+                                placementSpec = MotionTokens.SpatialOffsetSpring,
+                                fadeOutSpec = tween(140),
+                            ),
                         )
                     }
                 }
@@ -1291,6 +1305,7 @@ private fun AppFloatingPillRow(
     loadIcon: suspend (String) -> ImageBitmap?,
     onToggleSelection: () -> Unit,
     onQuickBadgeClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     val haptic = LocalHapticFeedback.current
@@ -1320,27 +1335,25 @@ private fun AppFloatingPillRow(
     }
 
     val isDark = scheme.isDarkSurface
-    val useSolidFill = isSelectedPill && !isDark
     val blockedInk = if (isDark) scheme.onErrorContainer else scheme.error
 
+    // Use calm tonal tint (primaryContainer) in both Light and Dark themes so multiple
+    // customized rows stay comfortable to scan without a harsh solid-orange wall.
     val containerColor by animateColorAsState(
         targetValue = when {
-            isSelectedPill && isDark -> scheme.primaryContainer
-            isSelectedPill -> scheme.primary
-            isBlocked && isDark -> scheme.errorContainer.copy(alpha = 0.72f)
+            isSelectedPill -> scheme.primaryContainer
+            isBlocked -> scheme.errorContainer.copy(alpha = if (isDark) 0.72f else 0.55f)
             else -> scheme.surface
         },
         animationSpec = tween(180),
         label = "appRowBg",
     )
-    val titleColor = if (useSolidFill) scheme.onPrimary else scheme.onSurface
-    val subtitleColor = if (useSolidFill) scheme.onPrimary.copy(alpha = 0.82f) else scheme.onSurfaceVariant
-    val dividerColor = if (useSolidFill) scheme.onPrimary.copy(alpha = 0.28f) else scheme.outlineVariant
-    val shadowTint = when {
-        useSolidFill -> scheme.primary.copy(alpha = 0.26f)
-        else -> scheme.cardShadowColor(lightAlpha = 0.06f, darkAlpha = 0.36f)
-    }
+    val titleColor = scheme.onSurface
+    val subtitleColor = if (isSelectedPill) scheme.accentForeground else scheme.onSurfaceVariant
+    val dividerColor = if (isSelectedPill) scheme.accentForeground.copy(alpha = 0.22f) else scheme.outlineVariant
+    val shadowTint = scheme.cardShadowColor(lightAlpha = 0.06f, darkAlpha = 0.36f)
 
+    val rowInteraction = remember { MutableInteractionSource() }
     Surface(
         onClick = {
             if (showSelectionCircle && !perAppCustomSupported) {
@@ -1349,12 +1362,18 @@ private fun AppFloatingPillRow(
                 onQuickBadgeClick()
             }
         },
+        interactionSource = rowInteraction,
         enabled = perAppCustomSupported || showSelectionCircle,
         shape = Radius400,
         color = containerColor,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
+            .tactilePressScale(
+                interactionSource = rowInteraction,
+                pressedScale = 0.98f,
+                enabled = perAppCustomSupported || showSelectionCircle,
+            )
             .heightIn(min = 60.dp)
             .shadow(
                 elevation = SpacingTokens.IconElevation,
@@ -1390,12 +1409,7 @@ private fun AppFloatingPillRow(
                             .size(22.dp)
                             .clip(CircleShape)
                             .background(
-                                when {
-                                    rule.isSelected && useSolidFill -> scheme.onPrimary
-                                    rule.isSelected -> scheme.primary
-                                    useSolidFill -> scheme.onPrimary.copy(alpha = 0.25f)
-                                    else -> scheme.surfaceContainer
-                                },
+                                if (rule.isSelected) scheme.primary else scheme.surfaceContainer,
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -1404,7 +1418,7 @@ private fun AppFloatingPillRow(
                                 modifier = Modifier
                                     .size(8.dp)
                                     .clip(CircleShape)
-                                    .background(if (useSolidFill) scheme.primary else scheme.onPrimary),
+                                    .background(scheme.onPrimary),
                             )
                         }
                     }
@@ -1415,7 +1429,7 @@ private fun AppFloatingPillRow(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(if (useSolidFill) scheme.onPrimary.copy(alpha = 0.16f) else scheme.surfaceContainer),
+                    .background(if (isSelectedPill) scheme.surface else scheme.surfaceContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 val bmp = iconBitmap
@@ -1429,7 +1443,7 @@ private fun AppFloatingPillRow(
                     Icon(
                         painter = painterResource(R.drawable.ic_apps),
                         contentDescription = null,
-                        tint = if (useSolidFill) scheme.onPrimary else scheme.onSurfaceVariant,
+                        tint = if (isSelectedPill) scheme.accentForeground else scheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -1459,7 +1473,7 @@ private fun AppFloatingPillRow(
                 Text(
                     text = statusSubtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isBlocked && !useSolidFill) blockedInk else subtitleColor,
+                    color = if (isBlocked) blockedInk else subtitleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1482,20 +1496,29 @@ private fun AppFloatingPillRow(
                 ) {
                     SignalStrengthBars(
                         level = signalLevel,
-                        isInverted = useSolidFill,
+                        isInverted = false,
                     )
-                    Text(
-                        text = badgeText,
-                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = if (isSelectedPill || isBlocked) FontWeight.Bold else FontWeight.Medium,
-                        color = when {
-                            isBlocked -> blockedInk
-                            useSolidFill -> scheme.onPrimary
-                            isSelectedPill -> scheme.accentForeground
-                            else -> scheme.onSurfaceVariant
+                    AnimatedContent(
+                        targetState = badgeText,
+                        transitionSpec = {
+                            (fadeIn(tween(MotionTokens.BADGE_TRANSITION_MS)) +
+                                scaleIn(initialScale = 0.88f, animationSpec = tween(MotionTokens.BADGE_TRANSITION_MS))) togetherWith
+                                (fadeOut(tween(120)) + scaleOut(targetScale = 0.88f, animationSpec = tween(120)))
                         },
-                        maxLines = 1,
-                    )
+                        label = "appSpeedBadge",
+                    ) { animatedBadge ->
+                        Text(
+                            text = animatedBadge,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = if (isSelectedPill || isBlocked) FontWeight.Bold else FontWeight.Medium,
+                            color = when {
+                                isBlocked -> blockedInk
+                                isSelectedPill -> scheme.accentForeground
+                                else -> scheme.onSurfaceVariant
+                            },
+                            maxLines = 1,
+                        )
+                    }
                 }
 
                 Box(
@@ -1508,11 +1531,7 @@ private fun AppFloatingPillRow(
                 Icon(
                     painter = painterResource(R.drawable.ic_chevron_right),
                     contentDescription = null,
-                    tint = when {
-                        useSolidFill -> scheme.onPrimary
-                        isSelectedPill -> scheme.accentForeground
-                        else -> scheme.onSurfaceVariant
-                    },
+                    tint = if (isSelectedPill) scheme.accentForeground else scheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
                 )
             }
