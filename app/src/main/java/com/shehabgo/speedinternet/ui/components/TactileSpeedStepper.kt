@@ -60,11 +60,15 @@ import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
 import com.shehabgo.speedinternet.ui.theme.accentForeground
 import com.shehabgo.speedinternet.ui.theme.cardShadowColor
+import com.shehabgo.speedinternet.ui.theme.isDarkSurface
 import com.shehabgo.speedinternet.ui.theme.tactilePressScale
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+
+const val STEPPER_MBPS_BLOCKED = -1f
+const val STEPPER_MBPS_UNLIMITED = 0f
 
 @Immutable
 data class StepperSpeedTier(
@@ -104,17 +108,52 @@ val DefaultCappedStepperTiers: List<StepperSpeedTier> = buildList {
 }
 
 /**
- * Full multi-scale speed progression (27 tiers) including Unlimited (0f) at the top end.
+ * Unified full multi-scale speed progression (28 tiers):
+ * - 0 (Blocked / Internet Cut) at start
+ * - 300 Kbps .. 100 Mbps progressive middle
+ * - ∞ (Unlimited) at top end
  */
-val DefaultStepperTiers: List<StepperSpeedTier> = DefaultCappedStepperTiers +
-    StepperSpeedTier(0f, 0f, R.string.speed_tier_unlimited_title, R.string.speed_tier_unlimited_desc)
+val DefaultStepperTiers: List<StepperSpeedTier> = buildList {
+    add(
+        StepperSpeedTier(
+            dlMbps = STEPPER_MBPS_BLOCKED,
+            ulMbps = STEPPER_MBPS_BLOCKED,
+            titleRes = R.string.speed_tier_blocked_title,
+            descRes = R.string.speed_tier_blocked_desc,
+        ),
+    )
+    addAll(DefaultCappedStepperTiers)
+    add(
+        StepperSpeedTier(
+            dlMbps = STEPPER_MBPS_UNLIMITED,
+            ulMbps = STEPPER_MBPS_UNLIMITED,
+            titleRes = R.string.speed_tier_unlimited_title,
+            descRes = R.string.speed_tier_unlimited_desc,
+        ),
+    )
+}
 
 /**
- * Converts a decimal Mbps value (e.g. 0.3f for 300 Kbps, 0.7f for 700 Kbps, 4f for 4 Mbps)
- * to exact bytes per second using rounding to avoid IEEE-754 float truncation (e.g. 699 Kbps).
+ * Converts persisted bytes/sec into a stepper float sentinel:
+ * - [SpeedUnit.BLOCKED] (1L) -> [STEPPER_MBPS_BLOCKED] (-1f)
+ * - [SpeedUnit.UNLIMITED] (0L) -> [STEPPER_MBPS_UNLIMITED] (0f)
+ * - Positive rate -> decimal Mbps
+ */
+fun bytesPerSecToStepperMbps(bytesPerSec: Long): Float = when {
+    bytesPerSec == SpeedUnit.BLOCKED -> STEPPER_MBPS_BLOCKED
+    bytesPerSec <= 0L -> STEPPER_MBPS_UNLIMITED
+    else -> bytesPerSec / 125_000f
+}
+
+/**
+ * Converts a stepper Mbps value into exact bytes/sec:
+ * - < 0f ([STEPPER_MBPS_BLOCKED]) -> [SpeedUnit.BLOCKED] (1L)
+ * - == 0f ([STEPPER_MBPS_UNLIMITED]) -> [SpeedUnit.UNLIMITED] (0L)
+ * - > 0f -> exact rounded bytes/sec (avoids IEEE-754 float truncation like 699 Kbps)
  */
 fun mbpsToBytesPerSec(mbps: Float): Long {
-    if (mbps <= 0f) return 0L
+    if (mbps < 0f) return SpeedUnit.BLOCKED
+    if (mbps == 0f) return SpeedUnit.UNLIMITED
     return (mbps.toDouble() * 125_000.0).roundToLong().coerceAtLeast(SpeedUnit.MIN_LIMIT_BYTES_PER_SEC)
 }
 
@@ -126,7 +165,10 @@ fun nearestStepperTierIndex(
     tiers: List<StepperSpeedTier> = DefaultStepperTiers,
 ): Int {
     if (tiers.isEmpty()) return 0
-    if (currentDlMbps <= 0f) {
+    if (currentDlMbps < 0f) {
+        return tiers.indexOfFirst { it.dlMbps < 0f }.takeIf { it >= 0 } ?: 0
+    }
+    if (currentDlMbps == 0f) {
         return tiers.indexOfFirst { it.dlMbps == 0f }.takeIf { it >= 0 } ?: tiers.lastIndex
     }
     val cappedIndices = tiers.indices.filter { tiers[it].dlMbps > 0f }
@@ -134,21 +176,30 @@ fun nearestStepperTierIndex(
 }
 
 /**
- * Formats a Mbps float into (numberPart, unitPart) suitable for tabular display readouts.
+ * Formats a stepper Mbps value into (numberPart, unitPart) suitable for tabular display readouts.
  */
-fun formatStepperSpeedParts(dlMbps: Float, openLabel: String): Pair<String, String> = when {
-    dlMbps <= 0f -> "∞" to openLabel
+fun formatStepperSpeedParts(
+    dlMbps: Float,
+    openLabel: String,
+    blockedLabel: String = "0",
+): Pair<String, String> = when {
+    dlMbps < 0f -> "0" to blockedLabel
+    dlMbps == 0f -> "∞" to openLabel
     dlMbps < 0.95f -> (dlMbps * 1000f).roundToInt().toString() to "Kbps"
     abs(dlMbps - dlMbps.roundToInt().toFloat()) < 0.05f -> dlMbps.roundToInt().toString() to "Mbps"
     else -> String.format(Locale.US, "%.1f", dlMbps) to "Mbps"
 }
 
 /**
- * Formats a Mbps float into a compact single-line label (e.g. "300 Kbps", "4 Mbps", "∞").
+ * Formats a stepper Mbps value into a compact single-line label (e.g. "0 · Cut", "300 Kbps", "4 Mbps", "∞ Open").
  */
-fun formatStepperSpeedLabel(dlMbps: Float, openLabel: String): String {
-    val (num, unit) = formatStepperSpeedParts(dlMbps, openLabel)
-    return if (dlMbps <= 0f) "$num $unit" else "$num $unit"
+fun formatStepperSpeedLabel(
+    dlMbps: Float,
+    openLabel: String,
+    blockedLabel: String = "0",
+): String {
+    val (num, unit) = formatStepperSpeedParts(dlMbps, openLabel, blockedLabel)
+    return if (dlMbps < 0f) "$num · $unit" else "$num $unit"
 }
 
 /**
@@ -197,12 +248,40 @@ fun SpeedTierStepperControls(
     val increaseCd = stringResource(R.string.cd_increase_speed_limit)
     val sliderCd = stringResource(R.string.cd_speed_scale_slider)
     val openLabel = stringResource(R.string.stepper_open)
-    val hasUnlimitedTier = remember(tiers) { tiers.any { it.dlMbps <= 0f } }
-    val milestones = remember(hasUnlimitedTier) {
-        if (hasUnlimitedTier) {
-            listOf("300K", "1M", "10M", "100M", "∞")
-        } else {
-            listOf("300K", "1M", "10M", "100M")
+    val blockedLabel = stringResource(R.string.stepper_blocked)
+    val isBlocked = displayedDlMbps < 0f
+    val blockedInk = if (scheme.isDarkSurface) scheme.onErrorContainer else scheme.error
+    val sliderAccent by animateColorAsState(
+        targetValue = if (isBlocked) scheme.error else scheme.primary,
+        animationSpec = tween(180),
+        label = "sliderAccent",
+    )
+    val trackAccent by animateColorAsState(
+        targetValue = if (isBlocked) blockedInk else scheme.accentForeground,
+        animationSpec = tween(180),
+        label = "trackAccent",
+    )
+    val readoutNumberColor by animateColorAsState(
+        targetValue = if (isBlocked) blockedInk else scheme.onSurface,
+        animationSpec = tween(180),
+        label = "readoutNumberColor",
+    )
+    val readoutUnitColor by animateColorAsState(
+        targetValue = if (isBlocked) blockedInk else scheme.accentForeground,
+        animationSpec = tween(180),
+        label = "readoutUnitColor",
+    )
+
+    val hasBlockedTier = remember(tiers) { tiers.any { it.dlMbps < 0f } }
+    val hasUnlimitedTier = remember(tiers) { tiers.any { it.dlMbps == 0f } }
+    val milestones = remember(hasBlockedTier, hasUnlimitedTier) {
+        buildList {
+            if (hasBlockedTier) add("0")
+            add("300K")
+            add("1M")
+            add("10M")
+            add("100M")
+            if (hasUnlimitedTier) add("∞")
         }
     }
 
@@ -229,8 +308,10 @@ fun SpeedTierStepperControls(
             Surface(
                 onClick = {
                     if (canDecrement) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         val newTier = tiers[displayIndex - 1]
+                        haptics.performHapticFeedback(
+                            if (newTier.dlMbps < 0f) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove,
+                        )
                         onSpeedChange(newTier.dlMbps, newTier.ulMbps)
                     }
                 },
@@ -270,9 +351,12 @@ fun SpeedTierStepperControls(
                 AnimatedContent(
                     targetState = displayedDlMbps,
                     transitionSpec = {
-                        val targetOrder = if (targetState <= 0f) Float.MAX_VALUE else targetState
-                        val initialOrder = if (initialState <= 0f) Float.MAX_VALUE else initialState
-                        if (targetOrder > initialOrder) {
+                        fun orderKey(v: Float): Float = when {
+                            v < 0f -> -1f
+                            v == 0f -> Float.MAX_VALUE
+                            else -> v
+                        }
+                        if (orderKey(targetState) > orderKey(initialState)) {
                             (slideInVertically { height -> height / 3 } + fadeIn(tween(140))) togetherWith
                                 (slideOutVertically { height -> -height / 3 } + fadeOut(tween(100)))
                         } else {
@@ -282,7 +366,7 @@ fun SpeedTierStepperControls(
                     },
                     label = "stepperDigit",
                 ) { targetDlMbps ->
-                    val (numberText, unitText) = formatStepperSpeedParts(targetDlMbps, openLabel)
+                    val (numberText, unitText) = formatStepperSpeedParts(targetDlMbps, openLabel, blockedLabel)
                     Row(
                         verticalAlignment = Alignment.Bottom,
                         horizontalArrangement = Arrangement.Center,
@@ -293,7 +377,7 @@ fun SpeedTierStepperControls(
                                 if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayMedium
                                 ).copy(fontFeatureSettings = "tnum"),
                             fontWeight = FontWeight.Bold,
-                            color = scheme.onSurface,
+                            color = readoutNumberColor,
                             maxLines = 1,
                         )
                         Spacer(Modifier.width(5.dp))
@@ -301,7 +385,7 @@ fun SpeedTierStepperControls(
                             text = unitText,
                             style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            color = scheme.accentForeground,
+                            color = readoutUnitColor,
                             maxLines = 1,
                             modifier = Modifier.padding(bottom = if (compact) 3.dp else 4.dp),
                         )
@@ -312,9 +396,9 @@ fun SpeedTierStepperControls(
                     Text(
                         text = stringResource(activeTier.descRes),
                         style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
+                        color = if (isBlocked) blockedInk else scheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -375,11 +459,13 @@ fun SpeedTierStepperControls(
                 onValueChange = { raw ->
                     val snapped = raw.roundToInt().coerceIn(0, tiers.lastIndex)
                     val previous = draggingIndex ?: settledIndex
+                    val previewTier = tiers[snapped]
                     if (snapped != previous) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        haptics.performHapticFeedback(
+                            if (previewTier.dlMbps < 0f) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove,
+                        )
                     }
                     draggingIndex = snapped
-                    val previewTier = tiers[snapped]
                     onDraggingSpeedPreview?.invoke(previewTier.dlMbps, previewTier.ulMbps)
                 },
                 onValueChangeFinished = {
@@ -394,8 +480,8 @@ fun SpeedTierStepperControls(
                 steps = (tiers.size - 2).coerceAtLeast(0),
                 enabled = enabled,
                 colors = SliderDefaults.colors(
-                    thumbColor = scheme.primary,
-                    activeTrackColor = scheme.accentForeground,
+                    thumbColor = sliderAccent,
+                    activeTrackColor = trackAccent,
                     inactiveTrackColor = scheme.surfaceContainer,
                     activeTickColor = Color.Transparent,
                     inactiveTickColor = Color.Transparent,
@@ -414,10 +500,12 @@ fun SpeedTierStepperControls(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 milestones.forEach { milestone ->
+                    val highlightZero = isBlocked && milestone == "0"
                     Text(
                         text = milestone,
                         style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                        color = scheme.onSurfaceVariant,
+                        fontWeight = if (highlightZero) FontWeight.Bold else FontWeight.Normal,
+                        color = if (highlightZero) blockedInk else scheme.onSurfaceVariant,
                         maxLines = 1,
                     )
                 }
@@ -569,8 +657,8 @@ fun TactileSpeedStepper(
                     Triple(stringResource(R.string.quick_preset_open), 0f, 0f),
                 )
                 quickOptions.forEach { (pillLabel, dl, ul) ->
-                    val isMatched = if (dl <= 0f) {
-                        currentDlMbps <= 0f
+                    val isMatched = if (dl == STEPPER_MBPS_UNLIMITED) {
+                        currentDlMbps == STEPPER_MBPS_UNLIMITED
                     } else {
                         currentDlMbps > 0f && abs(currentDlMbps - dl) < 0.05f
                     }

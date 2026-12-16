@@ -12,8 +12,10 @@ object SpeedFormatter {
         bytesPerSec: Long,
         unit: SpeedUnit = SpeedUnit.MBPS,
         unlimitedLabel: String = "Unlimited",
+        blockedLabel: String = "0",
     ): String {
         if (bytesPerSec <= 0L) return unlimitedLabel
+        if (bytesPerSec == SpeedUnit.BLOCKED) return blockedLabel
         val bitsPerSec = bytesPerSec * 8.0
         val kbps = bitsPerSec / 1_000.0
         return if (kbps < 950.0) {
@@ -34,11 +36,13 @@ object SpeedFormatter {
         if (bytesPerSec <= 0L) return "0.0 Mbps"
         val bitsPerSec = bytesPerSec * 8.0
         val kbps = bitsPerSec / 1_000.0
-        return if (kbps < 950.0) {
-            String.format(Locale.US, "%.0f Kbps", kbps)
-        } else {
-            val mbps = kbps / 1_000.0
-            String.format(Locale.US, "%.2f Mbps", mbps)
+        return when {
+            kbps < 1.0 -> String.format(Locale.US, "%.1f Kbps", kbps.coerceAtLeast(0.1))
+            kbps < 950.0 -> String.format(Locale.US, "%.0f Kbps", kbps)
+            else -> {
+                val mbps = kbps / 1_000.0
+                String.format(Locale.US, "%.2f Mbps", mbps)
+            }
         }
     }
 

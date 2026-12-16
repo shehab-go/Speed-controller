@@ -93,11 +93,15 @@ data class SpeedLimitConfig(
     val uploadBytesPerSec: Long = SpeedUnit.UNLIMITED,
     val presetId: String? = PRESET_UNLIMITED_ID,
 ) {
+    val isBlocked: Boolean
+        get() = downloadBytesPerSec == SpeedUnit.BLOCKED || uploadBytesPerSec == SpeedUnit.BLOCKED
+
     val isThrottled: Boolean
         get() = downloadBytesPerSec > 0L || uploadBytesPerSec > 0L
 
     companion object {
         const val PRESET_UNLIMITED_ID = "unlimited"
+        const val PRESET_BLOCKED_ID = "blocked"
         const val PRESET_CUSTOM_ID = "custom"
     }
 }
@@ -182,6 +186,22 @@ data class SpeedHistory(
 )
 
 @Immutable
+data class UidTrafficSample(
+    val uid: Int,
+    val downloadBytesPerSec: Long,
+    val uploadBytesPerSec: Long,
+    val downloadedBytes: Long,
+    val uploadedBytes: Long,
+    val isActiveNow: Boolean = true,
+) {
+    val totalBytes: Long
+        get() = downloadedBytes + uploadedBytes
+
+    val combinedBytesPerSec: Long
+        get() = downloadBytesPerSec + uploadBytesPerSec
+}
+
+@Immutable
 data class TrafficSnapshot(
     val downloadSpeedBytesPerSec: Long = 0L,
     val uploadSpeedBytesPerSec: Long = 0L,
@@ -191,6 +211,7 @@ data class TrafficSnapshot(
     val activeUdpSessions: Int = 0,
     val droppedUdpPackets: Long = 0L,
     val history: SpeedHistory = SpeedHistory(),
+    val activeUidTraffic: List<UidTrafficSample> = emptyList(),
 )
 
 @Immutable
@@ -234,6 +255,13 @@ data class AppThrottleRule(
     val isBlocked: Boolean
         get() = customDownloadBytesPerSec == SpeedUnit.BLOCKED ||
             customUploadBytesPerSec == SpeedUnit.BLOCKED
+
+    val isUnlimitedOverride: Boolean
+        get() = customDownloadBytesPerSec == SpeedUnit.UNLIMITED &&
+            customUploadBytesPerSec == SpeedUnit.UNLIMITED
+
+    val hasCustomCap: Boolean
+        get() = customDownloadBytesPerSec != null && !isBlocked && !isUnlimitedOverride
 }
 
 @Immutable

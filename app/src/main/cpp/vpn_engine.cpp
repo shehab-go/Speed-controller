@@ -242,7 +242,7 @@ struct UidCacheEntry {
     int64_t expires_ns = 0;
 };
 
-constexpr int64_t UID_CACHE_TTL_NS = 2LL * 1000LL * 1000LL * 1000LL;
+constexpr int64_t UID_CACHE_TTL_NS = 5LL * 1000LL * 1000LL * 1000LL;
 constexpr size_t MAX_UID_CACHE_ENTRIES = 128;
 
 inline uint64_t make_uid_cache_key(int proto, u16_t src_port, u16_t dst_port) {
@@ -301,6 +301,14 @@ struct UdpSession {
     std::deque<UdpPacket> tx_queue;
 };
 
+struct UidTrafficEntry {
+    int32_t uid = -1;
+    uint64_t rx_bytes = 0;
+    uint64_t tx_bytes = 0;
+};
+
+constexpr int64_t UID_STATS_PUBLISH_INTERVAL_NS = 400LL * 1000LL * 1000LL;
+
 struct RuntimeConfig {
     uint64_t global_dl_bps = 0;
     uint64_t global_ul_bps = 0;
@@ -328,6 +336,7 @@ struct VpnEngineContext {
     BucketPair global_buckets;
     std::unordered_map<int32_t, BucketPair> uid_buckets;
     std::unordered_set<int32_t> blocked_uids;
+    bool global_blocked = false;
     bool block_quic_udp443 = false;
     bool has_per_uid_rules = false;
 
@@ -355,6 +364,16 @@ struct VpnEngineContext {
     std::atomic<uint32_t> active_tcp_count{0};
     std::atomic<uint32_t> active_udp_count{0};
     std::atomic<uint64_t> dropped_udp_packets{0};
+
+    // Session-wide lock-free UID byte accounting (Android 10+) + demand-driven JNI publishing
+    std::atomic<bool> track_session_uids{false};
+    std::atomic<bool> monitor_uid_traffic{false};
+    std::atomic<bool> uid_backfill_pending{false};
+    std::unordered_map<int32_t, std::pair<uint64_t, uint64_t>> uid_traffic;
+    bool uid_traffic_dirty = false;
+    int64_t last_uid_publish_ns = 0;
+    std::mutex uid_stats_mutex;
+    std::vector<UidTrafficEntry> published_uid_stats;
 };
 
 // Forward declarations
@@ -366,8 +385,32 @@ void drain_tcp_rx(TcpSession *s);
 
 constexpr uint64_t BLOCKED_RATE_SENTINEL_BPS = 1ULL;
 
+inline void record_uid_rx(VpnEngineContext *ctx, int32_t uid, uint64_t bytes) {
+    if (uid < 0 || bytes == 0) return;
+    if (!ctx->track_session_uids.load(std::memory_order_relaxed) &&
+        !ctx->monitor_uid_traffic.load(std::memory_order_relaxed)) return;
+    ctx->uid_traffic[uid].first += bytes;
+    ctx->uid_traffic_dirty = true;
+}
+
+inline void record_uid_tx(VpnEngineContext *ctx, int32_t uid, uint64_t bytes) {
+    if (uid < 0 || bytes == 0) return;
+    if (!ctx->track_session_uids.load(std::memory_order_relaxed) &&
+        !ctx->monitor_uid_traffic.load(std::memory_order_relaxed)) return;
+    ctx->uid_traffic[uid].second += bytes;
+    ctx->uid_traffic_dirty = true;
+}
+
 bool is_uid_blocked(VpnEngineContext *ctx, int32_t uid) {
-    return uid >= 0 && ctx->blocked_uids.find(uid) != ctx->blocked_uids.end();
+    if (uid >= 0) {
+        if (ctx->blocked_uids.find(uid) != ctx->blocked_uids.end()) {
+            return true;
+        }
+        if (ctx->uid_buckets.find(uid) != ctx->uid_buckets.end()) {
+            return false; // Explicit per-app cap or Unlimited override wins over global cut
+        }
+    }
+    return ctx->global_blocked;
 }
 
 BucketPair &buckets_for_uid(VpnEngineContext *ctx, int32_t uid) {
@@ -450,7 +493,10 @@ int32_t resolve_connection_uid(
     const ip_addr_t *dst_ip,
     u16_t dst_port
 ) {
-    if (!ctx->has_per_uid_rules || !env || !ctx->callback_global || !ctx->resolve_uid_mid) {
+    const bool need_uid = ctx->has_per_uid_rules ||
+        ctx->track_session_uids.load(std::memory_order_relaxed) ||
+        ctx->monitor_uid_traffic.load(std::memory_order_relaxed);
+    if (!need_uid || !env || !ctx->callback_global || !ctx->resolve_uid_mid) {
         return -1;
     }
 
@@ -715,7 +761,9 @@ void drain_tcp_tx(TcpSession *s) {
             size_t n = static_cast<size_t>(sent);
             size_t actual_wire = tcp_wire_bytes(n, s->is_ipv6);
             s->tx_queue.consume(n);
-            s->ctx->total_tx_bytes.fetch_add(rate > 0 ? actual_wire : n, std::memory_order_relaxed);
+            uint64_t counted_tx = rate > 0 ? actual_wire : n;
+            s->ctx->total_tx_bytes.fetch_add(counted_tx, std::memory_order_relaxed);
+            record_uid_tx(s->ctx, s->uid, counted_tx);
             sent_this_turn += actual_wire;
             if (s->pcb != nullptr) {
                 tcp_recved(s->pcb, static_cast<u16_t>(n));
@@ -798,7 +846,9 @@ void drain_tcp_rx(TcpSession *s) {
             u16_t len = static_cast<u16_t>(bytes_read);
             err_t err = tcp_write(s->pcb, buf, len, TCP_WRITE_FLAG_COPY);
             if (err == ERR_OK) {
-                s->ctx->total_rx_bytes.fetch_add(rate > 0 ? actual_wire : static_cast<uint64_t>(len), std::memory_order_relaxed);
+                uint64_t counted_rx = rate > 0 ? actual_wire : static_cast<uint64_t>(len);
+                s->ctx->total_rx_bytes.fetch_add(counted_rx, std::memory_order_relaxed);
+                record_uid_rx(s->ctx, s->uid, counted_rx);
                 rcvd_this_turn += actual_wire;
                 wrote_any = true;
             } else {
@@ -1032,6 +1082,7 @@ void drain_udp_tx(UdpSession *s) {
                     ? static_cast<uint64_t>(wire_cost)
                     : static_cast<uint64_t>(sent);
                 s->ctx->total_tx_bytes.fetch_add(counted, std::memory_order_relaxed);
+                record_uid_tx(s->ctx, s->uid, counted);
             } else if (errno == EAGAIN || errno == EWOULDBLOCK) {
                 if (pkt.port != 53 && bp.ul.rate_bps() > 0) {
                     bp.ul.refund(wire_cost);
@@ -1232,8 +1283,50 @@ void handle_udp_socket_readable(UdpSession *s) {
                 ? static_cast<uint64_t>(wire_cost)
                 : static_cast<uint64_t>(n);
             s->ctx->total_rx_bytes.fetch_add(counted, std::memory_order_relaxed);
+            record_uid_rx(s->ctx, s->uid, counted);
         }
         pbuf_free(q);
+    }
+}
+
+void backfill_session_uids(VpnEngineContext *ctx, JNIEnv *env) {
+    if (!env || !ctx->monitor_uid_traffic.load(std::memory_order_acquire)) return;
+    for (TcpSession *s : ctx->tcp_sessions) {
+        if (!s->closed && s->uid < 0 && s->pcb) {
+            s->uid = resolve_connection_uid(
+                ctx, env, IPPROTO_TCP,
+                &s->pcb->remote_ip, s->pcb->remote_port,
+                &s->pcb->local_ip, s->pcb->local_port
+            );
+        }
+    }
+    for (UdpSession *s : ctx->udp_sessions) {
+        if (!s->closed && s->uid < 0 && s->pcb && s->pcb->local_port != 0) {
+            s->uid = resolve_connection_uid(
+                ctx, env, IPPROTO_UDP,
+                &s->pcb->remote_ip, s->pcb->remote_port,
+                &s->pcb->local_ip, s->pcb->local_port
+            );
+        }
+    }
+}
+
+void maybe_publish_uid_stats(VpnEngineContext *ctx, int64_t now_ns, bool force = false) {
+    if (!ctx->uid_traffic_dirty) return;
+    if (!ctx->monitor_uid_traffic.load(std::memory_order_relaxed)) return;
+    if (!force && (now_ns - ctx->last_uid_publish_ns < UID_STATS_PUBLISH_INTERVAL_NS)) return;
+    ctx->last_uid_publish_ns = now_ns;
+    ctx->uid_traffic_dirty = false;
+
+    std::lock_guard<std::mutex> lock(ctx->uid_stats_mutex);
+    ctx->published_uid_stats.clear();
+    ctx->published_uid_stats.reserve(ctx->uid_traffic.size());
+    for (const auto &kv : ctx->uid_traffic) {
+        ctx->published_uid_stats.push_back(UidTrafficEntry{
+            kv.first,
+            kv.second.first,
+            kv.second.second,
+        });
     }
 }
 
@@ -1246,14 +1339,17 @@ void apply_pending_config(VpnEngineContext *ctx, int64_t now_ns) {
         ctx->applied_config_version = snapshot.version;
     }
 
-    ctx->global_buckets.dl.update_rate(snapshot.global_dl_bps, now_ns);
-    ctx->global_buckets.ul.update_rate(snapshot.global_ul_bps, now_ns);
+    ctx->global_blocked = (snapshot.global_dl_bps == BLOCKED_RATE_SENTINEL_BPS ||
+                           snapshot.global_ul_bps == BLOCKED_RATE_SENTINEL_BPS);
+    ctx->global_buckets.dl.update_rate(ctx->global_blocked ? 0ULL : snapshot.global_dl_bps, now_ns);
+    ctx->global_buckets.ul.update_rate(ctx->global_blocked ? 0ULL : snapshot.global_ul_bps, now_ns);
     ctx->block_quic_udp443 = snapshot.block_quic_udp443;
     ctx->has_per_uid_rules = !snapshot.per_uid_limits.empty();
 
-    LOGI("apply_pending_config: applied global_dl=%llu, global_ul=%llu, quic=%d",
+    LOGI("apply_pending_config: applied global_dl=%llu, global_ul=%llu, global_blocked=%d, quic=%d",
          (unsigned long long)snapshot.global_dl_bps,
          (unsigned long long)snapshot.global_ul_bps,
+         ctx->global_blocked ? 1 : 0,
          snapshot.block_quic_udp443 ? 1 : 0);
 
     // Rebuild blocked UIDs and remove stale UID buckets
@@ -1284,8 +1380,8 @@ void apply_pending_config(VpnEngineContext *ctx, int64_t now_ns) {
         }
     }
 
-    // Immediately terminate active sessions belonging to newly blocked UIDs
-    if (!ctx->blocked_uids.empty()) {
+    // Immediately terminate active sessions belonging to newly blocked UIDs (or global cut)
+    if (ctx->global_blocked || !ctx->blocked_uids.empty()) {
         std::vector<TcpSession *> active_tcp(ctx->tcp_sessions.begin(), ctx->tcp_sessions.end());
         for (TcpSession *s : active_tcp) {
             if (!s->closed && is_uid_blocked(ctx, s->uid)) {
@@ -1486,7 +1582,7 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeUpdateLimits(
 
 JNIEXPORT jint JNICALL
 Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
-    JNIEnv * /* env */,
+    JNIEnv *env,
     jobject /* thiz */,
     jlong handle,
     jint tunFd,
@@ -1570,6 +1666,9 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
     struct epoll_event events[MAX_EPOLL_EVENTS];
     while (!ctx->stop_requested.load(std::memory_order_acquire)) {
         int timeout_ms = compute_epoll_timeout_ms(ctx, next_tcp_tmr_ns, next_slow_tmr_ns);
+        if (timeout_ms < 0 && ctx->uid_traffic_dirty) {
+            maybe_publish_uid_stats(ctx, monotonic_ns(), true);
+        }
         int nfds = epoll_wait(ctx->epoll_fd, events, MAX_EPOLL_EVENTS, timeout_ms);
         if (nfds < 0) {
             if (errno == EINTR) continue;
@@ -1591,7 +1690,12 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
                 case EpollTag::Kind::WAKE: {
                     uint64_t val = 0;
                     while (read(ctx->wake_fd, &val, sizeof(val)) > 0) {}
-                    apply_pending_config(ctx, monotonic_ns());
+                    int64_t wake_now_ns = monotonic_ns();
+                    apply_pending_config(ctx, wake_now_ns);
+                    if (ctx->uid_backfill_pending.exchange(false, std::memory_order_acq_rel)) {
+                        backfill_session_uids(ctx, env);
+                        maybe_publish_uid_stats(ctx, wake_now_ns, true);
+                    }
                     break;
                 }
                 case EpollTag::Kind::TUN: {
@@ -1682,6 +1786,13 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
             if (!s->closed && !s->tx_queue.empty()) {
                 drain_udp_tx(s);
             }
+        }
+
+        if (ctx->uid_backfill_pending.exchange(false, std::memory_order_acq_rel)) {
+            backfill_session_uids(ctx, env);
+        }
+        if (ctx->uid_traffic_dirty) {
+            maybe_publish_uid_stats(ctx, monotonic_ns());
         }
 
         const bool has_tcp_timers = !ctx->tcp_sessions.empty() || (tcp_active_pcbs != nullptr) || (tcp_tw_pcbs != nullptr);
@@ -1778,6 +1889,71 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeGetStats(
     stats[3] = static_cast<jlong>(ctx->active_udp_count.load(std::memory_order_relaxed));
     stats[4] = static_cast<jlong>(ctx->dropped_udp_packets.load(std::memory_order_relaxed));
     env->SetLongArrayRegion(outStats, 0, 5, stats);
+}
+
+JNIEXPORT void JNICALL
+Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeSetSessionUidTrackingEnabled(
+    JNIEnv * /* env */,
+    jobject /* thiz */,
+    jlong handle,
+    jboolean enabled
+) {
+    auto *ctx = reinterpret_cast<VpnEngineContext *>(handle);
+    if (!ctx) return;
+    ctx->track_session_uids.store(enabled == JNI_TRUE, std::memory_order_release);
+}
+
+JNIEXPORT void JNICALL
+Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeSetUidMonitoringEnabled(
+    JNIEnv * /* env */,
+    jobject /* thiz */,
+    jlong handle,
+    jboolean enabled
+) {
+    auto *ctx = reinterpret_cast<VpnEngineContext *>(handle);
+    if (!ctx) return;
+    bool enable = (enabled == JNI_TRUE);
+    bool prev = ctx->monitor_uid_traffic.exchange(enable, std::memory_order_acq_rel);
+    if (enable && !prev) {
+        ctx->uid_backfill_pending.store(true, std::memory_order_release);
+        if (ctx->wake_fd >= 0) {
+            uint64_t one = 1;
+            write(ctx->wake_fd, &one, sizeof(one));
+        }
+    }
+}
+
+JNIEXPORT jint JNICALL
+Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeGetUidTrafficStats(
+    JNIEnv *env,
+    jobject /* thiz */,
+    jlong handle,
+    jlongArray outTriples
+) {
+    auto *ctx = reinterpret_cast<VpnEngineContext *>(handle);
+    if (!ctx || !outTriples) return 0;
+    jsize len = env->GetArrayLength(outTriples);
+    jsize maxEntries = len / 3;
+    if (maxEntries <= 0) return 0;
+
+    constexpr jsize STACK_CAP = 64;
+    jlong localBuf[STACK_CAP * 3];
+    jsize limit = std::min(maxEntries, STACK_CAP);
+    jsize count = 0;
+    {
+        std::lock_guard<std::mutex> lock(ctx->uid_stats_mutex);
+        for (const auto &entry : ctx->published_uid_stats) {
+            if (count >= limit) break;
+            localBuf[count * 3] = static_cast<jlong>(entry.uid);
+            localBuf[count * 3 + 1] = static_cast<jlong>(entry.rx_bytes);
+            localBuf[count * 3 + 2] = static_cast<jlong>(entry.tx_bytes);
+            ++count;
+        }
+    }
+    if (count > 0) {
+        env->SetLongArrayRegion(outTriples, 0, count * 3, localBuf);
+    }
+    return count;
 }
 
 JNIEXPORT void JNICALL

@@ -4,12 +4,14 @@ import com.shehabgo.speedinternet.core.model.LastSessionSummary
 import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.SpeedHistory
 import com.shehabgo.speedinternet.core.model.TrafficSnapshot
+import com.shehabgo.speedinternet.core.model.UidTrafficSample
 import com.shehabgo.speedinternet.core.model.VpnConnectionState
 import com.shehabgo.speedinternet.core.model.VpnErrorType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Process-wide live state holder shared between [SpeedControlVpnService], Quick Settings Tile,
@@ -31,8 +33,25 @@ object VpnStateHolder {
     private val _lastSessionSummary = MutableStateFlow<LastSessionSummary?>(null)
     val lastSessionSummary: StateFlow<LastSessionSummary?> = _lastSessionSummary.asStateFlow()
 
+    private val uidMonitorObserverCount = AtomicInteger(0)
+    private val _isUidMonitorObserved = MutableStateFlow(false)
+    val isUidMonitorObserved: StateFlow<Boolean> = _isUidMonitorObserved.asStateFlow()
+
     @Volatile
     private var activeSessionStartMs: Long? = null
+
+    fun acquireUidMonitorObserver() {
+        if (uidMonitorObserverCount.incrementAndGet() > 0) {
+            _isUidMonitorObserved.value = true
+        }
+    }
+
+    fun releaseUidMonitorObserver() {
+        val next = uidMonitorObserverCount.updateAndGet { current -> (current - 1).coerceAtLeast(0) }
+        if (next == 0) {
+            _isUidMonitorObserved.value = false
+        }
+    }
 
     fun setConnecting() {
         _connectionState.value = VpnConnectionState.Connecting
@@ -104,6 +123,7 @@ object VpnStateHolder {
         activeTcpSessions: Int,
         activeUdpSessions: Int,
         droppedUdpPackets: Long,
+        activeUidTraffic: List<UidTrafficSample> = emptyList(),
     ) {
         _trafficSnapshot.update { prev ->
             val nextDlHistory = (prev.history.downloadSamplesBytesPerSec + downloadSpeedBytesPerSec)
@@ -123,6 +143,7 @@ object VpnStateHolder {
                     downloadSamplesBytesPerSec = nextDlHistory,
                     uploadSamplesBytesPerSec = nextUlHistory,
                 ),
+                activeUidTraffic = activeUidTraffic,
             )
         }
     }

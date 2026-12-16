@@ -85,6 +85,7 @@ import com.shehabgo.speedinternet.ui.components.ShimmerListPlaceholder
 import com.shehabgo.speedinternet.ui.components.SignalStrengthBars
 import com.shehabgo.speedinternet.ui.components.SpeedGaugeTopHeader
 import com.shehabgo.speedinternet.ui.components.SpeedTierStepperControls
+import com.shehabgo.speedinternet.ui.components.bytesPerSecToStepperMbps
 import com.shehabgo.speedinternet.ui.components.showTopAlert
 import com.shehabgo.speedinternet.ui.theme.Radius200
 import com.shehabgo.speedinternet.ui.theme.Radius400
@@ -359,10 +360,16 @@ private fun SmartNetworkProfileCard(
 ) {
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
-    val currentDlMbps = if (limit.downloadBytesPerSec <= 0L) 0f else limit.downloadBytesPerSec / 125_000f
-    val shadowTint = if (isCurrentNetwork) scheme.primary.copy(alpha = 0.14f) else scheme.cardShadowColor()
+    val currentDlMbps = bytesPerSecToStepperMbps(limit.downloadBytesPerSec)
+    val isBlocked = limit.isBlocked
+    val shadowTint = when {
+        isBlocked -> scheme.error.copy(alpha = 0.12f)
+        isCurrentNetwork -> scheme.primary.copy(alpha = 0.14f)
+        else -> scheme.cardShadowColor()
+    }
 
     val signalBars = when {
+        isBlocked -> 0
         limit.downloadBytesPerSec <= 0L -> 4
         currentDlMbps >= 12f -> 4
         currentDlMbps >= 6f -> 3

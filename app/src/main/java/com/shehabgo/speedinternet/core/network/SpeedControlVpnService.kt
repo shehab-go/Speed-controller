@@ -102,6 +102,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
     private var engineThread: Thread? = null
 
     private var observerJob: Job? = null
+    private var uidMonitorJob: Job? = null
     private var statsJob: Job? = null
 
     @Volatile
@@ -201,6 +202,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         val wasStopping = isStopping
         isStopping = true
         observerJob?.cancel()
+        uidMonitorJob?.cancel()
         statsJob?.cancel()
         // Non-blocking teardown on main thread; NativeVpnEngine.destroy() defers nativeDestroy
         // to the engine thread's finally block if nativeRun is still exiting.
@@ -310,6 +312,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 }
 
                 nativeEngine = engine
+                engine.setSessionUidTrackingEnabled(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
                 val perAppOverrides = buildPerAppOverrides(prefs)
                 engine.updateLimits(
                     globalDownloadBps = effectiveLimit.downloadBytesPerSec,
@@ -345,6 +348,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 requestTileUpdate()
 
                 startLiveObservers(app)
+                startUidMonitorObserver(engine)
                 startStatsPolling(engine)
             }
         }
@@ -398,6 +402,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
     private suspend fun reconfigureTun(prefs: AppPreferences, transport: NetworkTransport) {
         sessionMutex.withLock {
             if (isStopping || nativeEngine == null) return@withLock
+            uidMonitorJob?.cancel()
             statsJob?.cancel()
 
             val stoppedCleanly = stopEngineOnly()
@@ -429,6 +434,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             }
 
             nativeEngine = engine
+            engine.setSessionUidTrackingEnabled(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
             val effective = resolveEffectiveLimit(prefs, transport)
             engine.updateLimits(
                 globalDownloadBps = effective.downloadBytesPerSec,
@@ -461,7 +467,25 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 uploadLimitBytesPerSec = effective.uploadBytesPerSec,
             )
             updateNotification(effective, prefs)
+            startUidMonitorObserver(engine)
             startStatsPolling(engine)
+        }
+    }
+
+    private fun startUidMonitorObserver(engine: NativeVpnEngine) {
+        uidMonitorJob?.cancel()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            engine.setUidMonitoringEnabled(false)
+            return
+        }
+        uidMonitorJob = serviceScope.launch {
+            combine(
+                isScreenInteractive,
+                VpnStateHolder.isUidMonitorObserved,
+            ) { interactive, observed -> interactive && observed }
+                .collect { enabled ->
+                    engine.setUidMonitoringEnabled(enabled)
+                }
         }
     }
 
@@ -469,6 +493,12 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         statsJob?.cancel()
         statsJob = serviceScope.launch {
             val statsBuffer = LongArray(NativeVpnEngine.STATS_ARRAY_SIZE)
+            val uidStatsBuffer = LongArray(
+                NativeVpnEngine.MAX_UID_TRAFFIC_ENTRIES * NativeVpnEngine.UID_TRAFFIC_STRIDE,
+            )
+            val uidTracker = UidTrafficTracker(excludedUid = android.os.Process.myUid())
+            val supportsUidMonitor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+            var wasMonitoringUid = false
             var lastRx = 0L
             var lastTx = 0L
             var lastSampleTimeNs = System.nanoTime()
@@ -477,12 +507,17 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             while (isActive && !isStopping) {
                 // Suspend cleanly with zero CPU wakeups while the screen is turned off
                 if (!isScreenInteractive.value) {
+                    wasMonitoringUid = false
                     isScreenInteractive.first { it }
                     // Re-baseline counters on wake so screen-off downloads don't cause an artificial rate spike
                     if (engine.readStats(statsBuffer)) {
                         lastRx = statsBuffer[0].coerceAtLeast(0L)
                         lastTx = statsBuffer[1].coerceAtLeast(0L)
                         lastSampleTimeNs = System.nanoTime()
+                    }
+                    if (supportsUidMonitor && VpnStateHolder.isUidMonitorObserved.value) {
+                        val count = engine.readUidTrafficStats(uidStatsBuffer)
+                        uidTracker.rebaseline(uidStatsBuffer, count)
                     }
                     continue
                 }
@@ -508,10 +543,34 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
 
                 val dlRate = (rxDelta / elapsedSec).toLong()
                 val ulRate = (txDelta / elapsedSec).toLong()
+
+                val monitoringUidNow = supportsUidMonitor && VpnStateHolder.isUidMonitorObserved.value
+                val activeUidTraffic = if (monitoringUidNow) {
+                    val count = engine.readUidTrafficStats(uidStatsBuffer)
+                    if (!wasMonitoringUid) {
+                        wasMonitoringUid = true
+                        // Re-baseline cumulative counters accumulated in the background so returning to
+                        // Dashboard never produces a fake speed spike while still surfacing full session totals.
+                        uidTracker.rebaseline(uidStatsBuffer, count)
+                    }
+                    uidTracker.sample(
+                        rawTriples = uidStatsBuffer,
+                        count = count,
+                        elapsedSec = elapsedSec,
+                        nowMs = nowNs / 1_000_000L,
+                    )
+                } else {
+                    if (wasMonitoringUid) {
+                        wasMonitoringUid = false
+                        uidTracker.clear()
+                    }
+                    emptyList()
+                }
+
                 if (BuildConfig.DEBUG && (rxDelta > 0L || txDelta > 0L || activeTcp > 0 || activeUdp > 0)) {
                     Log.d(
                         TAG,
-                        "Traffic sample: DL=$dlRate B/s, UL=$ulRate B/s, totalRx=$totalRx, totalTx=$totalTx, TCP=$activeTcp, UDP=$activeUdp, droppedUDP=$droppedUdp",
+                        "Traffic sample: DL=$dlRate B/s, UL=$ulRate B/s, totalRx=$totalRx, totalTx=$totalTx, TCP=$activeTcp, UDP=$activeUdp, droppedUDP=$droppedUdp, uids=${activeUidTraffic.size}",
                     )
                 }
 
@@ -523,6 +582,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                     activeTcpSessions = activeTcp,
                     activeUdpSessions = activeUdp,
                     droppedUdpPackets = droppedUdp,
+                    activeUidTraffic = activeUidTraffic,
                 )
 
                 notifTick += 1
@@ -716,6 +776,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         savedPreUnlimitedConfig = null
 
         observerJob?.cancel()
+        uidMonitorJob?.cancel()
         statsJob?.cancel()
 
         // Capture final byte totals once before shutdown (covers screen-off background transfers)
@@ -854,10 +915,12 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
     ): Notification? {
         val localized = localizedContextFor(prefs.appLanguage)
         val unlimited = localized.getString(R.string.label_unlimited)
-        val dlText = SpeedFormatter.formatRate(limit.downloadBytesPerSec, prefs.preferredUnit, unlimited)
-        val ulText = SpeedFormatter.formatRate(limit.uploadBytesPerSec, prefs.preferredUnit, unlimited)
+        val blocked = localized.getString(R.string.label_blocked_short)
+        val dlText = SpeedFormatter.formatRate(limit.downloadBytesPerSec, prefs.preferredUnit, unlimited, blocked)
+        val ulText = SpeedFormatter.formatRate(limit.uploadBytesPerSec, prefs.preferredUnit, unlimited, blocked)
 
         val isCurrentlyUnlimited = limit.downloadBytesPerSec == 0L && limit.uploadBytesPerSec == 0L
+        val isCurrentlyBlocked = limit.isBlocked
         val toggleActionTitle = if (isCurrentlyUnlimited) {
             localized.getString(R.string.notif_action_limit_short)
         } else {
@@ -865,10 +928,10 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         }
         val toggleActionIcon = if (isCurrentlyUnlimited) R.drawable.ic_tune else R.drawable.ic_speed
 
-        val title = if (isCurrentlyUnlimited) {
-            localized.getString(R.string.notif_title_unlimited_temp)
-        } else {
-            localized.getString(R.string.notif_title_active_limit, dlText)
+        val title = when {
+            isCurrentlyBlocked -> localized.getString(R.string.notif_title_blocked)
+            isCurrentlyUnlimited -> localized.getString(R.string.notif_title_unlimited_temp)
+            else -> localized.getString(R.string.notif_title_active_limit, dlText)
         }
         val content = if (liveDlBps != null && liveUlBps != null && totalBytes != null) {
             localized.getString(

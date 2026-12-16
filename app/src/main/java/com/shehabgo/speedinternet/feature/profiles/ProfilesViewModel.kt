@@ -109,7 +109,11 @@ class ProfilesViewModel(
                 val newLimit = SpeedLimitConfig(
                     downloadBytesPerSec = dlBytes,
                     uploadBytesPerSec = ulBytes,
-                    presetId = if (dlBytes <= 0L) SpeedLimitConfig.PRESET_UNLIMITED_ID else SpeedLimitConfig.PRESET_CUSTOM_ID,
+                    presetId = when {
+                        dlBytes == SpeedUnit.BLOCKED -> SpeedLimitConfig.PRESET_BLOCKED_ID
+                        dlBytes <= 0L -> SpeedLimitConfig.PRESET_UNLIMITED_ID
+                        else -> SpeedLimitConfig.PRESET_CUSTOM_ID
+                    },
                 )
                 val updated = when (event.target) {
                     ProfileTargetNetwork.WIFI -> current.rules.copy(
@@ -183,7 +187,7 @@ class ProfilesViewModel(
     }
 
     private fun formatVal(bytesPerSec: Long, unit: SpeedUnit): String {
-        if (bytesPerSec <= 0L) return "0"
+        if (bytesPerSec <= 0L || bytesPerSec == SpeedUnit.BLOCKED) return "0"
         val v = unit.fromBytesPerSec(bytesPerSec)
         return if (v % 1.0 == 0.0) {
             String.format(Locale.US, "%.0f", v)

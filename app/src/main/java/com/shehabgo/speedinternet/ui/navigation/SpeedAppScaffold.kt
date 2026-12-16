@@ -318,10 +318,14 @@ fun SpeedAppScaffold(
             ) {
                 composable(AppDestination.DASHBOARD.route) {
                     val vm: DashboardViewModel = viewModel(
-                        factory = DashboardViewModel.Factory(preferencesRepository),
+                        factory = DashboardViewModel.Factory(
+                            preferencesRepository = preferencesRepository,
+                            appsRepository = installedAppsRepository,
+                        ),
                     )
                     DashboardRoute(
                         viewModel = vm,
+                        appsRepository = installedAppsRepository,
                         onToggleVpn = ::handleToggleVpn,
                         onNavigateToProfiles = {
                             if (currentRoute != AppDestination.PROFILES.route) {

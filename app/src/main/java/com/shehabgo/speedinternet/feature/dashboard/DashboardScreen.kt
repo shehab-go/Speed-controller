@@ -1,8 +1,18 @@
 ﻿package com.shehabgo.speedinternet.feature.dashboard
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -11,14 +21,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
@@ -31,34 +43,48 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shehabgo.speedinternet.R
+import com.shehabgo.speedinternet.core.data.InstalledAppsRepository
 import com.shehabgo.speedinternet.core.model.LastSessionSummary
 import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.SpeedFormatter
@@ -71,6 +97,8 @@ import com.shehabgo.speedinternet.core.model.VpnErrorType
 import com.shehabgo.speedinternet.core.network.SpeedTestEngine
 import com.shehabgo.speedinternet.core.network.SpeedTestError
 import com.shehabgo.speedinternet.core.network.SpeedTestPhase
+import com.shehabgo.speedinternet.core.network.VpnStateHolder
+import com.shehabgo.speedinternet.feature.apps.QuickSpeedPickerSheet
 import com.shehabgo.speedinternet.ui.components.DsAlertVariant
 import com.shehabgo.speedinternet.ui.components.DsButton
 import com.shehabgo.speedinternet.ui.components.DsButtonSize
@@ -86,18 +114,24 @@ import com.shehabgo.speedinternet.ui.components.SpeedometerVisualMode
 import com.shehabgo.speedinternet.ui.components.SplitSpeedMetricCard
 import com.shehabgo.speedinternet.ui.components.TactileSpeedStepper
 import com.shehabgo.speedinternet.ui.components.VpnDisclosureDialog
+import com.shehabgo.speedinternet.ui.components.bytesPerSecToStepperMbps
 import com.shehabgo.speedinternet.ui.components.showTopAlert
+import com.shehabgo.speedinternet.ui.theme.MotionTokens
+import com.shehabgo.speedinternet.ui.theme.Radius300
 import com.shehabgo.speedinternet.ui.theme.Radius400
 import com.shehabgo.speedinternet.ui.theme.Radius500
 import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
 import com.shehabgo.speedinternet.ui.theme.accentForeground
 import com.shehabgo.speedinternet.ui.theme.cardShadowColor
+import com.shehabgo.speedinternet.ui.theme.isDarkSurface
+import com.shehabgo.speedinternet.ui.theme.tactilePressScale
 import java.util.Locale
 
 @Composable
 fun DashboardRoute(
     viewModel: DashboardViewModel,
+    appsRepository: InstalledAppsRepository,
     onToggleVpn: () -> Unit,
     onNavigateToProfiles: () -> Unit,
     snackbarHostState: SnackbarHostState,
@@ -106,6 +140,41 @@ fun DashboardRoute(
 ) {
     val resources by rememberUpdatedState(LocalResources.current)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Demand-driven per-UID telemetry: active ONLY while Dashboard is visible on screen.
+    DisposableEffect(lifecycleOwner) {
+        var acquired = false
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> {
+                    if (!acquired) {
+                        acquired = true
+                        VpnStateHolder.acquireUidMonitorObserver()
+                    }
+                }
+                Lifecycle.Event.ON_STOP -> {
+                    if (acquired) {
+                        acquired = false
+                        VpnStateHolder.releaseUidMonitorObserver()
+                    }
+                }
+                else -> Unit
+            }
+        }
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            acquired = true
+            VpnStateHolder.acquireUidMonitorObserver()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            if (acquired) {
+                acquired = false
+                VpnStateHolder.releaseUidMonitorObserver()
+            }
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
@@ -115,16 +184,29 @@ fun DashboardRoute(
                     val unit = (viewModel.uiState.value as? DashboardUiState.Content)?.preferredUnit
                         ?: SpeedUnit.MBPS
                     val unlimited = resources.getString(R.string.label_unlimited)
-                    val formatted = SpeedFormatter.formatRate(effect.downloadBytesPerSec, unit, unlimited)
-                    val msg = resources.getString(
-                        if (effect.isVpnActive) R.string.snackbar_limit_applied_live else R.string.snackbar_limit_saved_idle,
-                        formatted,
-                    )
+                    val blocked = resources.getString(R.string.label_blocked_short)
+                    val isBlocked = effect.downloadBytesPerSec == SpeedUnit.BLOCKED
+                    val formatted = SpeedFormatter.formatRate(effect.downloadBytesPerSec, unit, unlimited, blocked)
+                    val msg = if (isBlocked) {
+                        resources.getString(
+                            if (effect.isVpnActive) R.string.snackbar_limit_blocked_live else R.string.snackbar_limit_blocked_idle,
+                        )
+                    } else {
+                        resources.getString(
+                            if (effect.isVpnActive) R.string.snackbar_limit_applied_live else R.string.snackbar_limit_saved_idle,
+                            formatted,
+                        )
+                    }
+                    val variant = when {
+                        isBlocked -> DsAlertVariant.Warning
+                        effect.isVpnActive -> DsAlertVariant.Success
+                        else -> DsAlertVariant.Info
+                    }
                     val result = snackbarHostState.showTopAlert(
                         message = msg,
-                        variant = if (effect.isVpnActive) DsAlertVariant.Success else DsAlertVariant.Info,
+                        variant = variant,
                         actionLabel = if (!effect.isVpnActive) resources.getString(R.string.action_start_now) else null,
-                        duration = if (effect.isVpnActive) SnackbarDuration.Short else SnackbarDuration.Long,
+                        duration = if (effect.isVpnActive && !isBlocked) SnackbarDuration.Short else SnackbarDuration.Long,
                     )
                     if (result == SnackbarResult.ActionPerformed && !effect.isVpnActive) {
                         onToggleVpn()
@@ -181,6 +263,7 @@ fun DashboardRoute(
     DashboardScreen(
         uiState = uiState,
         onEvent = viewModel::onEvent,
+        loadIcon = appsRepository::loadAppIcon,
         onNavigateToProfiles = onNavigateToProfiles,
         contentPadding = contentPadding,
         modifier = modifier,
@@ -196,6 +279,7 @@ fun DashboardScreen(
     onEvent: (DashboardEvent) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    loadIcon: suspend (String) -> ImageBitmap? = { null },
     onNavigateToProfiles: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -215,21 +299,24 @@ fun DashboardScreen(
 
         is DashboardUiState.Content -> {
             val unlimitedLabel = stringResource(R.string.label_unlimited)
-            val dlLimitLabel by remember(uiState.activeLimit.downloadBytesPerSec, uiState.preferredUnit, unlimitedLabel) {
+            val blockedLabel = stringResource(R.string.label_blocked_short)
+            val dlLimitLabel by remember(uiState.activeLimit.downloadBytesPerSec, uiState.preferredUnit, unlimitedLabel, blockedLabel) {
                 derivedStateOf {
                     SpeedFormatter.formatRate(
                         uiState.activeLimit.downloadBytesPerSec,
                         uiState.preferredUnit,
                         unlimitedLabel,
+                        blockedLabel,
                     )
                 }
             }
-            val ulLimitLabel by remember(uiState.activeLimit.uploadBytesPerSec, uiState.preferredUnit, unlimitedLabel) {
+            val ulLimitLabel by remember(uiState.activeLimit.uploadBytesPerSec, uiState.preferredUnit, unlimitedLabel, blockedLabel) {
                 derivedStateOf {
                     SpeedFormatter.formatRate(
                         uiState.activeLimit.uploadBytesPerSec,
                         uiState.preferredUnit,
                         unlimitedLabel,
+                        blockedLabel,
                     )
                 }
             }
@@ -439,11 +526,7 @@ fun DashboardScreen(
                 }
 
                 TactileSpeedStepper(
-                    currentDlMbps = if (uiState.activeLimit.downloadBytesPerSec <= 0L) {
-                        0f
-                    } else {
-                        uiState.activeLimit.downloadBytesPerSec / 125_000f
-                    },
+                    currentDlMbps = bytesPerSecToStepperMbps(uiState.activeLimit.downloadBytesPerSec),
                     preferredUnit = uiState.preferredUnit,
                     onSpeedChange = { dlMbps, ulMbps ->
                         onEvent(DashboardEvent.OnApplySpeedMbps(dlMbps, ulMbps))
@@ -475,6 +558,25 @@ fun DashboardScreen(
                         totalUploadedFormatted = totalUlFormatted,
                         activeSessions = uiState.trafficSnapshot.activeTcpSessions +
                             uiState.trafficSnapshot.activeUdpSessions,
+                        bottomContent = if (isActive && uiState.supportsLiveAppTraffic) {
+                            {
+                                LiveActiveAppsTrafficSection(
+                                    items = uiState.activeAppsTraffic,
+                                    selectedFilter = uiState.activeAppsFilter,
+                                    sessionAppsCount = uiState.sessionAppsCount,
+                                    preferredUnit = uiState.preferredUnit,
+                                    loadIcon = loadIcon,
+                                    onSelectFilter = { filter ->
+                                        onEvent(DashboardEvent.OnSelectActiveAppsFilter(filter))
+                                    },
+                                    onAppClick = { item ->
+                                        onEvent(DashboardEvent.OnOpenActiveAppEditor(item))
+                                    },
+                                )
+                            }
+                        } else {
+                            null
+                        },
                     )
                 }
 
@@ -487,6 +589,31 @@ fun DashboardScreen(
                     onDismiss = { showPrivacyInfo = false },
                     readOnlyMode = true,
                 )
+            }
+
+            uiState.editingActiveApp?.let { editingApp ->
+                val pkg = editingApp.packageName
+                if (pkg != null) {
+                    val systemLabel = stringResource(R.string.app_android_system)
+                    QuickSpeedPickerSheet(
+                        appName = editingApp.displayName.ifBlank { systemLabel },
+                        currentDlBps = editingApp.customDownloadBytesPerSec,
+                        isUnlimitedOverride = editingApp.isUnlimitedOverride,
+                        isBlocked = editingApp.isBlocked,
+                        unit = uiState.preferredUnit,
+                        dlInput = uiState.activeAppDlInput,
+                        ulInput = uiState.activeAppUlInput,
+                        hasError = uiState.activeAppInputError,
+                        onSelect = { selection ->
+                            onEvent(DashboardEvent.OnSetActiveAppSpeedSelection(pkg, selection))
+                            onEvent(DashboardEvent.OnDismissActiveAppEditor)
+                        },
+                        onDlChanged = { onEvent(DashboardEvent.OnActiveAppDlChanged(it)) },
+                        onUlChanged = { onEvent(DashboardEvent.OnActiveAppUlChanged(it)) },
+                        onApplyManual = { onEvent(DashboardEvent.OnApplyActiveAppManualLimit) },
+                        onDismiss = { onEvent(DashboardEvent.OnDismissActiveAppEditor) },
+                    )
+                }
             }
 
             if (uiState.isCustomSheetOpen) {
@@ -513,6 +640,451 @@ fun DashboardScreen(
         }
     }
 }
+
+@Composable
+private fun LiveActiveAppsTrafficSection(
+    items: List<ActiveAppTrafficItem>,
+    selectedFilter: ActiveAppsFilter,
+    sessionAppsCount: Int,
+    preferredUnit: SpeedUnit,
+    loadIcon: suspend (String) -> ImageBitmap?,
+    onSelectFilter: (ActiveAppsFilter) -> Unit,
+    onAppClick: (ActiveAppTrafficItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val haptic = LocalHapticFeedback.current
+    var isExpanded by remember(selectedFilter) { mutableStateOf(false) }
+    val visibleItems = remember(items, isExpanded) {
+        if (isExpanded || items.size <= MAX_COLLAPSED_ACTIVE_APPS) {
+            items
+        } else {
+            items.take(MAX_COLLAPSED_ACTIVE_APPS)
+        }
+    }
+    val hiddenCount = (items.size - MAX_COLLAPSED_ACTIVE_APPS).coerceAtLeast(0)
+
+    val filters = remember {
+        listOf(
+            ActiveAppsFilter.LIVE to R.string.live_active_apps_filter_live,
+            ActiveAppsFilter.SESSION to R.string.live_active_apps_filter_session,
+            ActiveAppsFilter.DOWNLOAD to R.string.live_active_apps_filter_download,
+            ActiveAppsFilter.UPLOAD to R.string.live_active_apps_filter_upload,
+        )
+    }
+
+    val titleRes = when (selectedFilter) {
+        ActiveAppsFilter.LIVE -> R.string.live_active_apps_title
+        ActiveAppsFilter.SESSION -> R.string.live_active_apps_title_session
+        ActiveAppsFilter.DOWNLOAD -> R.string.live_active_apps_title_download
+        ActiveAppsFilter.UPLOAD -> R.string.live_active_apps_title_upload
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize(animationSpec = MotionTokens.SpatialSizeSpring),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PocketHairlineDivider()
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(titleRes),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (items.isNotEmpty()) {
+                Surface(
+                    shape = CircleShape,
+                    color = scheme.primaryContainer,
+                ) {
+                    Text(
+                        text = items.size.toString(),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.accentForeground,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+            }
+        }
+
+        // Compact 4-lens filter strip (0 borders, horizontalScroll for 200% font scale resilience)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            filters.forEach { (filter, labelRes) ->
+                val selected = filter == selectedFilter
+                val chipInteraction = remember { MutableInteractionSource() }
+                val bg by animateColorAsState(
+                    targetValue = if (selected) scheme.primary else scheme.surfaceContainer,
+                    animationSpec = tween(160),
+                    label = "activeAppFilterBg",
+                )
+                val fg by animateColorAsState(
+                    targetValue = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
+                    animationSpec = tween(160),
+                    label = "activeAppFilterFg",
+                )
+                Surface(
+                    onClick = {
+                        if (!selected) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelectFilter(filter)
+                        }
+                    },
+                    interactionSource = chipInteraction,
+                    shape = CircleShape,
+                    color = bg,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .tactilePressScale(chipInteraction, pressedScale = 0.94f),
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                        color = fg,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    )
+                }
+            }
+        }
+
+        if (items.isEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (selectedFilter == ActiveAppsFilter.LIVE) {
+                            R.string.live_active_apps_idle
+                        } else {
+                            R.string.live_active_apps_empty_lens
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                if (selectedFilter == ActiveAppsFilter.LIVE && sessionAppsCount > 0) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    val viewSessionInteraction = remember { MutableInteractionSource() }
+                    Surface(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelectFilter(ActiveAppsFilter.SESSION)
+                        },
+                        interactionSource = viewSessionInteraction,
+                        shape = CircleShape,
+                        color = scheme.primaryContainer,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .tactilePressScale(viewSessionInteraction, pressedScale = 0.95f),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.live_active_apps_view_session_fmt, sessionAppsCount),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.accentForeground,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                visibleItems.forEach { item ->
+                    ActiveAppTrafficRow(
+                        item = item,
+                        filter = selectedFilter,
+                        preferredUnit = preferredUnit,
+                        loadIcon = loadIcon,
+                        onClick = { onAppClick(item) },
+                    )
+                }
+            }
+
+            if (hiddenCount > 0) {
+                TextButton(
+                    onClick = { isExpanded = !isExpanded },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize(),
+                ) {
+                    Text(
+                        text = if (isExpanded) {
+                            stringResource(R.string.live_active_apps_show_less)
+                        } else {
+                            stringResource(R.string.live_active_apps_show_more_fmt, hiddenCount)
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.accentForeground,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActiveAppTrafficRow(
+    item: ActiveAppTrafficItem,
+    filter: ActiveAppsFilter,
+    preferredUnit: SpeedUnit,
+    loadIcon: suspend (String) -> ImageBitmap?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.isDarkSurface
+    val haptic = LocalHapticFeedback.current
+    val systemLabel = stringResource(R.string.app_android_system)
+    val unlimitedLabel = stringResource(R.string.label_unlimited)
+    val resolvedName = item.displayName.ifBlank { systemLabel }
+    val iconBitmap by produceState<ImageBitmap?>(initialValue = null, item.packageName) {
+        value = item.packageName?.let { loadIcon(it) }
+    }
+    val animatedShare by animateFloatAsState(
+        targetValue = item.relativeShare.coerceIn(0.06f, 1f),
+        animationSpec = tween(durationMillis = 260),
+        label = "activeAppShareBar",
+    )
+
+    val primaryMetric = remember(item, filter) {
+        when (filter) {
+            ActiveAppsFilter.LIVE -> SpeedFormatter.formatLiveSpeed(item.combinedBytesPerSec)
+            ActiveAppsFilter.SESSION -> SpeedFormatter.formatBytes(item.totalBytes)
+            ActiveAppsFilter.DOWNLOAD -> SpeedFormatter.formatBytes(item.downloadedBytes)
+            ActiveAppsFilter.UPLOAD -> SpeedFormatter.formatBytes(item.uploadedBytes)
+        }
+    }
+    val secondaryMetric = remember(item, filter) {
+        when (filter) {
+            ActiveAppsFilter.LIVE -> SpeedFormatter.formatBytes(item.totalBytes)
+            ActiveAppsFilter.SESSION -> {
+                if (item.combinedBytesPerSec > 0L) {
+                    "${SpeedFormatter.formatLiveSpeed(item.combinedBytesPerSec)} · ${item.sharePercent}%"
+                } else {
+                    "${item.sharePercent}%"
+                }
+            }
+            ActiveAppsFilter.DOWNLOAD -> {
+                if (item.downloadBytesPerSec > 0L) {
+                    "${SpeedFormatter.formatLiveSpeed(item.downloadBytesPerSec)} · ${item.sharePercent}%"
+                } else {
+                    "${item.sharePercent}%"
+                }
+            }
+            ActiveAppsFilter.UPLOAD -> {
+                if (item.uploadBytesPerSec > 0L) {
+                    "${SpeedFormatter.formatLiveSpeed(item.uploadBytesPerSec)} · ${item.sharePercent}%"
+                } else {
+                    "${item.sharePercent}%"
+                }
+            }
+        }
+    }
+
+    val barColor = when {
+        filter == ActiveAppsFilter.UPLOAD -> scheme.secondary
+        filter == ActiveAppsFilter.LIVE && item.combinedBytesPerSec <= 0L -> scheme.onSurfaceVariant.copy(alpha = 0.35f)
+        else -> scheme.primary
+    }
+    val primaryMetricColor = when {
+        filter == ActiveAppsFilter.UPLOAD -> scheme.onSurface
+        filter == ActiveAppsFilter.LIVE && item.combinedBytesPerSec <= 0L -> scheme.onSurfaceVariant
+        else -> scheme.accentForeground
+    }
+
+    val ruleBadge: Triple<String, Color, Color>? = when {
+        item.isBlocked -> Triple(
+            stringResource(R.string.tier_blocked_title),
+            scheme.errorContainer,
+            if (isDark) scheme.onErrorContainer else scheme.error,
+        )
+        item.isUnlimitedOverride -> Triple(
+            "∞",
+            scheme.tertiaryContainer,
+            if (isDark) scheme.onTertiaryContainer else scheme.tertiary,
+        )
+        item.hasCustomCap -> Triple(
+            SpeedFormatter.formatRate(item.customDownloadBytesPerSec ?: 0L, preferredUnit, unlimitedLabel),
+            scheme.primaryContainer,
+            scheme.accentForeground,
+        )
+        else -> null
+    }
+
+    val isClickable = !item.packageName.isNullOrBlank()
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Surface(
+        shape = Radius300,
+        color = scheme.surfaceContainer.copy(alpha = 0.52f),
+        modifier = modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .tactilePressScale(interactionSource, pressedScale = 0.98f),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(Radius300)
+                .then(
+                    if (isClickable) {
+                        Modifier.clickable(
+                            interactionSource = interactionSource,
+                            indication = LocalIndication.current,
+                            role = Role.Button,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onClick()
+                            },
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(scheme.surface),
+                contentAlignment = Alignment.Center,
+            ) {
+                val bmp = iconBitmap
+                if (bmp != null) {
+                    Image(
+                        bitmap = bmp,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_apps),
+                        contentDescription = null,
+                        tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = resolvedName,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (filter != ActiveAppsFilter.LIVE && item.combinedBytesPerSec > 0L) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(scheme.primary),
+                        )
+                    }
+                    if (ruleBadge != null) {
+                        val (badgeLabel, badgeBg, badgeFg) = ruleBadge
+                        Surface(
+                            shape = CircleShape,
+                            color = badgeBg,
+                        ) {
+                            Text(
+                                text = badgeLabel,
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.Bold,
+                                color = badgeFg,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                            )
+                        }
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(scheme.surface),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(animatedShare)
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(barColor),
+                    )
+                }
+            }
+
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = primaryMetric,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFeatureSettings = "tnum",
+                        textDirection = TextDirection.Ltr,
+                    ),
+                    fontWeight = FontWeight.Bold,
+                    color = primaryMetricColor,
+                    maxLines = 1,
+                )
+                Text(
+                    text = secondaryMetric,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFeatureSettings = "tnum",
+                        textDirection = TextDirection.Ltr,
+                    ),
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+private const val MAX_COLLAPSED_ACTIVE_APPS = 5
 
 @Composable
 private fun LastSessionSummaryCard(

@@ -10,7 +10,9 @@ import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
+import android.os.Process
 import android.util.LruCache
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
@@ -18,12 +20,22 @@ import com.shehabgo.speedinternet.core.model.AppInfo
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
+
+@Immutable
+data class ResolvedUidApp(
+    val uid: Int,
+    val packageName: String?,
+    val displayName: String,
+    val isSystemApp: Boolean,
+)
 
 class InstalledAppsRepository(
     private val context: Context,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val iconCache = LruCache<String, ImageBitmap>(MAX_CACHED_ICONS)
+    private val uidCache = ConcurrentHashMap<Int, ResolvedUidApp>()
 
     suspend fun loadLaunchableApps(): Result<List<AppInfo>> = withContext(ioDispatcher) {
         runCatching {
@@ -69,10 +81,68 @@ class InstalledAppsRepository(
                     systemCategory = sysCategory,
                     hasInternetPermission = hasInternet,
                 )
+                uidCache.putIfAbsent(
+                    appInfo.uid,
+                    ResolvedUidApp(
+                        uid = appInfo.uid,
+                        packageName = pkgName,
+                        displayName = label,
+                        isSystemApp = isSystem,
+                    ),
+                )
             }
 
             apps.sortBy { it.displayName.lowercase() }
             apps
+        }
+    }
+
+    fun getCachedUidApp(uid: Int): ResolvedUidApp? = uidCache[uid]
+
+    suspend fun resolveUidApp(
+        uid: Int,
+        androidSystemLabel: String,
+    ): ResolvedUidApp {
+        uidCache[uid]?.let { return it }
+        return withContext(ioDispatcher) {
+            uidCache[uid]?.let { return@withContext it }
+            val resolved = if (uid == Process.SYSTEM_UID) {
+                ResolvedUidApp(
+                    uid = uid,
+                    packageName = null,
+                    displayName = androidSystemLabel,
+                    isSystemApp = true,
+                )
+            } else {
+                val pm = context.packageManager
+                val pkgs = runCatching { pm.getPackagesForUid(uid) }.getOrNull().orEmpty()
+                val chosenPkg = pkgs.firstOrNull { pkg ->
+                    runCatching { pm.getLaunchIntentForPackage(pkg) != null }.getOrDefault(false)
+                } ?: pkgs.firstOrNull()
+
+                if (chosenPkg != null) {
+                    val appInfo = runCatching { pm.getApplicationInfo(chosenPkg, 0) }.getOrNull()
+                    val label = appInfo?.let {
+                        runCatching { pm.getApplicationLabel(it)?.toString() }.getOrNull()
+                    }?.takeIf { it.isNotBlank() } ?: chosenPkg
+                    val isSystem = appInfo != null && (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                    ResolvedUidApp(
+                        uid = uid,
+                        packageName = chosenPkg,
+                        displayName = label,
+                        isSystemApp = isSystem,
+                    )
+                } else {
+                    ResolvedUidApp(
+                        uid = uid,
+                        packageName = null,
+                        displayName = androidSystemLabel,
+                        isSystemApp = true,
+                    )
+                }
+            }
+            uidCache[uid] = resolved
+            resolved
         }
     }
 

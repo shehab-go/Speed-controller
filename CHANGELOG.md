@@ -5,7 +5,7 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ---
 
-## [1.2.1-alpha.3] - 2026-12-17
+## [1.2.1-alpha.4] - 2026-12-17
 
 ### Fixed (First-Launch System Language & Multi-Locale Support)
 - **Reliable System Locale Resolution (`LocaleHelper.kt` & `MainActivity.kt`):** Replaced `Resources.getSystem().configuration[0]` with full ordered `LocaleListCompat` walking against the Activity/Context configuration, preserving regional Arabic/English tags and matching secondary Arabic locales on multi-language devices (e.g., `[fr-MA, ar-MA]`, `[ku-IQ, ar-IQ]`). Keyed `remember(preferences.appLanguage, baseConfiguration)` and synced `window.decorView.layoutDirection` via `TextUtils.getLayoutDirectionFromLocale()`.

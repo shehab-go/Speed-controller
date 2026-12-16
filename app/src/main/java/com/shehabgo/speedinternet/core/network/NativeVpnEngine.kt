@@ -109,6 +109,34 @@ class NativeVpnEngine(callback: NativeVpnCallback) {
         }
     }
 
+    fun setSessionUidTrackingEnabled(enabled: Boolean) {
+        rwLock.readLock().withLock {
+            val currentHandle = handle
+            if (currentHandle == 0L || destroyRequested) return
+            nativeSetSessionUidTrackingEnabled(currentHandle, enabled)
+        }
+    }
+
+    fun setUidMonitoringEnabled(enabled: Boolean) {
+        rwLock.readLock().withLock {
+            val currentHandle = handle
+            if (currentHandle == 0L || destroyRequested) return
+            nativeSetUidMonitoringEnabled(currentHandle, enabled)
+        }
+    }
+
+    fun readUidTrafficStats(outTriples: LongArray): Int {
+        if (outTriples.size < 3) return 0
+        return rwLock.readLock().withLock {
+            val currentHandle = handle
+            if (currentHandle == 0L || destroyRequested) {
+                0
+            } else {
+                nativeGetUidTrafficStats(currentHandle, outTriples)
+            }
+        }
+    }
+
     /**
      * Marks this engine for destruction and releases native resources safely.
      * If [run] is still active on the engine thread, signals stop immediately and
@@ -146,10 +174,18 @@ class NativeVpnEngine(callback: NativeVpnCallback) {
 
     private external fun nativeGetStats(handle: Long, outStats: LongArray)
 
+    private external fun nativeSetSessionUidTrackingEnabled(handle: Long, enabled: Boolean)
+
+    private external fun nativeSetUidMonitoringEnabled(handle: Long, enabled: Boolean)
+
+    private external fun nativeGetUidTrafficStats(handle: Long, outTriples: LongArray): Int
+
     private external fun nativeDestroy(handle: Long)
 
     companion object {
         const val STATS_ARRAY_SIZE = 5
+        const val MAX_UID_TRAFFIC_ENTRIES = 64
+        const val UID_TRAFFIC_STRIDE = 3
 
         init {
             System.loadLibrary("speedvpn")

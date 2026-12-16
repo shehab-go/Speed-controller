@@ -219,6 +219,7 @@ fun SpeedSparklineCard(
     totalUploadedFormatted: String,
     activeSessions: Int,
     modifier: Modifier = Modifier,
+    bottomContent: (@Composable () -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val dlColor = scheme.primary
@@ -378,6 +379,10 @@ fun SpeedSparklineCard(
                         color = scheme.onSurface,
                     )
                 }
+            }
+
+            if (bottomContent != null) {
+                bottomContent()
             }
         }
     }
