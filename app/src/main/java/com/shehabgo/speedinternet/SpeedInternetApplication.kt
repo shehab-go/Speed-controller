@@ -1,6 +1,7 @@
 ﻿package com.shehabgo.speedinternet
 
 import android.app.Application
+import com.shehabgo.speedinternet.core.data.DailyUsageStore
 import com.shehabgo.speedinternet.core.data.InstalledAppsRepository
 import com.shehabgo.speedinternet.core.data.SpeedPreferencesRepository
 import com.shehabgo.speedinternet.core.diagnostics.CrashReporter
@@ -27,6 +28,9 @@ class SpeedInternetApplication : Application() {
     lateinit var installedAppsRepository: InstalledAppsRepository
         private set
 
+    lateinit var dailyUsageStore: DailyUsageStore
+        private set
+
     lateinit var networkMonitor: NetworkMonitor
         private set
 
@@ -40,6 +44,7 @@ class SpeedInternetApplication : Application() {
         CrashReporter.initialize(applicationContext)
         preferencesRepository = SpeedPreferencesRepository(applicationContext)
         installedAppsRepository = InstalledAppsRepository(applicationContext)
+        dailyUsageStore = DailyUsageStore(applicationContext)
         networkMonitor = NetworkMonitor(applicationContext)
 
         // Preload preferences immediately so SplashScreen holds until real theme/language/onboarding load

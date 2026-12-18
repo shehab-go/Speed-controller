@@ -90,6 +90,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.shehabgo.speedinternet.R
+import com.shehabgo.speedinternet.core.data.DailyUsageStore
 import com.shehabgo.speedinternet.core.data.InstalledAppsRepository
 import com.shehabgo.speedinternet.core.data.SpeedPreferencesRepository
 import com.shehabgo.speedinternet.core.model.AppPreferences
@@ -142,6 +143,7 @@ fun SpeedAppScaffold(
     preferencesRepository: SpeedPreferencesRepository,
     installedAppsRepository: InstalledAppsRepository,
     modifier: Modifier = Modifier,
+    dailyUsageStore: DailyUsageStore? = null,
     autoTriggerVpnStart: Boolean = false,
     onAutoTriggerConsumed: () -> Unit = {},
     updateState: InAppUpdateState = InAppUpdateState.Idle,
@@ -447,6 +449,7 @@ fun SpeedAppScaffold(
                         factory = DashboardViewModel.Factory(
                             preferencesRepository = preferencesRepository,
                             appsRepository = installedAppsRepository,
+                            dailyUsageStore = dailyUsageStore,
                         ),
                     )
                     DashboardRoute(
@@ -491,7 +494,10 @@ fun SpeedAppScaffold(
 
                 composable(AppDestination.PROFILES.route) {
                     val vm: ProfilesViewModel = viewModel(
-                        factory = ProfilesViewModel.Factory(preferencesRepository),
+                        factory = ProfilesViewModel.Factory(
+                            preferencesRepository = preferencesRepository,
+                            dailyUsageStore = dailyUsageStore,
+                        ),
                     )
                     ProfilesRoute(
                         viewModel = vm,
@@ -502,10 +508,14 @@ fun SpeedAppScaffold(
 
                 composable(AppDestination.SETTINGS.route) {
                     val vm: SettingsViewModel = viewModel(
-                        factory = SettingsViewModel.Factory(preferencesRepository),
+                        factory = SettingsViewModel.Factory(
+                            preferencesRepository = preferencesRepository,
+                            appsRepository = installedAppsRepository,
+                        ),
                     )
                     SettingsRoute(
                         viewModel = vm,
+                        appsRepository = installedAppsRepository,
                         snackbarHostState = snackbarHostState,
                         contentPadding = innerPadding,
                         updateState = updateState,

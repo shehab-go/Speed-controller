@@ -33,6 +33,12 @@ object VpnStateHolder {
     private val _lastSessionSummary = MutableStateFlow<LastSessionSummary?>(null)
     val lastSessionSummary: StateFlow<LastSessionSummary?> = _lastSessionSummary.asStateFlow()
 
+    private val _screenOffUidDrains = MutableStateFlow<Map<Int, Long>>(emptyMap())
+    val screenOffUidDrains: StateFlow<Map<Int, Long>> = _screenOffUidDrains.asStateFlow()
+
+    private val _dataBudgetStatus = MutableStateFlow(DataBudgetStatus())
+    val dataBudgetStatus: StateFlow<DataBudgetStatus> = _dataBudgetStatus.asStateFlow()
+
     private val uidMonitorObserverCount = AtomicInteger(0)
     private val _isUidMonitorObserved = MutableStateFlow(false)
     val isUidMonitorObserved: StateFlow<Boolean> = _isUidMonitorObserved.asStateFlow()
@@ -65,6 +71,8 @@ object VpnStateHolder {
     ) {
         activeSessionStartMs = connectedSinceEpochMs
         _lastSessionSummary.value = null
+        _screenOffUidDrains.value = emptyMap()
+        _dataBudgetStatus.value = DataBudgetStatus()
         _connectionState.value = VpnConnectionState.Connected(
             connectedSinceEpochMs = connectedSinceEpochMs,
             networkTransport = transport,
@@ -99,12 +107,34 @@ object VpnStateHolder {
         captureLastSessionSummary()
         _connectionState.value = VpnConnectionState.Disconnected
         _trafficSnapshot.value = TrafficSnapshot()
+        _screenOffUidDrains.value = emptyMap()
+        _dataBudgetStatus.value = DataBudgetStatus()
     }
 
     fun setError(errorType: VpnErrorType) {
         captureLastSessionSummary()
         _connectionState.value = VpnConnectionState.Error(errorType)
         _trafficSnapshot.value = TrafficSnapshot()
+        _screenOffUidDrains.value = emptyMap()
+        _dataBudgetStatus.value = DataBudgetStatus()
+    }
+
+    fun setDataBudgetStatus(status: DataBudgetStatus) {
+        _dataBudgetStatus.value = status
+    }
+
+    fun recordScreenOffDrains(deltas: Map<Int, Long>) {
+        if (deltas.isEmpty()) return
+        _screenOffUidDrains.update { current ->
+            val merged = LinkedHashMap<Int, Long>(current.size + deltas.size)
+            merged.putAll(current)
+            for ((uid, bytes) in deltas) {
+                if (bytes > 0L) {
+                    merged[uid] = (merged[uid] ?: 0L) + bytes
+                }
+            }
+            merged
+        }
     }
 
     fun dismissLastSessionSummary() {

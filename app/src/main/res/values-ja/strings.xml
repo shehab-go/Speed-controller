@@ -1,0 +1,511 @@
+<resources>
+    <string name="app_name">速度コントローラー</string>
+    <string name="tile_speed_control">速度制限</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">コントロール</string>
+    <string name="nav_apps">アプリ</string>
+    <string name="nav_profiles">ネットワーク</string>
+    <string name="nav_settings">設定</string>
+
+    <!-- VPN Connection States -->
+    <string name="status_disconnected">待機中</string>
+    <string name="status_connecting">ローカルVPNを起動中…</string>
+    <string name="status_connected">速度制御が有効</string>
+    <string name="status_disconnecting">ローカルVPNを停止中…</string>
+    <string name="status_error">VPNエラー</string>
+    <string name="status_subtitle_idle">タップして外部サーバーなしで端末内の速度制御を開始</string>
+    <string name="status_subtitle_connected">端末内で通信をローカル制御中</string>
+
+    <!-- Actions -->
+    <string name="action_start_vpn">速度制御を開始</string>
+    <string name="action_stop_vpn">制御を停止</string>
+    <string name="action_retry">再試行</string>
+    <string name="action_apply">適用</string>
+    <string name="action_cancel">キャンセル</string>
+    <string name="action_dismiss">閉じる</string>
+    <string name="action_clear_filter">検索とフィルターをクリア</string>
+    <string name="action_grant_and_continue">許可して続行</string>
+    <string name="action_custom_limit">カスタム速度</string>
+    <string name="action_reset_app_limit">全体制限を使用</string>
+    <string name="action_enable_video_saver">動画節約を有効化</string>
+    <string name="action_disable_video_saver">無効にする</string>
+
+    <!-- Contextual Smart Tips & Badges -->
+    <string name="smart_video_card_title">スマート動画データ節約</string>
+    <string name="smart_video_card_desc">YouTubeやTikTokはQUICにより速度制限を回避することがあります。動画データ節約を有効にすると、画質を自動で抑えて通信量を節約できます。</string>
+    <string name="smart_video_card_active_title">動画データ節約が有効</string>
+    <string name="smart_video_card_active_desc">YouTubeやTikTokの動画画質が速度制限に合わせて自動調整され、通信量を節約します。</string>
+    <string name="badge_profile_wifi">Wi-Fiプロファイル適用中</string>
+    <string name="badge_profile_cellular">モバイルデータプロファイル適用中</string>
+
+    <!-- Speed & Metrics -->
+    <string name="label_download">ダウンロード</string>
+    <string name="label_upload">アップロード</string>
+    <string name="label_unlimited">無制限</string>
+    <string name="label_live_traffic">リアルタイム通信</string>
+    <string name="label_session_total">セッション合計</string>
+    <string name="label_active_sessions">アクティブ接続</string>
+    <string name="label_quick_presets">クイック速度プリセット</string>
+
+    <!-- Presets (Fast.com standard) -->
+    <string name="preset_unlimited">無制限</string>
+    <string name="preset_ultra_saver_300k">300 Kbps · 超節約</string>
+    <string name="preset_ultra_light">超軽量 (1 Mbps)</string>
+    <string name="preset_social_lite">SNS・閲覧 (2 Mbps)</string>
+    <string name="preset_data_saver">データ節約 (4 Mbps)</string>
+    <string name="preset_sd_stream">標準画質動画 (8 Mbps)</string>
+    <string name="preset_hd_cap">高速 / HD (15 Mbps)</string>
+    <string name="preset_custom">カスタム</string>
+
+    <!-- Prominent VPN Disclosure -->
+    <string name="disclosure_title">ローカルVPN権限のご案内</string>
+    <string name="disclosure_body" formatted="false">速度コントローラーはAndroidのVpnServiceを使用し、端末内100%ローカルの仮想ネットワークを構築します。通信の制御と帯域制限はすべて端末内のみで完結し、外部VPNサーバーや第三者へデータが送信されることは一切ありません。</string>
+    <string name="disclosure_bullet_local" formatted="false">100%端末内パケット制御（外部サーバー不使用）</string>
+    <string name="disclosure_bullet_privacy">通信ログの記録や個人データの収集は一切なし</string>
+    <string name="disclosure_bullet_control">動作中は常駐通知の表示が必要です</string>
+    <string name="disclosure_system_hint">次にAndroid標準の接続確認ダイアログが表示されます。「OK」をタップして安全に通信制御を開始してください。</string>
+
+    <!-- Custom Speed Sheet -->
+    <string name="custom_speed_title">カスタム速度制限</string>
+    <string name="custom_speed_dl_label">最大ダウンロード速度</string>
+    <string name="custom_speed_ul_label">最大アップロード速度</string>
+    <string name="custom_speed_zero_hint">0を入力すると無制限</string>
+    <string name="custom_speed_invalid">0以上の有効な数値を入力してください</string>
+
+    <!-- Apps Screen -->
+    <string name="apps_search_hint">インストール済みアプリを検索…</string>
+    <string name="apps_filter_all">すべて</string>
+    <string name="apps_filter_only">選択のみ</string>
+    <string name="apps_filter_exclude">除外</string>
+    <string name="apps_empty_title">一致するアプリがありません</string>
+    <string name="apps_empty_desc">別のキーワードを試すか、フィルターをクリアしてください。</string>
+    <string name="apps_error_title">アプリを読み込めませんでした</string>
+    <string name="apps_per_app_supported">アプリをタップして速度制限または通信ブロックを設定</string>
+    <string name="apps_per_app_legacy_note">アプリ別のカスタム速度制限にはAndroid 10以降が必要です。このバージョンでは対象・除外の選択をご利用ください。</string>
+    <string name="apps_badge_custom">カスタム制限</string>
+
+    <!-- Profiles Screen -->
+    <string name="profiles_title">ネットワーク</string>
+    <string name="profiles_auto_toggle_title">ネットワーク別に自動切替</string>
+    <string name="profiles_auto_toggle_desc">Wi-Fiとモバイルデータで異なる速度制限を自動適用します。</string>
+    <string name="profiles_wifi_title">Wi-Fiの速度</string>
+    <string name="profiles_cellular_title">モバイルデータの速度</string>
+    <string name="profiles_empty_note">自動切替はオフです。ダッシュボードの制限がすべてのネットワークに適用されます。</string>
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_cellular">モバイルデータ</string>
+    <string name="network_other">その他のネットワーク</string>
+    <string name="network_none">オフライン</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">設定</string>
+    <string name="settings_language_title">アプリの言語</string>
+    <string name="settings_language_picker_title">アプリの言語を選択</string>
+    <string name="settings_language_search_hint">言語を検索…</string>
+    <string name="settings_language_desc">表示言語を選択するか、システムの言語に合わせます。</string>
+    <string name="settings_language_system">システム設定に従う</string>
+    <string name="settings_language_ar">العربية (アラビア語)</string>
+    <string name="settings_language_en">English (英語)</string>
+    <string name="settings_theme_title">テーマ</string>
+    <string name="settings_theme_desc">好みの外観を選択するか、システムのテーマに合わせます。</string>
+    <string name="settings_theme_system">システム</string>
+    <string name="settings_theme_light">ライト</string>
+    <string name="settings_theme_dark">ダーク</string>
+    <string name="settings_unit_title">速度の表示単位</string>
+    <string name="settings_block_quic_title">Web動画・ブラウザでTCPを強制（QUIC UDP:443を遮断）</string>
+    <string name="settings_block_quic_desc">Chromeや動画アプリをTCPへフォールバックさせ、無駄なデータ消費を抑えつつ確実に速度制限を効かせます。</string>
+    <string name="settings_metered_title">バックグラウンド通信を削減</string>
+    <string name="settings_metered_desc">重いバックグラウンド同期や自動ダウンロードを一時停止するようアプリに通知します。</string>
+    <string name="settings_engine_info_title">データ節約と接続エンジン</string>
+    <string name="settings_engine_info_desc">ネイティブlwIP TCP/IPスタックとトークンバケット制御により低負荷で帯域を管理します。</string>
+    <string name="settings_disclosure_review">VPNプライバシー案内を確認</string>
+
+    <!-- Errors -->
+    <string name="error_permission_denied">VPN権限が拒否されました。速度制御を使うにはシステムのVPN許可を与えてください。</string>
+    <string name="error_revoked">VPN接続がシステムにより解除されたか、別のVPNアプリに置き換えられました。</string>
+    <string name="error_tun_failed">ローカルTUNネットワークインターフェースの作成に失敗しました。</string>
+    <string name="error_native_failed">ネイティブ通信制御エンジンでエラーが発生しました。</string>
+    <string name="error_foreground_not_allowed">バックグラウンドからのVPNフォアグラウンドサービス起動がシステムにより制限されました。</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">速度制御ステータス</string>
+    <string name="notif_channel_desc">VPN動作中に現在の速度制限とクイック停止操作を表示します。</string>
+    <string name="notif_title_active">速度制御が有効</string>
+    <string name="notif_content_limits">DL: %1$s · UL: %2$s</string>
+    <string name="notif_action_toggle_unlimited">無制限にする</string>
+    <string name="notif_action_resume_limit">速度制限を適用</string>
+
+    <!-- Phase 1 UI/UX Evolution -->
+    <string name="label_magnetic_speed_slider">スマート速度セレクター</string>
+    <string name="label_speed_dial_limit">制限: %1$s</string>
+    <string name="label_balanced_upload">アップロード自動バランス (50%)</string>
+    <string name="label_advanced_manual_input">手動入力</string>
+    <string name="speed_tier_300k_title">300 Kbps · 超節約</string>
+    <string name="speed_tier_300k_desc">チャットやテキスト向けの最大節約</string>
+    <string name="speed_tier_1mbps_title">1 Mbps · 軽量ブラウジング</string>
+    <string name="speed_tier_1mbps_desc">通話やチャット向けのデータ節約</string>
+    <string name="speed_tier_2mbps_title">2 Mbps · SNSライト</string>
+    <string name="speed_tier_2mbps_desc">快適なWeb閲覧とSNS利用</string>
+    <string name="speed_tier_4mbps_title">4 Mbps · データ節約</string>
+    <string name="speed_tier_4mbps_desc">Webと動画のバランス型</string>
+    <string name="speed_tier_8mbps_title">8 Mbps · 快適ストリーミング</string>
+    <string name="speed_tier_8mbps_desc">滑らかな1080p動画と高速Web</string>
+    <string name="speed_tier_15mbps_title">15 Mbps · ターボ速度</string>
+    <string name="speed_tier_15mbps_desc">高速ゲームとダウンロード向け</string>
+    <string name="speed_tier_25mbps_title">25 Mbps · ウルトラターボ</string>
+    <string name="speed_tier_25mbps_desc">大容量ダウンロード向け超高速</string>
+    <string name="speed_tier_unlimited_title">無制限 · フルスピード</string>
+    <string name="speed_tier_unlimited_desc">回線本来の最大速度</string>
+    <string name="action_apply_speed">この速度を適用</string>
+
+    <!-- Phase 2: App Center Overhaul -->
+    <string name="category_all">すべて</string>
+    <string name="category_social">SNS</string>
+    <string name="category_media">動画・メディア</string>
+    <string name="category_games">ゲーム</string>
+    <string name="category_tools">ツール・Web</string>
+    <string name="category_system">システム</string>
+    <string name="batch_action_title">一括制御: %1$s</string>
+    <string name="batch_action_hint">このカテゴリの全アプリに1タップで速度制限を設定</string>
+    <string name="badge_app_global">自動</string>
+    <string name="badge_app_unlimited">∞ 開放</string>
+    <string name="badge_app_blocked">ブロック</string>
+    <string name="quick_picker_title">アプリ速度</string>
+    <string name="quick_picker_subtitle">アプリの通信速度を制御</string>
+    <string name="tier_blocked_title">ブロック</string>
+    <string name="tier_unlimited_title">開放 ∞</string>
+    <string name="tier_blocked_desc">このアプリのインターネット通信を完全に遮断します</string>
+    <string name="tier_default_title">自動</string>
+    <string name="tier_default_desc">ダッシュボードで設定した全体の速度制限に従います</string>
+
+    <!-- UI Polish & Full Localization Strings -->
+    <string name="dashboard_header_title">速度コントローラー</string>
+    <string name="dashboard_header_subtitle">外部サーバー不要の端末内帯域制御</string>
+    <string name="network_status_connected_wifi">Wi-Fiに接続中</string>
+    <string name="network_status_wifi">Wi-Fiネットワーク</string>
+    <string name="network_status_connected_cellular">モバイルデータに接続中</string>
+    <string name="network_status_cellular">モバイルデータ</string>
+    <string name="network_status_connected_other">ネットワークに接続中</string>
+    <string name="network_status_other">その他のネットワーク</string>
+    <string name="network_status_offline">インターネット未接続</string>
+    <string name="network_subtitle_active">速度制御が有効 · %1$s</string>
+    <string name="network_subtitle_no_internet">有効なインターネット接続がありません</string>
+    <string name="network_subtitle_idle">待機中 · 通常の回線速度</string>
+    <string name="badge_active_text">有効</string>
+    <string name="label_download_speed">ダウンロード速度</string>
+    <string name="label_upload_speed">アップロード速度</string>
+    <string name="label_speed_limit_fmt">制限: %1$s</string>
+    <string name="label_tier_unlimited_symbol">∞ 無制限</string>
+
+    <string name="stepper_title">速度制限</string>
+    <string name="stepper_unlimited">無制限</string>
+    <string name="stepper_open">開放</string>
+    <string name="status_off">オフ</string>
+    <string name="cd_decrease_speed_limit">速度制限を下げる</string>
+    <string name="cd_increase_speed_limit">速度制限を上げる</string>
+
+    <string name="profiles_auto_enabled_desc">オン: 接続中のネットワークに応じて速度プロファイルを自動適用</string>
+    <string name="profiles_auto_disabled_desc">オフ: すべてのネットワークに同じ速度制限を適用</string>
+    <string name="profiles_wifi_subtitle">自宅やオフィスでの快適な閲覧・ダウンロードに</string>
+    <string name="profiles_cellular_subtitle">4G/5Gモバイルデータ通信量の節約に</string>
+    <string name="profiles_connected_now">接続中</string>
+    <string name="profiles_current_speed_label">現在の設定速度:</string>
+    <string name="profiles_select_speed_title">1タップで速度を選択:</string>
+    <string name="profiles_unlimited_speed">無制限</string>
+    <string name="profiles_custom_speed">カスタム…</string>
+    <string name="profiles_enable_auto_cta">自動切替を有効にする</string>
+    <string name="profiles_dl_ul_summary">DL %1$s · UL %2$s</string>
+
+    <string name="settings_header_desc">テーマ、言語、データ節約、プライバシー設定</string>
+    <string name="settings_done">完了</string>
+    <string name="settings_calibrator_title">おすすめデータ節約プリセット</string>
+    <string name="settings_calibrator_desc">ダウンロード4 Mbps・アップロード2 Mbpsのバランス制限と動画データ節約を1タップで適用します。</string>
+    <string name="settings_calibrate_btn">おすすめプリセットを適用 (4 Mbps)</string>
+    <string name="settings_unit_title_fast">統一された速度表示単位</string>
+    <string name="settings_unit_desc_fast">すべての速度をFast.com基準（Mbps &amp; Kbps）に統一</string>
+    <string name="settings_theme_header">外観と言語</string>
+    <string name="settings_lang_ar">العربية</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_system">自動</string>
+    <string name="settings_video_saver_title">動画データ節約</string>
+    <string name="settings_video_saver_desc">YouTubeやTikTokの動画画質を自動で下げて通信量を節約します。</string>
+    <string name="settings_local_processing" formatted="false">外部サーバーなしの100%端末内ローカル処理</string>
+    <string name="settings_view_details">詳細を見る</string>
+    <string name="settings_calibration_success">おすすめプリセットを適用しました（データ節約: DL 4 Mbps / UL 2 Mbps、動画節約オン）。</string>
+
+    <!-- Google Play Policy & Privacy Compliance -->
+    <string name="label_privacy_policy">プライバシーポリシー</string>
+    <string name="privacy_policy_title">プライバシーとデータ保護</string>
+    <string name="privacy_policy_full_text" formatted="false">速度コントローラー（開発: ShehabGo）は、お客様のデジタルプライバシーを最優先に設計されています。\n\n1. 100%端末内処理:\nすべてのパケット解析、TCP/IPレート制御、帯域制限はAndroidのVpnServiceループバックを用いて端末内のみで実行されます。通信が外部VPNサーバーやプロキシに送信されることは一切ありません。\n\n2. ログ収集ゼロ:\n閲覧履歴、アクセス先Webサイト、IPアドレス、DNSクエリ、アプリ通信内容を収集・監視・保存・送信することは一切ありません。\n\n3. 一時的なリアルタイム計測:\n通信速度（ダウンロード・アップロード）は動作中にRAM上でのみ計算され、VPN停止時に直ちに破棄されます。\n\n4. 広告なし・トラッカーなし:\n本アプリには広告ネットワークやサードパーティ製解析SDKは一切含まれていません。\n\n5. 使用する権限:\n• BIND_VPN_SERVICE: 端末内でのパケット速度制御のため。\n• FOREGROUND_SERVICE: 常駐通知付きで通信制御を安定動作させるため。\n• POST_NOTIFICATIONS: リアルタイム速度を表示するため。\n\nお問い合わせ: shehabadal9999@gmail.com</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">スキップ</string>
+    <string name="onboarding_next">次へ</string>
+    <string name="onboarding_get_started">はじめる</string>
+    <string name="onboarding_page1_title">通信速度を自在にコントロール</string>
+    <string name="onboarding_page1_desc">速度制限を選んで開始をタップするだけで、モバイルデータの無駄遣いをすぐに防止。</string>
+    <string name="onboarding_page2_title" formatted="false">100%ローカル＆高プライバシー</string>
+    <string name="onboarding_page2_desc">端末内だけで完結。外部サーバーなし、ログ収集なし、広告なし。</string>
+    <string name="onboarding_page3_title">アプリ別・Wi-Fi / 5G自動ルール</string>
+    <string name="onboarding_page3_desc">アプリごとの速度設定や、Wi-Fiとモバイルデータの自動切替に対応。</string>
+
+    <!-- Unified UX, Dashboard & Session Summary -->
+    <string name="mini_bar_active_fmt">有効 · %1$s</string>
+    <string name="mini_bar_stop">停止</string>
+    <string name="snackbar_limit_applied_live">速度制限を %1$s に更新しました</string>
+    <string name="snackbar_limit_saved_idle">制限（%1$s）を保存しました — 開始をタップして有効化</string>
+    <string name="preset_ultra_turbo">ウルトラターボ (25 Mbps)</string>
+    <string name="stepper_custom_label">カスタム制限</string>
+    <string name="sparkline_waiting_traffic">通信トラフィックを待機中…</string>
+    <string name="last_session_title">前回のセッション概要</string>
+    <string name="last_session_duration_fmt">時間: %1$s</string>
+    <string name="custom_upload_ratio_title">アップロード比率</string>
+    <string name="custom_upload_half">バランス (50%)</string>
+    <string name="custom_upload_equal">DLと同じ</string>
+    <string name="custom_upload_unlimited">無制限</string>
+    <string name="video_saver_compact_on">動画データ節約: オン</string>
+    <string name="video_saver_compact_off">動画データ節約: オフ</string>
+
+    <!-- Apps UX Overhaul -->
+    <string name="category_modified">変更済み (%1$d)</string>
+    <string name="apps_batch_control_btn">一括制御</string>
+    <string name="apps_reset_all_btn">すべてリセット</string>
+    <string name="apps_reset_all_title">アプリ別制限をすべてリセットしますか？</string>
+    <string name="apps_reset_all_desc">アプリごとのカスタム速度制限と通信ブロックをすべて解除し、全体の制限に戻します。</string>
+    <string name="apps_batch_block_confirm_title">%1$d個のアプリをブロックしますか？</string>
+    <string name="apps_batch_block_confirm_desc">速度制御が有効な間、「%2$s」内の%1$d個のアプリのインターネット接続を遮断します。</string>
+    <string name="action_confirm_block">アプリをブロック</string>
+    <string name="action_undo">元に戻す</string>
+    <string name="snackbar_batch_applied">%2$s の%1$d個のアプリを更新しました</string>
+    <string name="snackbar_apps_reset">アプリ別制限をすべてリセットしました</string>
+    <string name="apps_pending_changes_fmt">未適用のルーティング変更 (%1$d)</string>
+    <string name="apps_apply_changes_btn">今すぐ適用</string>
+    <string name="apps_only_selected_empty_warning">アプリが選択されていません。「選択のみ」モードでは、1つ以上選択するまで通信は制限されません。</string>
+    <string name="badge_app_excluded">除外済み</string>
+    <string name="badge_app_not_targeted">対象外</string>
+
+    <!-- Live Notification & Pro Settings -->
+    <string name="notif_title_active_limit">速度コントローラー · %1$s</string>
+    <string name="notif_title_unlimited_temp">速度コントローラー · 無制限</string>
+    <string name="notif_content_live">↓ %1$s · ↑ %2$s · %3$s</string>
+    <string name="notif_action_unlock_short">無制限</string>
+    <string name="notif_action_limit_short">再制限</string>
+    <string name="notif_action_stop_short">停止</string>
+    <string name="settings_reliability_header">バックグラウンド安定性とシステム</string>
+    <string name="settings_battery_title">バッテリー最適化</string>
+    <string name="settings_battery_exempt">制限なし — バックグラウンド停止から保護されています</string>
+    <string name="settings_battery_restricted">最適化済み — バックグラウンドでVPNが停止する場合があります</string>
+    <string name="settings_battery_action">設定</string>
+    <string name="settings_always_on_title">自動実行を維持</string>
+    <string name="settings_always_on_desc">AndroidのVPN設定を開き、常時接続VPNを有効にします。</string>
+    <string name="settings_open_system">開く</string>
+    <string name="settings_notif_perm_title">通知権限が無効です</string>
+    <string name="settings_notif_perm_desc">ステータスバーにリアルタイム速度と停止操作を表示するには通知を許可してください。</string>
+    <string name="settings_enable">有効にする</string>
+    <string name="settings_quick_tile_title">クイック設定タイル</string>
+    <string name="settings_quick_tile_desc">システムのクイック設定パネルに切替タイルを追加します。</string>
+    <string name="settings_add_tile_btn">タイルを追加</string>
+    <string name="settings_tile_added_msg">クイック設定タイルを追加しました！</string>
+    <string name="settings_tile_manual_hint">クイック設定を引き下げて編集をタップし、「速度制限」をアクティブタイルへドラッグしてください。</string>
+    <string name="settings_about_header">詳細設定とプライバシー</string>
+    <string name="settings_open_source_title">オープンソースライセンス</string>
+    <string name="settings_open_source_desc">lwIP TCP/IPスタック (BSD 3-Clause) および AndroidX ライブラリ</string>
+    <string name="settings_open_source_body">lwIP TCP/IP Stack (BSD 3-Clause License)\nCopyright (c) 2001-2004 Swedish Institute of Computer Science.\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.\n2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.\n3. The name of the author may not be used to endorse or promote products derived from this software without specific prior written permission.\n\nAndroidX Jetpack &amp; Kotlin Coroutines\nLicensed under the Apache License, Version 2.0.\n\nIBM Plex Sans Arabic &amp; Manrope Typefaces\nLicensed under the SIL Open Font License, Version 1.1.</string>
+    <string name="settings_contact_support_title">サポートへのお問い合わせ</string>
+    <string name="settings_contact_support_desc">ご意見や不具合の報告を shehabadal9999@gmail.com へ送信</string>
+    <string name="settings_reset_defaults_title">初期設定に戻す</string>
+    <string name="settings_reset_defaults_desc">速度制限、アプリ別ルール、エンジン設定を初期状態に戻します。</string>
+    <string name="settings_reset_confirm_title">すべての設定をリセットしますか？</string>
+    <string name="settings_reset_confirm_desc">速度制限、アプリ別ルール、ネットワークプロファイル、テーマ、言語がすべて初期設定に戻ります。</string>
+    <string name="action_reset">リセット</string>
+    <string name="snackbar_settings_reset">設定を初期状態に戻しました</string>
+    <string name="settings_version_fmt">バージョン %1$s (%2$d) · 端末内エンジン</string>
+    <string name="action_open_vpn_settings">VPN設定</string>
+
+    <!-- Deduplication & Streamlined UX Labels -->
+    <string name="dashboard_active_network_eyebrow">接続中のネットワーク</string>
+    <string name="dashboard_manage_profiles_hint">全体の速度制限 · タップしてプロファイルを管理</string>
+    <string name="dashboard_auto_profiles_hint">自動切替が有効 · タップしてプロファイルを管理</string>
+    <string name="profiles_global_limit_title">共通の全体制限が有効</string>
+    <string name="apps_installed_eyebrow">%1$d個インストール済み</string>
+    <string name="settings_privacy_policy_desc" formatted="false">追跡なし・外部サーバーなし — 100%端末内処理</string>
+
+    <!-- v1.1 Simplified UX Strings -->
+    <string name="action_start_short">開始</string>
+    <string name="action_stop_short">停止</string>
+    <string name="action_start_now">今すぐ開始</string>
+    <string name="action_custom_short">カスタム</string>
+    <string name="gauge_tap_to_start">タップして開始</string>
+    <string name="quick_preset_save">1M 節約</string>
+    <string name="quick_preset_balanced">4M 標準</string>
+    <string name="quick_preset_open">∞ 開放</string>
+    <string name="dashboard_managed_by_wifi">自動: Wi-Fi速度</string>
+    <string name="dashboard_managed_by_cellular">自動: モバイル速度</string>
+    <string name="apps_advanced_filters_title">アプリ選択</string>
+    <string name="apps_routing_mode_title">選択モード</string>
+    <string name="apps_routing_mode_desc">速度制御を適用するアプリの範囲を選択します。</string>
+    <string name="apps_selection_badge_count_fmt">%1$d個選択中</string>
+    <string name="apps_selection_badge_all">すべて対象</string>
+    <string name="apps_mode_hint_all">インストール済みの全アプリに速度制御を適用します。</string>
+    <string name="apps_mode_hint_only">選択したアプリのみ制御 · 電池消費と発熱を最小化。</string>
+    <string name="apps_mode_hint_exclude">選択したアプリ以外のすべてを制御します。</string>
+    <string name="apps_selected_batch_speed_title_fmt">選択した%1$d個の速度</string>
+    <string name="apps_apply_speed_to_selected_fmt">%2$d個のアプリに %1$s を適用</string>
+    <string name="apps_quick_select_title">カテゴリ別にクイック選択</string>
+    <string name="apps_quick_select_chip_fmt">%1$s (%2$d)</string>
+    <string name="apps_start_picking_cta">一覧からアプリを選択</string>
+    <string name="apps_clear_selection_full">選択をすべてクリア</string>
+    <string name="apps_scope_set_speed_fmt">速度を設定 (%1$d)</string>
+    <string name="apps_scope_select_all_short">すべて選択</string>
+    <string name="apps_scope_deselect_all_short">選択解除</string>
+    <string name="apps_batch_block_selected_desc">速度制御が有効な間、選択した%1$d個のアプリのインターネット接続を遮断します。</string>
+    <string name="snackbar_batch_selected_applied">選択した%1$d個のアプリに速度ルールを適用しました</string>
+    <string name="apps_show_offline_system_title">オフラインのシステムアプリを表示</string>
+    <string name="apps_show_offline_system_desc">時計、カメラ、電卓などインターネット権限を持たないユーティリティアプリも含めます。</string>
+    <string name="apps_status_global">全体の制限に従う</string>
+    <string name="apps_status_unlimited">通信無制限</string>
+    <string name="apps_status_custom">カスタム速度制限</string>
+    <string name="apps_status_blocked">インターネット遮断</string>
+    <string name="apps_status_excluded">速度制限から除外</string>
+    <string name="apps_status_not_targeted">選択対象に含まれていません</string>
+    <string name="apps_active_mode_banner_only">モード: 選択したアプリのみ · フィルターから変更</string>
+    <string name="apps_active_mode_banner_exclude">モード: 選択したアプリを除外 · フィルターから変更</string>
+    <string name="apps_selection_scope_only_fmt">選択のみ · %1$d個</string>
+    <string name="apps_selection_scope_exclude_fmt">除外 · %1$d個</string>
+    <string name="apps_batch_select_all_fmt">すべて選択 (%1$d)</string>
+    <string name="apps_batch_deselect_all_fmt">すべて解除 (%1$d)</string>
+    <string name="apps_batch_select_category_fmt">%1$s をすべて選択 (%2$d)</string>
+    <string name="apps_batch_deselect_category_fmt">%1$s を解除</string>
+    <string name="apps_batch_select_results_fmt">検索結果を選択 (%1$d)</string>
+    <string name="apps_batch_deselect_results_fmt">検索結果を解除 (%1$d)</string>
+    <string name="apps_batch_clear_selection">クリア</string>
+    <string name="speed_tier_10mbps_title">10 Mbps · 高速</string>
+    <string name="speed_tier_10mbps_desc">滑らかなHD動画と高速ダウンロード</string>
+    <string name="profiles_auto_hint_off">下の速度を選ぶと自動切替が自動でオンになります。</string>
+    <string name="cd_speed_scale_slider">300 Kbpsから100 Mbpsまでの速度制限スライダー</string>
+    <string name="action_apply_speed_fmt">%1$s を適用</string>
+    <string name="quick_picker_custom_scale_title">カスタム速度</string>
+    <string name="action_test_speed">速度テスト</string>
+    <string name="action_stop_test">テスト停止</string>
+    <string name="action_test_again">再テスト</string>
+    <string name="speed_test_pinging">応答速度を測定中…</string>
+    <string name="speed_test_downloading">ダウンロードを測定中…</string>
+    <string name="speed_test_uploading">アップロードを測定中…</string>
+    <string name="speed_test_ping_fmt">Ping %1$d ms</string>
+    <string name="speed_test_via_vpn_fmt">Ping %1$d ms · 速度制御経由</string>
+    <string name="speed_test_line_speed_fmt">Ping %1$d ms · 回線実測速度</string>
+    <string name="speed_test_error_no_internet">速度テストを行うためのインターネット接続がありません。</string>
+    <string name="speed_test_error_timeout">速度テストがタイムアウトしました。もう一度お試しください。</string>
+    <string name="speed_test_error_server">測定サーバーに接続できませんでした。再試行してください。</string>
+    <string name="live_active_apps_title">通信中のアプリ</string>
+    <string name="live_active_apps_title_session">セッション上位</string>
+    <string name="live_active_apps_title_download">ダウンロード上位</string>
+    <string name="live_active_apps_title_upload">アップロード上位</string>
+    <string name="live_active_apps_filter_live">ライブ</string>
+    <string name="live_active_apps_filter_session">セッション</string>
+    <string name="live_active_apps_filter_download">ダウンロード</string>
+    <string name="live_active_apps_filter_upload">アップロード</string>
+    <string name="live_active_apps_idle">現在データ通信しているアプリはありません</string>
+    <string name="live_active_apps_empty_lens">この表示ではまだ通信が記録されていません</string>
+    <string name="live_active_apps_view_session_fmt">セッションを表示 (%1$d)</string>
+    <string name="live_active_apps_show_more_fmt">すべて表示 (+%1$d)</string>
+    <string name="live_active_apps_show_less">折りたたむ</string>
+    <string name="app_android_system">Androidシステム</string>
+    <string name="label_blocked_short">遮断</string>
+    <string name="stepper_blocked">遮断</string>
+    <string name="speed_tier_blocked_title">0 · 通信遮断</string>
+    <string name="speed_tier_blocked_desc">インターネット接続なし</string>
+    <string name="notif_title_blocked">インターネット遮断 (0)</string>
+    <string name="snackbar_limit_blocked_live">インターネット遮断 (0) — ＋をタップするかスライドして再開</string>
+    <string name="snackbar_limit_blocked_idle">インターネット遮断 (0) を保存 — 開始をタップして有効化</string>
+    <string name="action_block_internet">通信を遮断</string>
+    <string name="action_block_selected_fmt">%1$d個のアプリをブロック</string>
+    <string name="action_apply_open_selected_fmt">%1$d個のアプリに ∞ 開放 を適用</string>
+    <string name="settings_check_updates_title">アップデートを確認</string>
+    <string name="update_current_version_fmt">バージョン %1$s</string>
+    <string name="update_status_checking">Google Playを確認中…</string>
+    <string name="update_status_up_to_date">最新バージョンをご利用中です</string>
+    <string name="update_status_available">新しいバージョンが利用可能です</string>
+    <string name="update_status_downloading">アップデートをダウンロード中…</string>
+    <string name="update_status_downloading_fmt">アップデートをダウンロード中… %1$d%%</string>
+    <string name="update_status_downloaded_tap">準備完了 — タップして再起動</string>
+    <string name="update_status_blocked_short">更新するには速度を0より大きくしてください</string>
+    <string name="update_badge_new">新着</string>
+    <string name="update_ready_title">アップデートの準備完了</string>
+    <string name="update_ready_message">インストールのためにアプリが一時再起動します。速度制御が一瞬停止する場合があります。</string>
+    <string name="update_blocked_by_zero_speed">通信が遮断(0)されています。更新をダウンロードするには速度を上げるか制御を一時停止してください。</string>
+    <string name="update_not_supported_source">アプリ内アップデートはGoogle Playからインストールした場合のみ利用できます。</string>
+    <string name="update_check_failed">現在アップデートを確認できませんでした。</string>
+    <string name="action_restart">再起動</string>
+    <string name="settings_rate_app_title">アプリを評価</string>
+    <string name="settings_rate_app_desc">Google Playでレビューを投稿する</string>
+    <string name="settings_standby_notif_title">クイック開始通知</string>
+    <string name="settings_standby_notif_desc">停止中もサイレント通知を残し、1タップで速度制御を開始できます。</string>
+    <string name="settings_standby_notif_perm_required">クイック開始ショートカットを表示するには通知権限を有効にしてください。</string>
+    <string name="notif_standby_channel_name">クイック開始ショートカット</string>
+    <string name="notif_standby_channel_desc">速度制御が停止中に1タップ起動用のサイレント通知を表示します。</string>
+    <string name="notif_standby_title">速度制御は一時停止中</string>
+    <string name="notif_standby_content_fmt">開始をタップして速度を %1$s に制限</string>
+    <string name="notif_standby_content_blocked">開始をタップして遮断 (0) モードを有効化</string>
+    <string name="notif_action_start_short">開始</string>
+    <string name="notif_action_hide_short">非表示</string>
+    <string name="tile_subtitle_blocked_active">遮断 (0)</string>
+    <string name="tile_subtitle_connecting">起動中…</string>
+    <string name="tile_subtitle_disconnecting">停止中…</string>
+    <string name="tile_subtitle_idle_fmt">オフ · %1$s</string>
+    <string name="settings_quick_tile_added_desc">クイック設定に追加済み · タイルを長押しでアプリを開く</string>
+    <string name="settings_quick_tile_added_badge">追加済み</string>
+    <string name="settings_quick_tile_msg_added">クイック設定タイルを追加しました</string>
+    <string name="settings_quick_tile_msg_already_added">タイルはすでにクイック設定に追加されています</string>
+    <string name="settings_quick_tile_guide_title">クイック設定タイルを追加</string>
+    <string name="settings_quick_tile_guide_body">1. 画面の上から下に2回スワイプします。\n2. 編集（鉛筆）アイコンをタップします。\n3. 「速度制限」をアクティブタイルへドラッグします。\n\nヒント: タイルを長押しするといつでもアプリを開けます。</string>
+    <string name="smart_rec_cellular_fmt">モバイルデータの回線速度は %1$s です — 4 Mbps制限ならHD動画を滑らかに保ちつつ通信量を節約できます。</string>
+    <string name="smart_rec_wifi_fmt">Wi-Fiの回線速度は %1$s です — 8 Mbps制限なら他の端末も快適にネットワークを使えます。</string>
+    <string name="smart_rec_slow_line_fmt">現在の回線速度が低速です（%1$s）— 余分な低下を避けるため ∞ 開放 への切替をおすすめします。</string>
+    <string name="smart_rec_apply_mbps_fmt">%1$s を適用</string>
+    <string name="smart_rec_apply_unlimited">∞ 開放 に切替</string>
+    <string name="smart_insight_badge_screen_off">画面オフ中の通信消費</string>
+    <string name="smart_insight_badge_upload">バックグラウンド大量送信</string>
+    <string name="smart_insight_badge_dominant">スマート消費アラート</string>
+    <string name="smart_insight_badge_tip">モバイルデータのヒント</string>
+    <string name="smart_insight_screen_off_body_fmt">%1$s が画面オフ中に %2$s を消費しました。</string>
+    <string name="smart_insight_upload_body_fmt">%1$s がこのセッションで %2$s をアップロードしました。</string>
+    <string name="smart_insight_dominant_body_fmt">%1$s がこのセッション全体の %2$d%%（%3$s）を占めています。</string>
+    <string name="smart_insight_cellular_body_fmt">モバイルデータで %1$s を使用しました — 動画データ節約を有効にして画質を自動調整しましょう。</string>
+    <string name="smart_insight_action_limit_fmt">%1$s に制限</string>
+    <string name="smart_insight_action_block">ブロック</string>
+    <string name="smart_insight_action_enable_video_saver">動画データ節約を有効化</string>
+    <string name="smart_insight_badge_anomaly">本日の異常な急増</string>
+    <string name="smart_insight_anomaly_body_fmt">%1$s が本日 %2$s を消費しました（日平均の%3$d倍）。</string>
+    <string name="scenario_auto_personal">自動</string>
+    <string name="scenario_auto_restored">個人のアプリルールを復元しました</string>
+    <string name="scenario_data_saver">スマート節約</string>
+    <string name="scenario_gaming">ゲームPing</string>
+    <string name="scenario_night">ナイトモード</string>
+    <string name="scenario_applied_fmt">%1$s モードを適用しました</string>
+    <string name="budget_guard_title">1日のモバイルデータガード</string>
+    <string name="budget_guard_wifi_title">1日のWi-Fiデータガード</string>
+    <string name="budget_guard_compact_title">1日のデータガード</string>
+    <string name="budget_guard_subtitle" formatted="false">80%で1 Mbps、100%で300 Kbpsへ自動で段階制限します。</string>
+    <string name="budget_off">オフ</string>
+    <string name="budget_used_fmt">本日の使用量: %1$s / %2$s</string>
+    <string name="budget_stage_normal">1日の上限内</string>
+    <string name="budget_stage_warning" formatted="false">80%到達 — 1 Mbpsに自動制限中</string>
+    <string name="budget_stage_exceeded" formatted="false">100%到達 — 300 Kbpsに自動制限中（通話は維持）</string>
+    <string name="budget_eta_mins_fmt">現在のペースで残り約 %1$d 分</string>
+    <string name="weekly_top_apps_title">通信上位アプリ（過去7日間）</string>
+    <string name="settings_custom_scenarios_title">スマートモードをカスタマイズ</string>
+    <string name="settings_custom_scenarios_auto_desc">アプリカテゴリに基づき自動判定</string>
+    <string name="settings_custom_scenarios_count_fmt">%1$d個のモードをカスタマイズ済み</string>
+    <string name="settings_custom_badge">カスタム</string>
+    <string name="settings_auto_badge">自動</string>
+    <string name="settings_scenario_hint_saver">選択したアプリを1〜2 Mbpsに制限し、全体速度を4 Mbpsに設定します。</string>
+    <string name="settings_scenario_hint_gaming">選択したアプリを ∞ 開放 のままにし、他の全アプリを300 Kbpsに制限してPingを安定させます。</string>
+    <string name="settings_scenario_hint_night">夜間は選択したアプリを遮断(0)し、他のアプリを300 Kbpsに保ちます。</string>
+    <string name="settings_scenario_selected_count_fmt">%1$d個選択中</string>
+    <string name="settings_scenario_reset_auto">自動に戻す</string>
+    <string name="settings_scenario_no_apps">一致するアプリが見つかりません</string>
+    <string name="settings_scenario_apps_saved">スマートモードのアプリを保存しました</string>
+    <string name="settings_scenario_reset_auto_msg">モードを自動判定に戻しました</string>
+    <string name="action_save">保存</string>
+</resources>

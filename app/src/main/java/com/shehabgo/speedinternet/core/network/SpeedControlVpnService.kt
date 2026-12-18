@@ -25,6 +25,7 @@ import com.shehabgo.speedinternet.BuildConfig
 import com.shehabgo.speedinternet.MainActivity
 import com.shehabgo.speedinternet.R
 import com.shehabgo.speedinternet.SpeedInternetApplication
+import com.shehabgo.speedinternet.core.data.DailyUsageAnalyzer
 import com.shehabgo.speedinternet.core.model.AppFilterMode
 import com.shehabgo.speedinternet.core.model.AppLanguage
 import com.shehabgo.speedinternet.core.model.AppPreferences
@@ -114,6 +115,21 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
     @Volatile
     private var isTemporaryUnlimited = false
     private var savedPreUnlimitedConfig: SpeedLimitConfig? = null
+
+    @Volatile
+    private var persistedTodayWifiBytes: Long = 0L
+
+    @Volatile
+    private var sessionWifiBytes: Long = 0L
+
+    @Volatile
+    private var persistedTodayCellularBytes: Long = 0L
+
+    @Volatile
+    private var sessionCellularBytes: Long = 0L
+
+    @Volatile
+    private var currentBudgetStatus: DataBudgetStatus = DataBudgetStatus()
 
     private data class StructuralBuilderKey(
         val filterMode: AppFilterMode,
@@ -265,6 +281,17 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 val prefs = app.preferencesRepository.preferencesFlow.first()
                 val transport = networkMonitor.currentPhysicalTransport()
                 VpnStateHolder.setPhysicalTransport(transport)
+
+                val todayKey = DailyUsageAnalyzer.dayKeyForEpochMs(System.currentTimeMillis())
+                val todayHistory = runCatching {
+                    app.dailyUsageStore.historyFlow.first()
+                }.getOrNull()
+                persistedTodayWifiBytes = todayHistory?.wifiBytesByDay?.get(todayKey) ?: 0L
+                persistedTodayCellularBytes = todayHistory?.cellularBytesByDay?.get(todayKey) ?: 0L
+                sessionWifiBytes = 0L
+                sessionCellularBytes = 0L
+                currentBudgetStatus = evaluateBudgetForTransport(prefs, transport, 0L)
+                VpnStateHolder.setDataBudgetStatus(currentBudgetStatus)
 
                 val effectiveLimit = resolveEffectiveLimit(prefs, transport)
                 latestEffectiveLimit = effectiveLimit
@@ -508,6 +535,9 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             val uidTracker = UidTrafficTracker(excludedUid = android.os.Process.myUid())
             val supportsUidMonitor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
             var wasMonitoringUid = false
+            val screenOffBaseline = HashMap<Int, Long>()
+            var pendingScreenOffDelta = false
+            val myUid = android.os.Process.myUid()
             var lastRx = 0L
             var lastTx = 0L
             var lastSampleTimeNs = System.nanoTime()
@@ -517,6 +547,21 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 // Suspend cleanly with zero CPU wakeups while the screen is turned off
                 if (!isScreenInteractive.value) {
                     wasMonitoringUid = false
+                    if (supportsUidMonitor) {
+                        screenOffBaseline.clear()
+                        val preCount = engine.readUidTrafficStats(uidStatsBuffer)
+                        val safePre = preCount.coerceAtMost(uidStatsBuffer.size / NativeVpnEngine.UID_TRAFFIC_STRIDE)
+                        for (i in 0 until safePre) {
+                            val base = i * NativeVpnEngine.UID_TRAFFIC_STRIDE
+                            val uid = uidStatsBuffer[base].toInt()
+                            if (uid >= 0 && uid != myUid) {
+                                screenOffBaseline[uid] =
+                                    uidStatsBuffer[base + 1].coerceAtLeast(0L) +
+                                    uidStatsBuffer[base + 2].coerceAtLeast(0L)
+                            }
+                        }
+                        pendingScreenOffDelta = true
+                    }
                     isScreenInteractive.first { it }
                     // Re-baseline counters on wake so screen-off downloads don't cause an artificial rate spike
                     if (engine.readStats(statsBuffer)) {
@@ -553,9 +598,64 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 val dlRate = (rxDelta / elapsedSec).toLong()
                 val ulRate = (txDelta / elapsedSec).toLong()
 
+                val currentTransport = VpnStateHolder.physicalTransport.value
+                val totalDelta = rxDelta + txDelta
+                if (totalDelta > 0L) {
+                    when (currentTransport) {
+                        NetworkTransport.WIFI -> sessionWifiBytes += totalDelta
+                        NetworkTransport.CELLULAR -> sessionCellularBytes += totalDelta
+                        else -> Unit
+                    }
+                }
+                val livePrefs = latestPrefs
+                val nextBudgetStatus = evaluateBudgetForTransport(
+                    prefs = livePrefs,
+                    transport = currentTransport,
+                    currentBytesPerSec = dlRate + ulRate,
+                )
+                val prevStage = currentBudgetStatus.stage
+                currentBudgetStatus = nextBudgetStatus
+                VpnStateHolder.setDataBudgetStatus(nextBudgetStatus)
+                if (nextBudgetStatus.stage != prevStage) {
+                    val steppedLimit = resolveEffectiveLimit(livePrefs, currentTransport)
+                    latestEffectiveLimit = steppedLimit
+                    engine.updateLimits(
+                        globalDownloadBps = steppedLimit.downloadBytesPerSec,
+                        globalUploadBps = steppedLimit.uploadBytesPerSec,
+                        blockQuicUdp443 = livePrefs.blockQuicUdp443,
+                        perAppOverrides = buildPerAppOverrides(livePrefs),
+                    )
+                    VpnStateHolder.updateActiveConnectedLimits(
+                        transport = currentTransport,
+                        downloadLimitBytesPerSec = steppedLimit.downloadBytesPerSec,
+                        uploadLimitBytesPerSec = steppedLimit.uploadBytesPerSec,
+                    )
+                    updateNotification(steppedLimit, livePrefs)
+                }
+
                 val monitoringUidNow = supportsUidMonitor && VpnStateHolder.isUidMonitorObserved.value
                 val activeUidTraffic = if (monitoringUidNow) {
                     val count = engine.readUidTrafficStats(uidStatsBuffer)
+                    if (pendingScreenOffDelta) {
+                        pendingScreenOffDelta = false
+                        val safePost = count.coerceAtMost(uidStatsBuffer.size / NativeVpnEngine.UID_TRAFFIC_STRIDE)
+                        val deltas = HashMap<Int, Long>()
+                        for (i in 0 until safePost) {
+                            val base = i * NativeVpnEngine.UID_TRAFFIC_STRIDE
+                            val uid = uidStatsBuffer[base].toInt()
+                            if (uid < 0 || uid == myUid) continue
+                            val nowTotal = uidStatsBuffer[base + 1].coerceAtLeast(0L) +
+                                uidStatsBuffer[base + 2].coerceAtLeast(0L)
+                            val beforeTotal = screenOffBaseline[uid] ?: 0L
+                            val delta = (nowTotal - beforeTotal).coerceAtLeast(0L)
+                            if (delta > 0L) {
+                                deltas[uid] = delta
+                            }
+                        }
+                        if (deltas.isNotEmpty()) {
+                            VpnStateHolder.recordScreenOffDrains(deltas)
+                        }
+                    }
                     if (!wasMonitoringUid) {
                         wasMonitoringUid = true
                         // Re-baseline cumulative counters accumulated in the background so returning to
@@ -717,13 +817,51 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 presetId = SpeedLimitConfig.PRESET_UNLIMITED_ID,
             )
         }
-        if (!prefs.networkProfiles.usePerNetworkProfiles) {
-            return prefs.activeLimit
+        val baseLimit = if (!prefs.networkProfiles.usePerNetworkProfiles) {
+            prefs.activeLimit
+        } else {
+            when (transport) {
+                NetworkTransport.WIFI -> prefs.networkProfiles.wifiLimit
+                NetworkTransport.CELLULAR -> prefs.networkProfiles.cellularLimit
+                NetworkTransport.OTHER, NetworkTransport.NONE -> prefs.activeLimit
+            }
         }
+        val budgetStatus = evaluateBudgetForTransport(prefs, transport, 0L)
+        if (budgetStatus.stage != DataBudgetStage.INACTIVE) {
+            return DataBudgetPolicy.applyStepdown(baseLimit, budgetStatus)
+        }
+        return baseLimit
+    }
+
+    private fun evaluateBudgetForTransport(
+        prefs: AppPreferences,
+        transport: NetworkTransport,
+        currentBytesPerSec: Long,
+    ): DataBudgetStatus {
         return when (transport) {
-            NetworkTransport.WIFI -> prefs.networkProfiles.wifiLimit
-            NetworkTransport.CELLULAR -> prefs.networkProfiles.cellularLimit
-            NetworkTransport.OTHER, NetworkTransport.NONE -> prefs.activeLimit
+            NetworkTransport.WIFI -> if (prefs.dailyWifiBudgetMb > 0) {
+                DataBudgetPolicy.evaluate(
+                    budgetMb = prefs.dailyWifiBudgetMb,
+                    usedBytes = persistedTodayWifiBytes + sessionWifiBytes,
+                    currentBytesPerSec = currentBytesPerSec,
+                    transport = NetworkTransport.WIFI,
+                )
+            } else {
+                DataBudgetStatus(transport = NetworkTransport.WIFI)
+            }
+
+            NetworkTransport.CELLULAR -> if (prefs.dailyCellularBudgetMb > 0) {
+                DataBudgetPolicy.evaluate(
+                    budgetMb = prefs.dailyCellularBudgetMb,
+                    usedBytes = persistedTodayCellularBytes + sessionCellularBytes,
+                    currentBytesPerSec = currentBytesPerSec,
+                    transport = NetworkTransport.CELLULAR,
+                )
+            } else {
+                DataBudgetStatus(transport = NetworkTransport.CELLULAR)
+            }
+
+            else -> DataBudgetStatus(transport = transport)
         }
     }
 
@@ -789,6 +927,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         statsJob?.cancel()
 
         // Capture final byte totals once before shutdown (covers screen-off background transfers)
+        val flushedAppBytes = LinkedHashMap<String, Long>()
         nativeEngine?.let { engine ->
             val finalStats = LongArray(NativeVpnEngine.STATS_ARRAY_SIZE)
             if (engine.readStats(finalStats)) {
@@ -801,6 +940,42 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                     activeUdpSessions = 0,
                     droppedUdpPackets = finalStats[4].coerceAtLeast(0L),
                 )
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val uidBuf = LongArray(
+                    NativeVpnEngine.MAX_UID_TRAFFIC_ENTRIES * NativeVpnEngine.UID_TRAFFIC_STRIDE,
+                )
+                val myUid = android.os.Process.myUid()
+                val count = engine.readUidTrafficStats(uidBuf)
+                val safeCount = count.coerceAtMost(uidBuf.size / NativeVpnEngine.UID_TRAFFIC_STRIDE)
+                for (i in 0 until safeCount) {
+                    val base = i * NativeVpnEngine.UID_TRAFFIC_STRIDE
+                    val uid = uidBuf[base].toInt()
+                    if (uid < 0 || uid == myUid) continue
+                    val total = uidBuf[base + 1].coerceAtLeast(0L) + uidBuf[base + 2].coerceAtLeast(0L)
+                    if (total <= 0L) continue
+                    val pkg = runCatching { packageManager.getPackagesForUid(uid)?.firstOrNull() }.getOrNull()
+                    if (!pkg.isNullOrBlank()) {
+                        flushedAppBytes[pkg] = (flushedAppBytes[pkg] ?: 0L) + total
+                    }
+                }
+            }
+        }
+        val cellularToFlush = sessionCellularBytes
+        val wifiToFlush = sessionWifiBytes
+        sessionCellularBytes = 0L
+        sessionWifiBytes = 0L
+        if (flushedAppBytes.isNotEmpty() || cellularToFlush > 0L || wifiToFlush > 0L) {
+            (application as? SpeedInternetApplication)?.dailyUsageStore?.let { store ->
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        store.recordSessionUsage(
+                            appBytes = flushedAppBytes,
+                            cellularBytes = cellularToFlush,
+                            wifiBytes = wifiToFlush,
+                        )
+                    }
+                }
             }
         }
 

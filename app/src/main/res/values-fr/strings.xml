@@ -1,0 +1,511 @@
+<resources>
+    <string name="app_name">Contrôleur de débit</string>
+    <string name="tile_speed_control">Limite débit</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">Contrôle</string>
+    <string name="nav_apps">Applis</string>
+    <string name="nav_profiles">Réseaux</string>
+    <string name="nav_settings">Paramètres</string>
+
+    <!-- VPN Connection States -->
+    <string name="status_disconnected">Protection en veille</string>
+    <string name="status_connecting">Démarrage du VPN local…</string>
+    <string name="status_connected">Contrôle du débit actif</string>
+    <string name="status_disconnecting">Arrêt du VPN local…</string>
+    <string name="status_error">Erreur VPN</string>
+    <string name="status_subtitle_idle">Appuyez pour limiter le débit localement sans serveur externe</string>
+    <string name="status_subtitle_connected">Trafic routé localement sur l\'appareil</string>
+
+    <!-- Actions -->
+    <string name="action_start_vpn">Démarrer le contrôle</string>
+    <string name="action_stop_vpn">Arrêter</string>
+    <string name="action_retry">Réessayer</string>
+    <string name="action_apply">Appliquer</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_dismiss">Ignorer</string>
+    <string name="action_clear_filter">Effacer recherche &amp; filtres</string>
+    <string name="action_grant_and_continue">Autoriser &amp; continuer</string>
+    <string name="action_custom_limit">Débit personnalisé</string>
+    <string name="action_reset_app_limit">Limite globale</string>
+    <string name="action_enable_video_saver">Activer éco. vidéo</string>
+    <string name="action_disable_video_saver">Désactiver</string>
+
+    <!-- Contextual Smart Tips & Badges -->
+    <string name="smart_video_card_title">Économiseur vidéo intelligent</string>
+    <string name="smart_video_card_desc">YouTube et TikTok contournent les limites via QUIC. Activez l\'économiseur vidéo pour adapter proprement leur qualité.</string>
+    <string name="smart_video_card_active_title">Économiseur vidéo actif</string>
+    <string name="smart_video_card_active_desc">La qualité vidéo sur YouTube et TikTok s\'adapte strictement à votre limite pour économiser vos données.</string>
+    <string name="badge_profile_wifi">Profil Wi-Fi actif</string>
+    <string name="badge_profile_cellular">Profil Données mobiles actif</string>
+
+    <!-- Speed & Metrics -->
+    <string name="label_download">Téléchargement</string>
+    <string name="label_upload">Envoi</string>
+    <string name="label_unlimited">Illimité</string>
+    <string name="label_live_traffic">Trafic en direct</string>
+    <string name="label_session_total">Total session</string>
+    <string name="label_active_sessions">Flux actifs</string>
+    <string name="label_quick_presets">Préréglages rapides</string>
+
+    <!-- Presets (Fast.com standard) -->
+    <string name="preset_unlimited">Illimité</string>
+    <string name="preset_ultra_saver_300k">300 Kbps · Ultra éco</string>
+    <string name="preset_ultra_light">Très léger (1 Mbps)</string>
+    <string name="preset_social_lite">Réseaux &amp; Web (2 Mbps)</string>
+    <string name="preset_data_saver">Éco. données (4 Mbps)</string>
+    <string name="preset_sd_stream">Vidéo SD (8 Mbps)</string>
+    <string name="preset_hd_cap">Rapide / HD (15 Mbps)</string>
+    <string name="preset_custom">Personnalisé</string>
+
+    <!-- Prominent VPN Disclosure -->
+    <string name="disclosure_title">Autorisation du VPN local</string>
+    <string name="disclosure_body" formatted="false">Contrôleur de débit utilise le service VpnService d\'Android pour créer une interface virtuelle 100% locale. L\'analyse du trafic et la limitation du débit s\'exécutent exclusivement sur votre téléphone — aucune donnée n\'est envoyée à des serveurs VPN externes ni à des tiers.</string>
+    <string name="disclosure_bullet_local" formatted="false">Contrôle des paquets 100% sur l\'appareil (zéro serveur distant)</string>
+    <string name="disclosure_bullet_privacy">Aucun journal de trafic ni collecte de données personnelles</string>
+    <string name="disclosure_bullet_control">Nécessite une notification permanente lorsque le service est actif</string>
+    <string name="disclosure_system_hint">Android va ensuite afficher une demande de sécurité système standard. Appuyez sur \"OK\" pour démarrer en toute sécurité.</string>
+
+    <!-- Custom Speed Sheet -->
+    <string name="custom_speed_title">Limites personnalisées</string>
+    <string name="custom_speed_dl_label">Débit max téléchargement</string>
+    <string name="custom_speed_ul_label">Débit max envoi</string>
+    <string name="custom_speed_zero_hint">Saisissez 0 pour illimité</string>
+    <string name="custom_speed_invalid">Veuillez saisir un nombre positif ou nul valide</string>
+
+    <!-- Apps Screen -->
+    <string name="apps_search_hint">Rechercher une appli…</string>
+    <string name="apps_filter_all">Toutes</string>
+    <string name="apps_filter_only">Sélection</string>
+    <string name="apps_filter_exclude">Exclure</string>
+    <string name="apps_empty_title">Aucune appli trouvée</string>
+    <string name="apps_empty_desc">Essayez un autre mot-clé ou effacez les filtres actifs.</string>
+    <string name="apps_error_title">Impossible de charger les applis</string>
+    <string name="apps_per_app_supported">Appuyez sur une appli pour limiter ou bloquer son débit</string>
+    <string name="apps_per_app_legacy_note">Les limites par appli nécessitent Android 10+. Sur cette version, utilisez l\'inclusion ou l\'exclusion.</string>
+    <string name="apps_badge_custom">Perso</string>
+
+    <!-- Profiles Screen -->
+    <string name="profiles_title">Réseaux</string>
+    <string name="profiles_auto_toggle_title">Bascule auto par réseau</string>
+    <string name="profiles_auto_toggle_desc">Applique automatiquement des débits différents en Wi-Fi et en Données mobiles.</string>
+    <string name="profiles_wifi_title">Débit Wi-Fi</string>
+    <string name="profiles_cellular_title">Débit Données mobiles</string>
+    <string name="profiles_empty_note">La bascule auto est désactivée. Le préréglage du tableau de bord s\'applique à tous les réseaux.</string>
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_cellular">Données mobiles</string>
+    <string name="network_other">Autre réseau</string>
+    <string name="network_none">Hors ligne</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Paramètres</string>
+    <string name="settings_language_title">Langue de l\'appli</string>
+    <string name="settings_language_picker_title">Choisir la langue</string>
+    <string name="settings_language_search_hint">Rechercher une langue…</string>
+    <string name="settings_language_desc">Choisissez la langue de l\'interface ou suivez celle du système.</string>
+    <string name="settings_language_system">Langue du système</string>
+    <string name="settings_language_ar">العربية (Arabe)</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_theme_title">Thème</string>
+    <string name="settings_theme_desc">Choisissez votre apparence préférée ou suivez le thème système.</string>
+    <string name="settings_theme_system">Système</string>
+    <string name="settings_theme_light">Clair</string>
+    <string name="settings_theme_dark">Sombre</string>
+    <string name="settings_unit_title">Unité d\'affichage du débit</string>
+    <string name="settings_block_quic_title">Forcer TCP pour vidéo/navigateurs (Bloquer QUIC UDP:443)</string>
+    <string name="settings_block_quic_desc">Force Chrome et les applis vidéo à revenir en TCP afin que la limite ralentisse le flux côté serveur sans gaspiller de données.</string>
+    <string name="settings_metered_title">Réduire les données en arrière-plan</string>
+    <string name="settings_metered_desc">Demande aux applis de suspendre les synchronisations lourdes et téléchargements auto.</string>
+    <string name="settings_engine_info_title">Économie de données &amp; Connexion</string>
+    <string name="settings_engine_info_desc">Utilise la pile native lwIP TCP/IP + régulation Token Bucket pour un contrôle léger et précis.</string>
+    <string name="settings_disclosure_review">Relire la notice VPN &amp; confidentialité</string>
+
+    <!-- Errors -->
+    <string name="error_permission_denied">Autorisation VPN refusée. Veuillez accepter la demande système pour contrôler le débit.</string>
+    <string name="error_revoked">La connexion VPN a été révoquée par le système ou remplacée par une autre appli VPN.</string>
+    <string name="error_tun_failed">Échec de création de l\'interface réseau locale TUN.</string>
+    <string name="error_native_failed">Le moteur natif de régulation du trafic a rencontré une erreur.</string>
+    <string name="error_foreground_not_allowed">Le système a empêché le démarrage du service VPN depuis l\'arrière-plan.</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">État du contrôle de débit</string>
+    <string name="notif_channel_desc">Affiche les limites de débit en direct et un bouton d\'arrêt rapide lorsque le VPN est actif.</string>
+    <string name="notif_title_active">Contrôle du débit actif</string>
+    <string name="notif_content_limits">DL : %1$s · UL : %2$s</string>
+    <string name="notif_action_toggle_unlimited">Passer en illimité</string>
+    <string name="notif_action_resume_limit">Appliquer limite</string>
+
+    <!-- Phase 1 UI/UX Evolution -->
+    <string name="label_magnetic_speed_slider">Sélecteur magnétique de débit</string>
+    <string name="label_speed_dial_limit">Limite : %1$s</string>
+    <string name="label_balanced_upload">Envoi auto équilibré (50%)</string>
+    <string name="label_advanced_manual_input">Saisie manuelle</string>
+    <string name="speed_tier_300k_title">300 Kbps · Ultra éco</string>
+    <string name="speed_tier_300k_desc">Économie max pour chat &amp; texte</string>
+    <string name="speed_tier_1mbps_title">1 Mbps · Navigation légère</string>
+    <string name="speed_tier_1mbps_desc">Éco. données pour appels &amp; chat</string>
+    <string name="speed_tier_2mbps_title">2 Mbps · Réseaux légers</string>
+    <string name="speed_tier_2mbps_desc">Web fluide &amp; réseaux sociaux</string>
+    <string name="speed_tier_4mbps_title">4 Mbps · Éco. données</string>
+    <string name="speed_tier_4mbps_desc">Équilibre web &amp; vidéo</string>
+    <string name="speed_tier_8mbps_title">8 Mbps · Streaming rapide</string>
+    <string name="speed_tier_8mbps_desc">1080p fluide &amp; web rapide</string>
+    <string name="speed_tier_15mbps_title">15 Mbps · Vitesse Turbo</string>
+    <string name="speed_tier_15mbps_desc">Jeux rapides &amp; téléchargements</string>
+    <string name="speed_tier_25mbps_title">25 Mbps · Ultra Turbo</string>
+    <string name="speed_tier_25mbps_desc">Téléchargements lourds ultra-rapides</string>
+    <string name="speed_tier_unlimited_title">Illimité · Pleine vitesse</string>
+    <string name="speed_tier_unlimited_desc">Débit maximal du réseau</string>
+    <string name="action_apply_speed">Appliquer maintenant</string>
+
+    <!-- Phase 2: App Center Overhaul -->
+    <string name="category_all">Toutes</string>
+    <string name="category_social">Réseaux</string>
+    <string name="category_media">Vidéo &amp; Média</string>
+    <string name="category_games">Jeux</string>
+    <string name="category_tools">Outils &amp; Web</string>
+    <string name="category_system">Système</string>
+    <string name="batch_action_title">Contrôle groupé : %1$s</string>
+    <string name="batch_action_hint">Définir la limite de toutes les applis de cette catégorie en 1 appui</string>
+    <string name="badge_app_global">Auto</string>
+    <string name="badge_app_unlimited">∞ Libre</string>
+    <string name="badge_app_blocked">Bloqué</string>
+    <string name="quick_picker_title">Débit de l\'appli</string>
+    <string name="quick_picker_subtitle">Contrôler le débit de l\'appli</string>
+    <string name="tier_blocked_title">Bloquer</string>
+    <string name="tier_unlimited_title">Libre ∞</string>
+    <string name="tier_blocked_desc">Empêche totalement l\'appli de consommer des données internet</string>
+    <string name="tier_default_title">Auto</string>
+    <string name="tier_default_desc">Suit la limite sélectionnée sur le tableau de bord</string>
+
+    <!-- UI Polish & Full Localization Strings -->
+    <string name="dashboard_header_title">Contrôleur de débit</string>
+    <string name="dashboard_header_subtitle">Contrôle local du débit sur l\'appareil sans serveur externe</string>
+    <string name="network_status_connected_wifi">Connecté en Wi-Fi</string>
+    <string name="network_status_wifi">Réseau Wi-Fi</string>
+    <string name="network_status_connected_cellular">Connecté en Données mobiles</string>
+    <string name="network_status_cellular">Données mobiles</string>
+    <string name="network_status_connected_other">Connecté au réseau</string>
+    <string name="network_status_other">Autre réseau</string>
+    <string name="network_status_offline">Aucune connexion internet</string>
+    <string name="network_subtitle_active">Contrôle actif · %1$s</string>
+    <string name="network_subtitle_no_internet">Aucune connexion internet active</string>
+    <string name="network_subtitle_idle">Contrôle inactif · Débit normal de la ligne</string>
+    <string name="badge_active_text">Actif</string>
+    <string name="label_download_speed">Débit descendant</string>
+    <string name="label_upload_speed">Débit montant</string>
+    <string name="label_speed_limit_fmt">Limite : %1$s</string>
+    <string name="label_tier_unlimited_symbol">∞ Illimité</string>
+
+    <string name="stepper_title">Limite de débit</string>
+    <string name="stepper_unlimited">Illimité</string>
+    <string name="stepper_open">Libre</string>
+    <string name="status_off">OFF</string>
+    <string name="cd_decrease_speed_limit">Diminuer la limite de débit</string>
+    <string name="cd_increase_speed_limit">Augmenter la limite de débit</string>
+
+    <string name="profiles_auto_enabled_desc">Actif : le profil de débit s\'applique automatiquement selon le réseau</string>
+    <string name="profiles_auto_disabled_desc">Désactivé : la même limite s\'applique à tous les réseaux</string>
+    <string name="profiles_wifi_subtitle">Pour naviguer et télécharger vite à la maison ou au bureau</string>
+    <string name="profiles_cellular_subtitle">Pour préserver votre forfait 4G/5G et éviter le gaspillage</string>
+    <string name="profiles_connected_now">Connecté</string>
+    <string name="profiles_current_speed_label">Débit configuré :</string>
+    <string name="profiles_select_speed_title">Choisir un débit en 1 appui :</string>
+    <string name="profiles_unlimited_speed">Illimité</string>
+    <string name="profiles_custom_speed">Perso…</string>
+    <string name="profiles_enable_auto_cta">Activer la bascule auto</string>
+    <string name="profiles_dl_ul_summary">DL %1$s · UL %2$s</string>
+
+    <string name="settings_header_desc">Thème, langue, économie de données et confidentialité</string>
+    <string name="settings_done">Terminé</string>
+    <string name="settings_calibrator_title">Préréglage éco. recommandé</string>
+    <string name="settings_calibrator_desc">Applique une limite équilibrée de 4 Mbps DL / 2 Mbps UL et active l\'économiseur vidéo local en un appui.</string>
+    <string name="settings_calibrate_btn">Appliquer le préréglage (4 Mbps)</string>
+    <string name="settings_unit_title_fast">Unité de mesure unifiée</string>
+    <string name="settings_unit_desc_fast">Tous les débits alignés sur le standard Fast.com (Mbps &amp; Kbps)</string>
+    <string name="settings_theme_header">Apparence &amp; Langue</string>
+    <string name="settings_lang_ar">العربية</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_system">Auto</string>
+    <string name="settings_video_saver_title">Économiseur vidéo</string>
+    <string name="settings_video_saver_desc">Réduit automatiquement la qualité vidéo sur YouTube &amp; TikTok pour économiser vos données.</string>
+    <string name="settings_local_processing" formatted="false">Traitement 100% local sur l\'appareil sans aucun serveur externe</string>
+    <string name="settings_view_details">Voir les détails</string>
+    <string name="settings_calibration_success">Préréglage recommandé appliqué ! Réglé sur Éco. données (4 Mbps DL / 2 Mbps UL) avec économiseur vidéo actif.</string>
+
+    <!-- Google Play Policy & Privacy Compliance -->
+    <string name="label_privacy_policy">Politique de confidentialité</string>
+    <string name="privacy_policy_title">Confidentialité &amp; Sécurité</string>
+    <string name="privacy_policy_full_text" formatted="false">Contrôleur de débit (par ShehabGo) est conçu dès le départ pour respecter votre vie privée :\n\n1. Traitement 100% sur l\'appareil :\nToute l\'analyse des paquets, le contrôle TCP/IP et la limitation du débit s\'exécutent entièrement en local via la boucle VpnService d\'Android. Votre trafic internet n\'est jamais redirigé vers des serveurs VPN ou proxys externes.\n\n2. Aucune collecte de journaux :\nNous ne collectons, ne surveillons, ne stockons ni ne transmettons votre historique, sites visités, adresses IP, requêtes DNS ou contenus d\'applis.\n\n3. Métriques volatiles en temps réel :\nLes mesures de débit (téléchargement/envoi) sont calculées uniquement en RAM pendant l\'activité du contrôleur et effacées immédiatement à l\'arrêt du VPN.\n\n4. Zéro publicité &amp; Zéro traceur :\nL\'application ne contient aucun réseau publicitaire ni SDK d\'analyse tiers.\n\n5. Autorisations utilisées :\n• BIND_VPN_SERVICE : pour réguler les paquets localement.\n• FOREGROUND_SERVICE : pour maintenir la régulation active avec une notification en direct.\n• POST_NOTIFICATIONS : pour afficher le débit en temps réel.\n\nContact : shehabadal9999@gmail.com</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Passer</string>
+    <string name="onboarding_next">Suivant</string>
+    <string name="onboarding_get_started">Commencer</string>
+    <string name="onboarding_page1_title">Maîtrisez votre débit internet</string>
+    <string name="onboarding_page1_desc">Choisissez votre limite, appuyez sur Démarrer et stoppez instantanément la surconsommation mobile.</string>
+    <string name="onboarding_page2_title" formatted="false">100% local &amp; privé</string>
+    <string name="onboarding_page2_desc">Fonctionne entièrement sur votre téléphone — zéro serveur externe, zéro journal, zéro pub.</string>
+    <string name="onboarding_page3_title">Règles par appli &amp; Wi-Fi / 5G</string>
+    <string name="onboarding_page3_desc">Définissez un débit par appli et basculez automatiquement entre Wi-Fi et Données mobiles.</string>
+
+    <!-- Unified UX, Dashboard & Session Summary -->
+    <string name="mini_bar_active_fmt">Actif · %1$s</string>
+    <string name="mini_bar_stop">Arrêter</string>
+    <string name="snackbar_limit_applied_live">Limite de débit mise à jour : %1$s</string>
+    <string name="snackbar_limit_saved_idle">Limite enregistrée (%1$s) — appuyez sur Démarrer</string>
+    <string name="preset_ultra_turbo">Ultra Turbo (25 Mbps)</string>
+    <string name="stepper_custom_label">Limite perso</string>
+    <string name="sparkline_waiting_traffic">En attente de trafic réseau…</string>
+    <string name="last_session_title">Résumé de la dernière session</string>
+    <string name="last_session_duration_fmt">Durée : %1$s</string>
+    <string name="custom_upload_ratio_title">Ratio d\'envoi rapide</string>
+    <string name="custom_upload_half">Équilibré (50%)</string>
+    <string name="custom_upload_equal">Identique au DL</string>
+    <string name="custom_upload_unlimited">Illimité</string>
+    <string name="video_saver_compact_on">Éco. vidéo : Actif</string>
+    <string name="video_saver_compact_off">Éco. vidéo : Inactif</string>
+
+    <!-- Apps UX Overhaul -->
+    <string name="category_modified">Modifiées (%1$d)</string>
+    <string name="apps_batch_control_btn">Action groupée</string>
+    <string name="apps_reset_all_btn">Tout réinitialiser</string>
+    <string name="apps_reset_all_title">Réinitialiser toutes les limites ?</string>
+    <string name="apps_reset_all_desc">Toutes les limites personnalisées et blocages par appli seront effacés et reviendront à la limite globale.</string>
+    <string name="apps_batch_block_confirm_title">Bloquer %1$d applis ?</string>
+    <string name="apps_batch_block_confirm_desc">Les %1$d applis dans \"%2$s\" n\'auront plus accès à internet tant que le contrôle est actif.</string>
+    <string name="action_confirm_block">Bloquer</string>
+    <string name="action_undo">Annuler</string>
+    <string name="snackbar_batch_applied">%1$d applis mises à jour dans %2$s</string>
+    <string name="snackbar_apps_reset">Limites par appli réinitialisées</string>
+    <string name="apps_pending_changes_fmt">Modifications en attente (%1$d)</string>
+    <string name="apps_apply_changes_btn">Appliquer</string>
+    <string name="apps_only_selected_empty_warning">Aucune appli sélectionnée. En mode \"Sélection\", aucun trafic n\'est limité tant que vous n\'en choisissez pas au moins une.</string>
+    <string name="badge_app_excluded">Exclue</string>
+    <string name="badge_app_not_targeted">Ignorée</string>
+
+    <!-- Live Notification & Pro Settings -->
+    <string name="notif_title_active_limit">Contrôleur · %1$s</string>
+    <string name="notif_title_unlimited_temp">Contrôleur · Illimité</string>
+    <string name="notif_content_live">↓ %1$s · ↑ %2$s · %3$s</string>
+    <string name="notif_action_unlock_short">Illimité</string>
+    <string name="notif_action_limit_short">Limiter</string>
+    <string name="notif_action_stop_short">Arrêter</string>
+    <string name="settings_reliability_header">Fiabilité arrière-plan &amp; Système</string>
+    <string name="settings_battery_title">Optimisation batterie</string>
+    <string name="settings_battery_exempt">Sans restriction — protégé contre les arrêts en arrière-plan</string>
+    <string name="settings_battery_restricted">Optimisée — le système peut arrêter le VPN en arrière-plan</string>
+    <string name="settings_battery_action">Configurer</string>
+    <string name="settings_always_on_title">Maintenir actif automatiquement</string>
+    <string name="settings_always_on_desc">Ouvrez les paramètres VPN d\'Android pour activer le VPN permanent.</string>
+    <string name="settings_open_system">Ouvrir</string>
+    <string name="settings_notif_perm_title">Notifications désactivées</string>
+    <string name="settings_notif_perm_desc">Activez les notifications pour voir le débit en direct et arrêter rapidement le contrôle.</string>
+    <string name="settings_enable">Activer</string>
+    <string name="settings_quick_tile_title">Tuile Paramètres rapides</string>
+    <string name="settings_quick_tile_desc">Ajoutez un raccourci dans le volet des Paramètres rapides.</string>
+    <string name="settings_add_tile_btn">Ajouter</string>
+    <string name="settings_tile_added_msg">Tuile ajoutée aux Paramètres rapides !</string>
+    <string name="settings_tile_manual_hint">Ouvrez les Paramètres rapides, appuyez sur Modifier et glissez \"Limite débit\" dans vos tuiles actives.</string>
+    <string name="settings_about_header">Avancé &amp; Confidentialité</string>
+    <string name="settings_open_source_title">Licences open source</string>
+    <string name="settings_open_source_desc">Pile lwIP TCP/IP (BSD 3-Clause) &amp; bibliothèques AndroidX</string>
+    <string name="settings_open_source_body">lwIP TCP/IP Stack (BSD 3-Clause License)\nCopyright (c) 2001-2004 Swedish Institute of Computer Science.\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.\n2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.\n3. The name of the author may not be used to endorse or promote products derived from this software without specific prior written permission.\n\nAndroidX Jetpack &amp; Kotlin Coroutines\nLicensed under the Apache License, Version 2.0.\n\nIBM Plex Sans Arabic &amp; Manrope Typefaces\nLicensed under the SIL Open Font License, Version 1.1.</string>
+    <string name="settings_contact_support_title">Contacter le support</string>
+    <string name="settings_contact_support_desc">Envoyer un avis ou signaler un souci à shehabadal9999@gmail.com</string>
+    <string name="settings_reset_defaults_title">Réinitialiser les paramètres</string>
+    <string name="settings_reset_defaults_desc">Restaure les limites par défaut, règles par appli et options du moteur.</string>
+    <string name="settings_reset_confirm_title">Réinitialiser tous les paramètres ?</string>
+    <string name="settings_reset_confirm_desc">Cela rétablit les limites, règles par appli, profils réseau, thème et langue par défaut.</string>
+    <string name="action_reset">Réinitialiser</string>
+    <string name="snackbar_settings_reset">Paramètres rétablis par défaut</string>
+    <string name="settings_version_fmt">Version %1$s (%2$d) · Moteur local</string>
+    <string name="action_open_vpn_settings">Paramètres VPN</string>
+
+    <!-- Deduplication & Streamlined UX Labels -->
+    <string name="dashboard_active_network_eyebrow">Réseau actif</string>
+    <string name="dashboard_manage_profiles_hint">Limite globale · Appuyez pour les profils réseau</string>
+    <string name="dashboard_auto_profiles_hint">Bascule auto active · Appuyez pour gérer</string>
+    <string name="profiles_global_limit_title">Limite globale unique active</string>
+    <string name="apps_installed_eyebrow">%1$d installées</string>
+    <string name="settings_privacy_policy_desc" formatted="false">Zéro suivi, aucun serveur externe — 100% local</string>
+
+    <!-- v1.1 Simplified UX Strings -->
+    <string name="action_start_short">Démarrer</string>
+    <string name="action_stop_short">Arrêter</string>
+    <string name="action_start_now">Démarrer</string>
+    <string name="action_custom_short">Perso</string>
+    <string name="gauge_tap_to_start">Appuyez pour démarrer</string>
+    <string name="quick_preset_save">1M Éco</string>
+    <string name="quick_preset_balanced">4M Équilibré</string>
+    <string name="quick_preset_open">∞ Libre</string>
+    <string name="dashboard_managed_by_wifi">Auto : Débit Wi-Fi</string>
+    <string name="dashboard_managed_by_cellular">Auto : Débit mobile</string>
+    <string name="apps_advanced_filters_title">Sélection d\'applis</string>
+    <string name="apps_routing_mode_title">Mode de sélection</string>
+    <string name="apps_routing_mode_desc">Choisissez comment la limite s\'applique aux applis.</string>
+    <string name="apps_selection_badge_count_fmt">%1$d choisies</string>
+    <string name="apps_selection_badge_all">Toutes actives</string>
+    <string name="apps_mode_hint_all">Le contrôle du débit s\'applique à toutes les applis installées.</string>
+    <string name="apps_mode_hint_only">Contrôle uniquement les applis choisies · batterie &amp; chauffe minimales.</string>
+    <string name="apps_mode_hint_exclude">Contrôle toutes les applis sauf celles que vous sélectionnez.</string>
+    <string name="apps_selected_batch_speed_title_fmt">Débit pour %1$d choisies</string>
+    <string name="apps_apply_speed_to_selected_fmt">Appliquer %1$s à %2$d applis</string>
+    <string name="apps_quick_select_title">Sélection rapide par catégorie</string>
+    <string name="apps_quick_select_chip_fmt">%1$s (%2$d)</string>
+    <string name="apps_start_picking_cta">Choisir dans la liste</string>
+    <string name="apps_clear_selection_full">Tout désélectionner</string>
+    <string name="apps_scope_set_speed_fmt">Définir débit (%1$d)</string>
+    <string name="apps_scope_select_all_short">Tout cocher</string>
+    <string name="apps_scope_deselect_all_short">Tout décocher</string>
+    <string name="apps_batch_block_selected_desc">Les %1$d applis sélectionnées n\'auront plus accès à internet tant que le contrôle est actif.</string>
+    <string name="snackbar_batch_selected_applied">Règle appliquée à %1$d applis sélectionnées</string>
+    <string name="apps_show_offline_system_title">Afficher applis système hors ligne</string>
+    <string name="apps_show_offline_system_desc">Inclut les utilitaires comme Horloge, Appareil photo ou Calculatrice sans accès internet.</string>
+    <string name="apps_status_global">Suit la limite globale</string>
+    <string name="apps_status_unlimited">Internet illimité</string>
+    <string name="apps_status_custom">Limite personnalisée</string>
+    <string name="apps_status_blocked">Accès internet bloqué</string>
+    <string name="apps_status_excluded">Exclue de la limite</string>
+    <string name="apps_status_not_targeted">Non incluse dans la sélection</string>
+    <string name="apps_active_mode_banner_only">Mode : Sélection uniquement · Appuyez sur Filtre</string>
+    <string name="apps_active_mode_banner_exclude">Mode : Exclure la sélection · Appuyez sur Filtre</string>
+    <string name="apps_selection_scope_only_fmt">Sélection · %1$d applis</string>
+    <string name="apps_selection_scope_exclude_fmt">Exclues · %1$d applis</string>
+    <string name="apps_batch_select_all_fmt">Tout choisir (%1$d)</string>
+    <string name="apps_batch_deselect_all_fmt">Tout retirer (%1$d)</string>
+    <string name="apps_batch_select_category_fmt">Tout %1$s (%2$d)</string>
+    <string name="apps_batch_deselect_category_fmt">Retirer %1$s</string>
+    <string name="apps_batch_select_results_fmt">Choisir résultats (%1$d)</string>
+    <string name="apps_batch_deselect_results_fmt">Retirer résultats (%1$d)</string>
+    <string name="apps_batch_clear_selection">Effacer</string>
+    <string name="speed_tier_10mbps_title">10 Mbps · Haut débit</string>
+    <string name="speed_tier_10mbps_desc">Vidéo HD fluide &amp; téléchargements rapides</string>
+    <string name="profiles_auto_hint_off">Choisissez un débit ci-dessous pour activer la bascule auto.</string>
+    <string name="cd_speed_scale_slider">Échelle de limite de débit de 300 Kbps à 100 Mbps</string>
+    <string name="action_apply_speed_fmt">Appliquer %1$s</string>
+    <string name="quick_picker_custom_scale_title">Débit personnalisé</string>
+    <string name="action_test_speed">Tester débit</string>
+    <string name="action_stop_test">Arrêter test</string>
+    <string name="action_test_again">Retester</string>
+    <string name="speed_test_pinging">Mesure de la latence…</string>
+    <string name="speed_test_downloading">Test téléchargement…</string>
+    <string name="speed_test_uploading">Test envoi…</string>
+    <string name="speed_test_ping_fmt">Ping %1$d ms</string>
+    <string name="speed_test_via_vpn_fmt">Ping %1$d ms · Via Contrôle</string>
+    <string name="speed_test_line_speed_fmt">Ping %1$d ms · Débit brut ligne</string>
+    <string name="speed_test_error_no_internet">Aucune connexion internet disponible pour le test.</string>
+    <string name="speed_test_error_timeout">Le test de débit a expiré. Veuillez réessayer.</string>
+    <string name="speed_test_error_server">Serveur de test injoignable. Veuillez réessayer.</string>
+    <string name="live_active_apps_title">Applis actives maintenant</string>
+    <string name="live_active_apps_title_session">Top usage session</string>
+    <string name="live_active_apps_title_download">Top téléchargements</string>
+    <string name="live_active_apps_title_upload">Top envois</string>
+    <string name="live_active_apps_filter_live">Direct</string>
+    <string name="live_active_apps_filter_session">Session</string>
+    <string name="live_active_apps_filter_download">DL</string>
+    <string name="live_active_apps_filter_upload">UL</string>
+    <string name="live_active_apps_idle">Aucune appli n\'utilise de données actuellement</string>
+    <string name="live_active_apps_empty_lens">Aucun trafic enregistré dans cette vue</string>
+    <string name="live_active_apps_view_session_fmt">Voir session (%1$d)</string>
+    <string name="live_active_apps_show_more_fmt">Tout voir (+%1$d)</string>
+    <string name="live_active_apps_show_less">Voir moins</string>
+    <string name="app_android_system">Système Android</string>
+    <string name="label_blocked_short">Coupé</string>
+    <string name="stepper_blocked">Coupé</string>
+    <string name="speed_tier_blocked_title">0 · Sans internet</string>
+    <string name="speed_tier_blocked_desc">Aucun accès internet</string>
+    <string name="notif_title_blocked">Internet coupé (0)</string>
+    <string name="snackbar_limit_blocked_live">Internet coupé (0) — appuyez sur + ou glissez pour reprendre</string>
+    <string name="snackbar_limit_blocked_idle">Coupure (0) enregistrée — appuyez sur Démarrer</string>
+    <string name="action_block_internet">Couper internet</string>
+    <string name="action_block_selected_fmt">Bloquer %1$d applis</string>
+    <string name="action_apply_open_selected_fmt">Mettre ∞ Libre sur %1$d applis</string>
+    <string name="settings_check_updates_title">Rechercher des mises à jour</string>
+    <string name="update_current_version_fmt">Version %1$s</string>
+    <string name="update_status_checking">Vérification sur Google Play…</string>
+    <string name="update_status_up_to_date">Vous disposez de la dernière version</string>
+    <string name="update_status_available">Une nouvelle version est disponible</string>
+    <string name="update_status_downloading">Téléchargement…</string>
+    <string name="update_status_downloading_fmt">Téléchargement… %1$d%%</string>
+    <string name="update_status_downloaded_tap">Mise à jour prête — appuyez pour redémarrer</string>
+    <string name="update_status_blocked_short">Montez le débit au-dessus de 0 pour mettre à jour</string>
+    <string name="update_badge_new">Nouveau</string>
+    <string name="update_ready_title">Mise à jour prête</string>
+    <string name="update_ready_message">L\'appli va redémarrer brièvement pour l\'installer. Le contrôle du débit peut se mettre en pause un instant.</string>
+    <string name="update_blocked_by_zero_speed">Internet est coupé (0). Augmentez le débit ou mettez le contrôle en pause pour télécharger la mise à jour.</string>
+    <string name="update_not_supported_source">Les mises à jour intégrées sont réservées aux installations via Google Play.</string>
+    <string name="update_check_failed">Impossible de vérifier les mises à jour pour le moment.</string>
+    <string name="action_restart">Redémarrer</string>
+    <string name="settings_rate_app_title">Noter l\'application</string>
+    <string name="settings_rate_app_desc">Partagez votre avis sur Google Play</string>
+    <string name="settings_standby_notif_title">Notification de démarrage rapide</string>
+    <string name="settings_standby_notif_desc">Garde une notification discrète en veille pour démarrer en un appui.</string>
+    <string name="settings_standby_notif_perm_required">Activez les notifications pour afficher le raccourci de démarrage rapide.</string>
+    <string name="notif_standby_channel_name">Raccourci démarrage rapide</string>
+    <string name="notif_standby_channel_desc">Rappel silencieux optionnel affiché en veille pour activer le contrôle en un appui.</string>
+    <string name="notif_standby_title">Contrôle du débit en pause</string>
+    <string name="notif_standby_content_fmt">Appuyez sur Démarrer pour limiter à %1$s</string>
+    <string name="notif_standby_content_blocked">Appuyez sur Démarrer pour activer le mode Coupé (0)</string>
+    <string name="notif_action_start_short">Démarrer</string>
+    <string name="notif_action_hide_short">Masquer</string>
+    <string name="tile_subtitle_blocked_active">Coupé (0)</string>
+    <string name="tile_subtitle_connecting">Démarrage…</string>
+    <string name="tile_subtitle_disconnecting">Arrêt…</string>
+    <string name="tile_subtitle_idle_fmt">Inactif · %1$s</string>
+    <string name="settings_quick_tile_added_desc">Ajoutée aux Paramètres rapides · Appui long pour ouvrir l\'appli.</string>
+    <string name="settings_quick_tile_added_badge">Ajoutée</string>
+    <string name="settings_quick_tile_msg_added">Tuile ajoutée aux Paramètres rapides</string>
+    <string name="settings_quick_tile_msg_already_added">La tuile est déjà dans les Paramètres rapides</string>
+    <string name="settings_quick_tile_guide_title">Ajouter la tuile rapide</string>
+    <string name="settings_quick_tile_guide_body">1. Balayez deux fois vers le bas depuis le haut de l\'écran.\n2. Appuyez sur l\'icône Modifier (crayon).\n3. Glissez « Limite débit » dans vos tuiles actives.\n\nAstuce : un appui long sur la tuile ouvre l\'appli à tout moment.</string>
+    <string name="smart_rec_cellular_fmt">Votre ligne atteint %1$s en mobile — une limite à 4 Mbps économise vos données tout en gardant la HD fluide.</string>
+    <string name="smart_rec_wifi_fmt">Votre ligne atteint %1$s en Wi-Fi — une limite à 8 Mbps garde le réseau fluide pour les autres appareils.</string>
+    <string name="smart_rec_slow_line_fmt">Votre ligne est actuellement lente (%1$s) — passez en ∞ Libre pour éviter tout frein inutile.</string>
+    <string name="smart_rec_apply_mbps_fmt">Appliquer %1$s</string>
+    <string name="smart_rec_apply_unlimited">Passer en ∞ Libre</string>
+    <string name="smart_insight_badge_screen_off">Conso cachée écran éteint</string>
+    <string name="smart_insight_badge_upload">Envoi lourd en arrière-plan</string>
+    <string name="smart_insight_badge_dominant">Alerte conso intelligente</string>
+    <string name="smart_insight_badge_tip">Astuce Données mobiles</string>
+    <string name="smart_insight_screen_off_body_fmt">%1$s a utilisé %2$s pendant que votre écran était éteint.</string>
+    <string name="smart_insight_upload_body_fmt">%1$s a envoyé %2$s durant cette session.</string>
+    <string name="smart_insight_dominant_body_fmt">%1$s représente %2$d%% de votre session (%3$s).</string>
+    <string name="smart_insight_cellular_body_fmt">Vous avez utilisé %1$s en mobile — activez l\'Économiseur vidéo pour réduire la qualité automatiquement.</string>
+    <string name="smart_insight_action_limit_fmt">Limiter à %1$s</string>
+    <string name="smart_insight_action_block">Bloquer</string>
+    <string name="smart_insight_action_enable_video_saver">Activer l\'économiseur vidéo</string>
+    <string name="smart_insight_badge_anomaly">Pic inhabituel aujourd\'hui</string>
+    <string name="smart_insight_anomaly_body_fmt">%1$s a consommé %2$s aujourd\'hui (%3$d× sa moyenne quotidienne).</string>
+    <string name="scenario_auto_personal">Auto</string>
+    <string name="scenario_auto_restored">Vos règles personnelles ont été restaurées</string>
+    <string name="scenario_data_saver">Éco. smart</string>
+    <string name="scenario_gaming">Ping Jeu</string>
+    <string name="scenario_night">Mode Nuit</string>
+    <string name="scenario_applied_fmt">Mode %1$s appliqué</string>
+    <string name="budget_guard_title">Garde-fou mobile quotidien</string>
+    <string name="budget_guard_wifi_title">Garde-fou Wi-Fi quotidien</string>
+    <string name="budget_guard_compact_title">Garde-fou quotidien</string>
+    <string name="budget_guard_subtitle" formatted="false">Passe auto à 1 Mbps à 80% puis 300 Kbps à 100%.</string>
+    <string name="budget_off">Désactivé</string>
+    <string name="budget_used_fmt">%1$s sur %2$s utilisés aujourd\'hui</string>
+    <string name="budget_stage_normal">Dans le budget du jour</string>
+    <string name="budget_stage_warning" formatted="false">80% atteints — limité auto à 1 Mbps</string>
+    <string name="budget_stage_exceeded" formatted="false">100% atteints — limité auto à 300 Kbps (appels maintenus)</string>
+    <string name="budget_eta_mins_fmt">À ce rythme : ~%1$d min restantes</string>
+    <string name="weekly_top_apps_title">Top applis (7 derniers jours)</string>
+    <string name="settings_custom_scenarios_title">Personnaliser les modes</string>
+    <string name="settings_custom_scenarios_auto_desc">Automatique par catégorie d\'appli</string>
+    <string name="settings_custom_scenarios_count_fmt">Personnalisé pour %1$d mode(s)</string>
+    <string name="settings_custom_badge">Perso</string>
+    <string name="settings_auto_badge">Auto</string>
+    <string name="settings_scenario_hint_saver">Les applis choisies sont limitées (1–2 Mbps) avec un débit global de 4 Mbps.</string>
+    <string name="settings_scenario_hint_gaming">Les applis choisies restent ∞ Libres et les autres passent à 300 Kbps pour un Ping stable.</string>
+    <string name="settings_scenario_hint_night">Les applis choisies sont bloquées (0) la nuit et les autres restent à 300 Kbps.</string>
+    <string name="settings_scenario_selected_count_fmt">%1$d choisies</string>
+    <string name="settings_scenario_reset_auto">Rétablir en Auto</string>
+    <string name="settings_scenario_no_apps">Aucune appli correspondante</string>
+    <string name="settings_scenario_apps_saved">Applis du mode enregistrées</string>
+    <string name="settings_scenario_reset_auto_msg">Mode rétabli en détection automatique</string>
+    <string name="action_save">Enregistrer</string>
+</resources>

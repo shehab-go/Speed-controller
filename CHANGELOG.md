@@ -5,6 +5,17 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ---
 
+## [1.2.1-alpha.6] - 2026-12-18
+
+### Added (22 Global Languages, On-Device Smart Intelligence, Per-Network Data Budget Guard & Quick Settings Tile Upgrade)
+- **22 Global Languages & Searchable Borderless Language Picker (`Models.kt`, `LocaleHelper.kt`, `LanguagePickerBottomSheet.kt`, `SettingsScreen`, `OnboardingScreen`, `locales_config.xml`, `build.gradle.kts`):** Expanded native app localization from 2 to 22 languages (`ar`, `en`, `es`, `pt-BR`, `fr`, `de`, `tr`, `ru`, `hi`, `id`, `ur`, `fa`, `bn`, `it`, `vi`, `fil`, `ms`, `th`, `pl`, `ja`, `ko`, `zh-CN`) with full 460/460 key parity, Android 13+ Per-App Language support, automatic system locale detection, RTL/BiDi safety (`ar`, `ur`, `fa`), and a searchable borderless bottom-sheet picker.
+- **On-Device Smart Intelligence & Customizable Smart Modes (`SmartConsumptionAnalyzer`, `SmartScenarios`, `DailyUsageStore`, `DashboardScreen`, `SettingsScreen`):** Zero-cloud, zero-idle-battery consumption detector (screen-off drain, upload spikes, dominant drainer, 7-day moving-average anomaly spike, post-speed-test recommendations), 7-day top apps card with real app names, one-tap Smart Modes strip (`Auto` · `Smart Saver` · `Gaming Ping` · `Night Mode`) with persistent personal baseline backup/restore when returning to `Auto`, and Settings customization for each mode's target apps.
+- **Per-Network Daily Data Budget Guard (`DataBudgetPolicy`, `DailyUsageStore`, `SpeedControlVpnService`, `ProfilesScreen`, `DashboardScreen`):** Embedded a compact, borderless Daily Data Guard directly inside both **Wi-Fi** and **Mobile Data** cards (`Off · 250 MB · 500 MB · 1 GB · 2 GB · 5 GB`) with independent per-transport daily tracking, automatic smooth stepdown (`80% → 1 Mbps`, `100% → 300 Kbps`), and a transport-aware live banner on the Dashboard.
+- **Quick Settings Tile Upgrade (`SpeedTileService`, `AndroidManifest.xml`, `SettingsScreen`):** Live cold-start state/limit display with BiDi LTR isolate formatting, lock-screen unlock prompt, FGS fallback, one-tap Android 13+ `requestAddTileService` integration, and a 3-step guide dialog on Android 7–12.
+- **Unit Tests:** Added `SpeedTileFormatterTest`, `SmartConsumptionAnalyzerTest`, `SmartScenariosHistoryBudgetTest`, and expanded `LocaleHelperTest` for all 22 languages.
+
+---
+
 ## [1.2.1-alpha.5] - 2026-12-18
 
 ### Added (In-App Updates, Smart In-App Review & Quick-Start Notification)

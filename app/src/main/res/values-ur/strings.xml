@@ -1,0 +1,511 @@
+<resources>
+    <string name="app_name">اسپیڈ کنٹرولر</string>
+    <string name="tile_speed_control">اسپیڈ لمٹ</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">کنٹرول</string>
+    <string name="nav_apps">ایپس</string>
+    <string name="nav_profiles">نیٹ ورکس</string>
+    <string name="nav_settings">سیٹنگز</string>
+
+    <!-- VPN Connection States -->
+    <string name="status_disconnected">تحفظ غیر فعال</string>
+    <string name="status_connecting">مقامی VPN شروع ہو رہا ہے…</string>
+    <string name="status_connected">اسپیڈ کنٹرول فعال</string>
+    <string name="status_disconnecting">مقامی VPN بند ہو رہا ہے…</string>
+    <string name="status_error">VPN خرابی</string>
+    <string name="status_subtitle_idle">بیرونی سرورز کے بغیر مقامی اسپیڈ کنٹرول شروع کرنے کے لیے ٹیپ کریں</string>
+    <string name="status_subtitle_connected">ٹریفک مقامی طور پر ڈیوائس پر کنٹرول ہو رہا ہے</string>
+
+    <!-- Actions -->
+    <string name="action_start_vpn">اسپیڈ کنٹرول شروع کریں</string>
+    <string name="action_stop_vpn">کنٹرول بند کریں</string>
+    <string name="action_retry">دوبارہ کوشش کریں</string>
+    <string name="action_apply">لاگو کریں</string>
+    <string name="action_cancel">منسوخ کریں</string>
+    <string name="action_dismiss">بند کریں</string>
+    <string name="action_clear_filter">تلاش اور فلٹرز صاف کریں</string>
+    <string name="action_grant_and_continue">اجازت دیں اور جاری رکھیں</string>
+    <string name="action_custom_limit">حسبِ منشا اسپیڈ</string>
+    <string name="action_reset_app_limit">عمومی حد استعمال کریں</string>
+    <string name="action_enable_video_saver">ویڈیو ڈیٹا سیور فعال کریں</string>
+    <string name="action_disable_video_saver">غیر فعال کریں</string>
+
+    <!-- Contextual Smart Tips & Badges -->
+    <string name="smart_video_card_title">سمارٹ ویڈیو ڈیٹا سیور</string>
+    <string name="smart_video_card_desc">YouTube اور TikTok، QUIC استعمال کر کے اسپیڈ لمٹ کو بائی پاس کرتے ہیں۔ ویڈیو ڈیٹا سیور فعال کریں تاکہ ویڈیو کوالٹی خودکار طور پر آپ کی حد کے مطابق ہو جائے۔</string>
+    <string name="smart_video_card_active_title">ویڈیو ڈیٹا سیور فعال ہے</string>
+    <string name="smart_video_card_active_desc">ڈیٹا بچانے کے لیے YouTube اور TikTok کی ویڈیو کوالٹی آپ کی اسپیڈ لمٹ کے مطابق محدود کر دی گئی ہے۔</string>
+    <string name="badge_profile_wifi">Wi-Fi پروفائل فعال</string>
+    <string name="badge_profile_cellular">موبائل ڈیٹا پروفائل فعال</string>
+
+    <!-- Speed & Metrics -->
+    <string name="label_download">ڈاؤن لوڈ</string>
+    <string name="label_upload">اپ لوڈ</string>
+    <string name="label_unlimited">لامحدود</string>
+    <string name="label_live_traffic">لائیو ٹریفک</string>
+    <string name="label_session_total">سیشن کا کل ڈیٹا</string>
+    <string name="label_active_sessions">فعال کنکشنز</string>
+    <string name="label_quick_presets">فوری اسپیڈ presets</string>
+
+    <!-- Presets (Fast.com standard) -->
+    <string name="preset_unlimited">لامحدود</string>
+    <string name="preset_ultra_saver_300k">300 Kbps · الٹرا سیور</string>
+    <string name="preset_ultra_light">الٹرا لائٹ (1 Mbps)</string>
+    <string name="preset_social_lite">سوشل اور براؤزنگ (2 Mbps)</string>
+    <string name="preset_data_saver">ڈیٹا سیور (4 Mbps)</string>
+    <string name="preset_sd_stream">SD ویڈیو (8 Mbps)</string>
+    <string name="preset_hd_cap">تیز / HD (15 Mbps)</string>
+    <string name="preset_custom">حسبِ منشا</string>
+
+    <!-- Prominent VPN Disclosure -->
+    <string name="disclosure_title">مقامی VPN اجازت کی وضاحت</string>
+    <string name="disclosure_body" formatted="false">اسپیڈ کنٹرولر Android کی VpnService استعمال کرتے ہوئے ڈیوائس پر 100% مقامی ورچوئل انٹرفیس بناتا ہے۔ تمام ٹریفک اور بینڈوتھ کنٹرول مکمل طور پر آپ کے فون پر چلتا ہے—کوئی بھی ڈیٹا بیرونی VPN سرورز یا تیسرے فریق کو نہیں بھیجا جاتا۔</string>
+    <string name="disclosure_bullet_local" formatted="false">100% ڈیوائس پر مقامی کنٹرول (کوئی بیرونی سرور نہیں)</string>
+    <string name="disclosure_bullet_privacy">کوئی ٹریفک لاگنگ یا ذاتی ڈیٹا جمع نہیں کیا جاتا</string>
+    <string name="disclosure_bullet_control">فعال رہنے کے دوران مستقل نوٹیفکیشن ضروری ہے</string>
+    <string name="disclosure_system_hint">اگلے مرحلے میں Android سیکیورٹی پیغام دکھائے گا۔ محفوظ طریقے سے اسپیڈ کنٹرول شروع کرنے کے لیے \"OK\" پر ٹیپ کریں۔</string>
+
+    <!-- Custom Speed Sheet -->
+    <string name="custom_speed_title">حسبِ منشا اسپیڈ کی حدود</string>
+    <string name="custom_speed_dl_label">زیادہ سے زیادہ ڈاؤن لوڈ اسپیڈ</string>
+    <string name="custom_speed_ul_label">زیادہ سے زیادہ اپ لوڈ اسپیڈ</string>
+    <string name="custom_speed_zero_hint">لامحدود کے لیے 0 درج کریں</string>
+    <string name="custom_speed_invalid">براہِ کرم درست غیر منفی عدد درج کریں</string>
+
+    <!-- Apps Screen -->
+    <string name="apps_search_hint">انسٹال شدہ ایپس تلاش کریں…</string>
+    <string name="apps_filter_all">تمام ایپس</string>
+    <string name="apps_filter_only">منتخب کردہ</string>
+    <string name="apps_filter_exclude">مستثنیٰ</string>
+    <string name="apps_empty_title">کوئی مماثل ایپ نہیں ملی</string>
+    <string name="apps_empty_desc">کوئی دوسرا لفظ آزمائیں یا فعال فلٹرز صاف کریں۔</string>
+    <string name="apps_error_title">ایپس لوڈ نہیں ہو سکیں</string>
+    <string name="apps_per_app_supported">اسپیڈ محدود یا بلاک کرنے کے لیے کسی بھی ایپ پر ٹیپ کریں</string>
+    <string name="apps_per_app_legacy_note">ہر ایپ کے لیے علیحدہ اسپیڈ لمٹ Android 10+ پر دستیاب ہے۔ اس ورژن پر شامل/مستثنیٰ کا انتخاب استعمال کریں۔</string>
+    <string name="apps_badge_custom">حسبِ منشا حد</string>
+
+    <!-- Profiles Screen -->
+    <string name="profiles_title">نیٹ ورکس</string>
+    <string name="profiles_auto_toggle_title">نیٹ ورک کے مطابق خودکار تبدیلی</string>
+    <string name="profiles_auto_toggle_desc">Wi-Fi اور موبائل ڈیٹا پر خودکار طور پر مختلف اسپیڈ استعمال کریں۔</string>
+    <string name="profiles_wifi_title">Wi-Fi اسپیڈ</string>
+    <string name="profiles_cellular_title">موبائل ڈیٹا اسپیڈ</string>
+    <string name="profiles_empty_note">خودکار تبدیلی بند ہے۔ ڈیش بورڈ کی حد تمام نیٹ ورکس پر لاگو ہوتی ہے۔</string>
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_cellular">موبائل ڈیٹا</string>
+    <string name="network_other">دیگر نیٹ ورک</string>
+    <string name="network_none">آف لائن</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">سیٹنگز</string>
+    <string name="settings_language_title">ایپ کی زبان</string>
+    <string name="settings_language_picker_title">ایپ کی زبان منتخب کریں</string>
+    <string name="settings_language_search_hint">زبان تلاش کریں…</string>
+    <string name="settings_language_desc">اپنی پسندیدہ زبان منتخب کریں یا سسٹم کی زبان استعمال کریں۔</string>
+    <string name="settings_language_system">سسٹم ڈیفالٹ</string>
+    <string name="settings_language_ar">العربية (عربی)</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_theme_title">تھیم موڈ</string>
+    <string name="settings_theme_desc">اپنی پسندیدہ ظاہری شکل منتخب کریں یا سسٹم تھیم استعمال کریں۔</string>
+    <string name="settings_theme_system">سسٹم</string>
+    <string name="settings_theme_light">روشن</string>
+    <string name="settings_theme_dark">تاریک</string>
+    <string name="settings_unit_title">اسپیڈ یونٹ</string>
+    <string name="settings_block_quic_title">ویب ویڈیو/براؤزرز کے لیے TCP لازم کریں (QUIC UDP:443 بلاک)</string>
+    <string name="settings_block_quic_desc">Chrome اور ویڈیو ایپس کو TCP پر منتقل کرتا ہے تاکہ ڈیٹا ضائع کیے بغیر سرور کی جانب سے اسپیڈ کم ہو سکے۔</string>
+    <string name="settings_metered_title">بیک گراؤنڈ ڈیٹا کم کریں</string>
+    <string name="settings_metered_desc">ایپس کو بھاری بیک گراؤنڈ سنک اور آٹو ڈاؤن لوڈز روکنے کی ہدایت دیتا ہے۔</string>
+    <string name="settings_engine_info_title">ڈیٹا سیور اور کنکشن</string>
+    <string name="settings_engine_info_desc">کم بوجھ کے ساتھ بینڈوتھ کنٹرول کے لیے مقامی lwIP TCP/IP اسٹیک اور Token Bucket استعمال کرتا ہے۔</string>
+    <string name="settings_disclosure_review">VPN پرائیویسی وضاحت دیکھیں</string>
+
+    <!-- Errors -->
+    <string name="error_permission_denied">VPN کی اجازت مسترد کر دی گئی۔ اسپیڈ کنٹرول کے لیے براہِ کرم سسٹم VPN کی اجازت دیں۔</string>
+    <string name="error_revoked">سسٹم نے VPN کنکشن منسوخ کر دیا یا کسی دوسری VPN ایپ نے اس کی جگہ لے لی۔</string>
+    <string name="error_tun_failed">مقامی TUN نیٹ ورک انٹرفیس قائم کرنے میں ناکامی ہوئی۔</string>
+    <string name="error_native_failed">مقامی ٹریفک کنٹرول انجن میں خرابی پیش آ گئی۔</string>
+    <string name="error_foreground_not_allowed">سسٹم نے بیک گراؤنڈ سے VPN سروس شروع کرنے کی اجازت نہیں دی۔</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">اسپیڈ کنٹرول اسٹیٹس</string>
+    <string name="notif_channel_desc">VPN فعال ہونے پر لائیو اسپیڈ لمٹ اور فوری بند کرنے کا بٹن دکھاتا ہے۔</string>
+    <string name="notif_title_active">اسپیڈ کنٹرول فعال</string>
+    <string name="notif_content_limits">ڈاؤن لوڈ: %1$s · اپ لوڈ: %2$s</string>
+    <string name="notif_action_toggle_unlimited">لامحدود کریں</string>
+    <string name="notif_action_resume_limit">اسپیڈ لمٹ لاگو کریں</string>
+
+    <!-- Phase 1 UI/UX Evolution -->
+    <string name="label_magnetic_speed_slider">سمارٹ اسپیڈ سلیکٹر</string>
+    <string name="label_speed_dial_limit">حد: %1$s</string>
+    <string name="label_balanced_upload">خودکار متوازن اپ لوڈ (50%)</string>
+    <string name="label_advanced_manual_input">دستی اندراج</string>
+    <string name="speed_tier_300k_title">300 Kbps · الٹرا سیور</string>
+    <string name="speed_tier_300k_desc">چیٹ اور پیغامات کے لیے زیادہ سے زیادہ بچت</string>
+    <string name="speed_tier_1mbps_title">1 Mbps · ہلکی براؤزنگ</string>
+    <string name="speed_tier_1mbps_desc">کالز اور چیٹ کے لیے ڈیٹا سیور</string>
+    <string name="speed_tier_2mbps_title">2 Mbps · سوشل لائٹ</string>
+    <string name="speed_tier_2mbps_desc">ہموار براؤزنگ اور سوشل میڈیا</string>
+    <string name="speed_tier_4mbps_title">4 Mbps · ڈیٹا سیور</string>
+    <string name="speed_tier_4mbps_desc">متوازن ویب اور ویڈیو</string>
+    <string name="speed_tier_8mbps_title">8 Mbps · تیز اسٹریمنگ</string>
+    <string name="speed_tier_8mbps_desc">ہموار 1080p اور تیز براؤزنگ</string>
+    <string name="speed_tier_15mbps_title">15 Mbps · ٹربو اسپیڈ</string>
+    <string name="speed_tier_15mbps_desc">تیز گیمنگ اور ڈاؤن لوڈز</string>
+    <string name="speed_tier_25mbps_title">25 Mbps · الٹرا ٹربو</string>
+    <string name="speed_tier_25mbps_desc">بھاری فائلز کے لیے انتہائی تیز ڈاؤن لوڈز</string>
+    <string name="speed_tier_unlimited_title">لامحدود · مکمل اسپیڈ</string>
+    <string name="speed_tier_unlimited_desc">نیٹ ورک کی پوری رفتار</string>
+    <string name="action_apply_speed">ابھی اسپیڈ لاگو کریں</string>
+
+    <!-- Phase 2: App Center Overhaul -->
+    <string name="category_all">سب</string>
+    <string name="category_social">سوشل</string>
+    <string name="category_media">ویڈیو اور میڈیا</string>
+    <string name="category_games">گیمز</string>
+    <string name="category_tools">ٹولز اور ویب</string>
+    <string name="category_system">سسٹم</string>
+    <string name="batch_action_title">اجتماعی کنٹرول: %1$s</string>
+    <string name="batch_action_hint">اس کیٹیگری کی تمام ایپس پر ایک ٹیپ میں اسپیڈ لمٹ لگائیں</string>
+    <string name="badge_app_global">خودکار</string>
+    <string name="badge_app_unlimited">∞ کھلا</string>
+    <string name="badge_app_blocked">بلاک</string>
+    <string name="quick_picker_title">ایپ کی اسپیڈ</string>
+    <string name="quick_picker_subtitle">ایپ کی رفتار کنٹرول کریں</string>
+    <string name="tier_blocked_title">بلاک</string>
+    <string name="tier_unlimited_title">کھلا ∞</string>
+    <string name="tier_blocked_desc">ایپ کو انٹرنیٹ ڈیٹا استعمال کرنے سے مکمل طور پر روکیں</string>
+    <string name="tier_default_title">خودکار</string>
+    <string name="tier_default_desc">ڈیش بورڈ پر منتخب کردہ اسپیڈ لمٹ کی پیروی کرتا ہے</string>
+
+    <!-- UI Polish & Full Localization Strings -->
+    <string name="dashboard_header_title">اسپیڈ کنٹرولر</string>
+    <string name="dashboard_header_subtitle">بیرونی سرورز کے بغیر ڈیوائس پر مقامی اسپیڈ کنٹرول</string>
+    <string name="network_status_connected_wifi">Wi-Fi سے منسلک</string>
+    <string name="network_status_wifi">Wi-Fi نیٹ ورک</string>
+    <string name="network_status_connected_cellular">موبائل ڈیٹا سے منسلک</string>
+    <string name="network_status_cellular">موبائل ڈیٹا</string>
+    <string name="network_status_connected_other">نیٹ ورک سے منسلک</string>
+    <string name="network_status_other">دیگر نیٹ ورک</string>
+    <string name="network_status_offline">انٹرنیٹ کنکشن نہیں</string>
+    <string name="network_subtitle_active">اسپیڈ کنٹرول فعال · %1$s</string>
+    <string name="network_subtitle_no_internet">کوئی فعال انٹرنیٹ کنکشن نہیں</string>
+    <string name="network_subtitle_idle">کنٹرول غیر فعال · نیٹ ورک کی اصل رفتار</string>
+    <string name="badge_active_text">فعال</string>
+    <string name="label_download_speed">ڈاؤن لوڈ اسپیڈ</string>
+    <string name="label_upload_speed">اپ لوڈ اسپیڈ</string>
+    <string name="label_speed_limit_fmt">حد: %1$s</string>
+    <string name="label_tier_unlimited_symbol">∞ لامحدود</string>
+
+    <string name="stepper_title">اسپیڈ لمٹ</string>
+    <string name="stepper_unlimited">لامحدود</string>
+    <string name="stepper_open">کھلا</string>
+    <string name="status_off">بند</string>
+    <string name="cd_decrease_speed_limit">اسپیڈ لمٹ کم کریں</string>
+    <string name="cd_increase_speed_limit">اسپیڈ لمٹ بڑھائیں</string>
+
+    <string name="profiles_auto_enabled_desc">فعال: نیٹ ورک کے مطابق اسپیڈ پروفائل خودکار لاگو ہوتی ہے</string>
+    <string name="profiles_auto_disabled_desc">بند: تمام نیٹ ورکس پر ایک ہی اسپیڈ لمٹ لاگو ہوتی ہے</string>
+    <string name="profiles_wifi_subtitle">گھر اور دفتر میں تیز ڈاؤن لوڈنگ اور براؤزنگ کے لیے</string>
+    <string name="profiles_cellular_subtitle">4G/5G موبائل ڈیٹا پیکج بچانے اور ضیاع روکنے کے لیے</string>
+    <string name="profiles_connected_now">ابھی منسلک</string>
+    <string name="profiles_current_speed_label">موجودہ مقررہ اسپیڈ:</string>
+    <string name="profiles_select_speed_title">ایک ٹیپ میں اسپیڈ منتخب کریں:</string>
+    <string name="profiles_unlimited_speed">لامحدود</string>
+    <string name="profiles_custom_speed">حسبِ منشا…</string>
+    <string name="profiles_enable_auto_cta">خودکار تبدیلی فعال کریں</string>
+    <string name="profiles_dl_ul_summary">ڈاؤن لوڈ %1$s · اپ لوڈ %2$s</string>
+
+    <string name="settings_header_desc">تھیم، زبان، ڈیٹا سیور اور پرائیویسی کے اختیارات</string>
+    <string name="settings_done">مکمل</string>
+    <string name="settings_calibrator_title">تجویز کردہ ڈیٹا سیور سیٹنگ</string>
+    <string name="settings_calibrator_desc">ایک ٹیپ میں 4 Mbps ڈاؤن لوڈ / 2 Mbps اپ لوڈ کی متوازن حد لاگو کرتا ہے اور ویڈیو ڈیٹا سیور فعال کرتا ہے۔</string>
+    <string name="settings_calibrate_btn">تجویز کردہ سیٹنگ لاگو کریں (4 Mbps)</string>
+    <string name="settings_unit_title_fast">یکساں اسپیڈ پیمائش یونٹ</string>
+    <string name="settings_unit_desc_fast">تمام رفتاریں عالمی Fast.com معیار (Mbps اور Kbps) کے مطابق ہیں</string>
+    <string name="settings_theme_header">ظاہری شکل اور زبان</string>
+    <string name="settings_lang_ar">العربية</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_system">خودکار</string>
+    <string name="settings_video_saver_title">ویڈیو ڈیٹا سیور</string>
+    <string name="settings_video_saver_desc">ڈیٹا بچانے کے لیے YouTube اور TikTok کی ویڈیو کوالٹی خودکار کم کرتا ہے۔</string>
+    <string name="settings_local_processing" formatted="false">بیرونی سرورز کے بغیر 100% مقامی ڈیوائس پروسیسنگ</string>
+    <string name="settings_view_details">تفصیلات دیکھیں</string>
+    <string name="settings_calibration_success">تجویز کردہ سیٹنگ لاگو ہو گئی! ڈیٹا سیور (4 Mbps ڈاؤن لوڈ / 2 Mbps اپ لوڈ) اور ویڈیو ڈیٹا سیور فعال کر دیا گیا۔</string>
+
+    <!-- Google Play Policy & Privacy Compliance -->
+    <string name="label_privacy_policy">پرائیویسی پالیسی</string>
+    <string name="privacy_policy_title">پرائیویسی اور ڈیٹا سیکیورٹی</string>
+    <string name="privacy_policy_full_text" formatted="false">اسپیڈ کنٹرولر (از ShehabGo) آپ کی ڈیجیٹل پرائیویسی کے مکمل احترام کے ساتھ بنایا گیا ہے:\n\n1. 100% مقامی ڈیوائس پروسیسنگ:\nتمام پیکٹ تجزیہ، TCP/IP ریٹ کنٹرول اور بینڈوتھ تھروٹلنگ مکمل طور پر آپ کے فون پر Android کی VpnService لوپ بیک کے ذریعے چلتی ہے۔ آپ کا انٹرنیٹ ٹریفک کبھی کسی بیرونی VPN سرور یا پراکسی پر نہیں بھیجا جاتا۔\n\n2. کوئی ڈیٹا لاگنگ نہیں:\nہم آپ کی براؤزنگ ہسٹری، وزٹ کی گئی ویب سائٹس، IP ایڈریس، DNS درخواستیں یا ایپ ڈیٹا جمع، مانیٹر، محفوظ یا منتقل نہیں کرتے۔\n\n3. عارضی لائیو اعداد و شمار:\nاسپیڈ کے اعداد و شمار (ڈاؤن لوڈ/اپ لوڈ) صرف کنٹرولر فعال رہنے کے دوران RAM میں حساب کیے جاتے ہیں اور VPN بند کرتے ہی فوری ختم ہو جاتے ہیں۔\n\n4. کوئی اشتہارات اور کوئی ٹریکرز نہیں:\nایپ میں کوئی اشتہاری نیٹ ورک یا تھرڈ پارٹی اینالیٹکس SDK شامل نہیں ہے۔\n\n5. استعمال ہونے والی اجازتیں:\n• BIND_VPN_SERVICE: مقامی طور پر ٹریفک کی رفتار کنٹرول کرنے کے لیے۔\n• FOREGROUND_SERVICE: لائیو نوٹیفکیشن کے ساتھ اسپیڈ کنٹرول جاری رکھنے کے لیے۔\n• POST_NOTIFICATIONS: لائیو اسپیڈ دکھانے کے لیے۔\n\nرابطہ: shehabadal9999@gmail.com</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">چھوڑیں</string>
+    <string name="onboarding_next">اگلا</string>
+    <string name="onboarding_get_started">شروع کریں</string>
+    <string name="onboarding_page1_title">اپنے انٹرنیٹ کی رفتار کنٹرول کریں</string>
+    <string name="onboarding_page1_desc">اپنی اسپیڈ لمٹ منتخب کریں، شروع پر ٹیپ کریں اور موبائل ڈیٹا کا ضیاع فوراً روکیں۔</string>
+    <string name="onboarding_page2_title" formatted="false">100% مقامی اور محفوظ</string>
+    <string name="onboarding_page2_desc">مکمل طور پر آپ کے فون پر چلتا ہے — کوئی بیرونی سرور نہیں، کوئی لاگز نہیں، کوئی اشتہار نہیں۔</string>
+    <string name="onboarding_page3_title">ہر ایپ اور Wi-Fi / 5G کے قواعد</string>
+    <string name="onboarding_page3_desc">ہر ایپ کے لیے علیحدہ حد مقرر کریں اور Wi-Fi و موبائل ڈیٹا کے درمیان خودکار رفتار بدلیں۔</string>
+
+    <!-- Unified UX, Dashboard & Session Summary -->
+    <string name="mini_bar_active_fmt">فعال · %1$s</string>
+    <string name="mini_bar_stop">بند</string>
+    <string name="snackbar_limit_applied_live">اسپیڈ لمٹ %1$s پر اپ ڈیٹ ہو گئی</string>
+    <string name="snackbar_limit_saved_idle">حد محفوظ ہو گئی (%1$s) — فعال کرنے کے لیے شروع پر ٹیپ کریں</string>
+    <string name="preset_ultra_turbo">الٹرا ٹربو (25 Mbps)</string>
+    <string name="stepper_custom_label">حسبِ منشا حد</string>
+    <string name="sparkline_waiting_traffic">نیٹ ورک ٹریفک کا انتظار ہے…</string>
+    <string name="last_session_title">آخری سیشن کا خلاصہ</string>
+    <string name="last_session_duration_fmt">دورانیہ: %1$s</string>
+    <string name="custom_upload_ratio_title">فوری اپ لوڈ تناسب</string>
+    <string name="custom_upload_half">متوازن (50%)</string>
+    <string name="custom_upload_equal">ڈاؤن لوڈ کے برابر</string>
+    <string name="custom_upload_unlimited">لامحدود</string>
+    <string name="video_saver_compact_on">ویڈیو ڈیٹا سیور: فعال</string>
+    <string name="video_saver_compact_off">ویڈیو ڈیٹا سیور: بند</string>
+
+    <!-- Apps UX Overhaul -->
+    <string name="category_modified">ترمیم شدہ (%1$d)</string>
+    <string name="apps_batch_control_btn">اجتماعی کنٹرول</string>
+    <string name="apps_reset_all_btn">سب ری سیٹ کریں</string>
+    <string name="apps_reset_all_title">تمام ایپ حدود ری سیٹ کریں؟</string>
+    <string name="apps_reset_all_desc">ہر ایپ کی تمام حسبِ منشا حدود اور انٹرنیٹ بلاکس ختم ہو کر عمومی حد پر واپس آ جائیں گے۔</string>
+    <string name="apps_batch_block_confirm_title">%1$d ایپس بلاک کریں؟</string>
+    <string name="apps_batch_block_confirm_desc">اس سے \"%2$s\" کی تمام %1$d ایپس اسپیڈ کنٹرول فعال ہونے کے دوران انٹرنیٹ تک رسائی حاصل نہیں کر سکیں گی۔</string>
+    <string name="action_confirm_block">ایپس بلاک کریں</string>
+    <string name="action_undo">واپس لیں</string>
+    <string name="snackbar_batch_applied">%2$s میں %1$d ایپس اپ ڈیٹ ہو گئیں</string>
+    <string name="snackbar_apps_reset">تمام ایپ حدود ری سیٹ ہو گئیں</string>
+    <string name="apps_pending_changes_fmt">راؤٹنگ تبدیلیاں زیرِ التوا (%1$d)</string>
+    <string name="apps_apply_changes_btn">ابھی لاگو کریں</string>
+    <string name="apps_only_selected_empty_warning">ابھی کوئی ایپ منتخب نہیں۔ \"صرف منتخب کردہ\" موڈ میں کم از کم ایک ایپ منتخب کرنے تک کسی ایپ کی رفتار محدود نہیں ہوگی۔</string>
+    <string name="badge_app_excluded">مستثنیٰ</string>
+    <string name="badge_app_not_targeted">شامل نہیں</string>
+
+    <!-- Live Notification & Pro Settings -->
+    <string name="notif_title_active_limit">اسپیڈ کنٹرولر · %1$s</string>
+    <string name="notif_title_unlimited_temp">اسپیڈ کنٹرولر · لامحدود</string>
+    <string name="notif_content_live">↓ %1$s · ↑ %2$s · %3$s</string>
+    <string name="notif_action_unlock_short">لامحدود</string>
+    <string name="notif_action_limit_short">دوبارہ حد</string>
+    <string name="notif_action_stop_short">بند</string>
+    <string name="settings_reliability_header">بیک گراؤنڈ استحکام اور سسٹم</string>
+    <string name="settings_battery_title">بیٹری کی بچت</string>
+    <string name="settings_battery_exempt">غیر محدود — بیک گراؤنڈ بندش سے محفوظ</string>
+    <string name="settings_battery_restricted">محدود — سسٹم بیک گراؤنڈ میں VPN بند کر سکتا ہے</string>
+    <string name="settings_battery_action">ترتیب دیں</string>
+    <string name="settings_always_on_title">خودکار طور پر چلتا رکھیں</string>
+    <string name="settings_always_on_desc">ہمیشہ فعال تحفظ کے لیے Android VPN سیٹنگز کھولیں۔</string>
+    <string name="settings_open_system">کھولیں</string>
+    <string name="settings_notif_perm_title">نوٹیفکیشن اجازت بند ہے</string>
+    <string name="settings_notif_perm_desc">اسٹیٹس بار میں لائیو اسپیڈ اور فوری بند کرنے کے بٹن کے لیے نوٹیفکیشنز فعال کریں۔</string>
+    <string name="settings_enable">فعال کریں</string>
+    <string name="settings_quick_tile_title">فوری سیٹنگز ٹائل</string>
+    <string name="settings_quick_tile_desc">اپنے سسٹم کے فوری سیٹنگز پینل میں ٹوگل ٹائل شامل کریں۔</string>
+    <string name="settings_add_tile_btn">ٹائل شامل کریں</string>
+    <string name="settings_tile_added_msg">فوری سیٹنگز ٹائل شامل ہو گئی!</string>
+    <string name="settings_tile_manual_hint">فوری سیٹنگز نیچے کھینچیں، ترمیم پر ٹیپ کریں اور \"اسپیڈ لمٹ\" کو فعال ٹائلز میں گھسیٹیں۔</string>
+    <string name="settings_about_header">جدید اور پرائیویسی</string>
+    <string name="settings_open_source_title">اوپن سورس لائسنسز</string>
+    <string name="settings_open_source_desc">lwIP TCP/IP اسٹیک (BSD 3-Clause) اور AndroidX لائبریریز</string>
+    <string name="settings_open_source_body">lwIP TCP/IP Stack (BSD 3-Clause License)\nCopyright (c) 2001-2004 Swedish Institute of Computer Science.\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.\n2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.\n3. The name of the author may not be used to endorse or promote products derived from this software without specific prior written permission.\n\nAndroidX Jetpack &amp; Kotlin Coroutines\nLicensed under the Apache License, Version 2.0.\n\nIBM Plex Sans Arabic &amp; Manrope Typefaces\nLicensed under the SIL Open Font License, Version 1.1.</string>
+    <string name="settings_contact_support_title">سپورٹ سے رابطہ کریں</string>
+    <string name="settings_contact_support_desc">shehabadal9999@gmail.com پر رائے بھیجیں یا مسئلہ رپورٹ کریں</string>
+    <string name="settings_reset_defaults_title">ڈیفالٹ سیٹنگز بحال کریں</string>
+    <string name="settings_reset_defaults_desc">اسپیڈ لمٹس، ایپ قواعد اور انجن اختیارات کو ڈیفالٹ پر بحال کریں۔</string>
+    <string name="settings_reset_confirm_title">تمام سیٹنگز ری سیٹ کریں؟</string>
+    <string name="settings_reset_confirm_desc">اس سے اسپیڈ حدود، ایپ قواعد، نیٹ ورک پروفائلز، تھیم اور زبان ڈیفالٹ پر بحال ہو جائیں گے۔</string>
+    <string name="action_reset">ری سیٹ</string>
+    <string name="snackbar_settings_reset">سیٹنگز ڈیفالٹ پر بحال ہو گئیں</string>
+    <string name="settings_version_fmt">ورژن %1$s (%2$d) · مقامی انجن</string>
+    <string name="action_open_vpn_settings">VPN سیٹنگز</string>
+
+    <!-- Deduplication & Streamlined UX Labels -->
+    <string name="dashboard_active_network_eyebrow">فعال نیٹ ورک</string>
+    <string name="dashboard_manage_profiles_hint">عمومی اسپیڈ لمٹ · نیٹ ورک پروفائلز کے لیے ٹیپ کریں</string>
+    <string name="dashboard_auto_profiles_hint">خودکار تبدیلی فعال · پروفائلز کے لیے ٹیپ کریں</string>
+    <string name="profiles_global_limit_title">واحد عمومی حد فعال ہے</string>
+    <string name="apps_installed_eyebrow">%1$d انسٹال شدہ</string>
+    <string name="settings_privacy_policy_desc" formatted="false">کوئی ٹریکنگ نہیں، کوئی بیرونی سرور نہیں — 100% مقامی</string>
+
+    <!-- v1.1 Simplified UX Strings -->
+    <string name="action_start_short">شروع</string>
+    <string name="action_stop_short">بند</string>
+    <string name="action_start_now">ابھی شروع کریں</string>
+    <string name="action_custom_short">حسبِ منشا</string>
+    <string name="gauge_tap_to_start">شروع کرنے کے لیے ٹیپ کریں</string>
+    <string name="quick_preset_save">1M سیور</string>
+    <string name="quick_preset_balanced">4M متوازن</string>
+    <string name="quick_preset_open">∞ کھلا</string>
+    <string name="dashboard_managed_by_wifi">خودکار: Wi-Fi اسپیڈ</string>
+    <string name="dashboard_managed_by_cellular">خودکار: موبائل اسپیڈ</string>
+    <string name="apps_advanced_filters_title">ایپ انتخاب</string>
+    <string name="apps_routing_mode_title">انتخاب کا موڈ</string>
+    <string name="apps_routing_mode_desc">منتخب کریں کہ اسپیڈ کنٹرول ایپس پر کیسے لاگو ہو۔</string>
+    <string name="apps_selection_badge_count_fmt">%1$d منتخب</string>
+    <string name="apps_selection_badge_all">سب فعال</string>
+    <string name="apps_mode_hint_all">اسپیڈ کنٹرول تمام انسٹال شدہ ایپس پر لاگو ہوتا ہے۔</string>
+    <string name="apps_mode_hint_only">صرف منتخب کردہ ایپس کو کنٹرول کرتا ہے · کم ترین بیٹری اور حرارت۔</string>
+    <string name="apps_mode_hint_exclude">آپ کی منتخب کردہ ایپس کے علاوہ تمام ایپس کو کنٹرول کرتا ہے۔</string>
+    <string name="apps_selected_batch_speed_title_fmt">%1$d منتخب ایپس کی اسپیڈ</string>
+    <string name="apps_apply_speed_to_selected_fmt">%2$d ایپس پر %1$s لاگو کریں</string>
+    <string name="apps_quick_select_title">کیٹیگری کے مطابق فوری انتخاب</string>
+    <string name="apps_quick_select_chip_fmt">%1$s (%2$d)</string>
+    <string name="apps_start_picking_cta">فہرست سے ایپس منتخب کریں</string>
+    <string name="apps_clear_selection_full">تمام انتخاب صاف کریں</string>
+    <string name="apps_scope_set_speed_fmt">اسپیڈ مقرر کریں (%1$d)</string>
+    <string name="apps_scope_select_all_short">سب منتخب</string>
+    <string name="apps_scope_deselect_all_short">سب غیر منتخب</string>
+    <string name="apps_batch_block_selected_desc">اس سے منتخب کردہ %1$d ایپس اسپیڈ کنٹرول فعال ہونے کے دوران انٹرنیٹ استعمال نہیں کر سکیں گی۔</string>
+    <string name="snackbar_batch_selected_applied">%1$d منتخب ایپس پر اسپیڈ قاعدہ لاگو ہو گیا</string>
+    <string name="apps_show_offline_system_title">آف لائن سسٹم ایپس دکھائیں</string>
+    <string name="apps_show_offline_system_desc">گھڑی، کیمرہ یا کیلکولیٹر جیسی ایپس شامل کریں جنہیں انٹرنیٹ کی اجازت نہیں۔</string>
+    <string name="apps_status_global">عمومی حد کی پیروی</string>
+    <string name="apps_status_unlimited">لامحدود انٹرنیٹ</string>
+    <string name="apps_status_custom">حسبِ منشا اسپیڈ لمٹ</string>
+    <string name="apps_status_blocked">انٹرنیٹ سے بلاک</string>
+    <string name="apps_status_excluded">اسپیڈ لمٹ سے مستثنیٰ</string>
+    <string name="apps_status_not_targeted">منتخب ایپس میں شامل نہیں</string>
+    <string name="apps_active_mode_banner_only">موڈ: صرف منتخب ایپس · بدلنے کے لیے فلٹر ٹیپ کریں</string>
+    <string name="apps_active_mode_banner_exclude">موڈ: منتخب ایپس مستثنیٰ · بدلنے کے لیے فلٹر ٹیپ کریں</string>
+    <string name="apps_selection_scope_only_fmt">صرف منتخب · %1$d ایپس</string>
+    <string name="apps_selection_scope_exclude_fmt">مستثنیٰ · %1$d ایپس</string>
+    <string name="apps_batch_select_all_fmt">سب منتخب کریں (%1$d)</string>
+    <string name="apps_batch_deselect_all_fmt">سب غیر منتخب کریں (%1$d)</string>
+    <string name="apps_batch_select_category_fmt">تمام %1$s منتخب کریں (%2$d)</string>
+    <string name="apps_batch_deselect_category_fmt">%1$s غیر منتخب کریں</string>
+    <string name="apps_batch_select_results_fmt">نتائج منتخب کریں (%1$d)</string>
+    <string name="apps_batch_deselect_results_fmt">نتائج غیر منتخب کریں (%1$d)</string>
+    <string name="apps_batch_clear_selection">صاف کریں</string>
+    <string name="speed_tier_10mbps_title">10 Mbps · تیز رفتار</string>
+    <string name="speed_tier_10mbps_desc">ہموار HD ویڈیو اور تیز ڈاؤن لوڈز</string>
+    <string name="profiles_auto_hint_off">خودکار تبدیلی فعال کرنے کے لیے نیچے کوئی بھی اسپیڈ منتخب کریں۔</string>
+    <string name="cd_speed_scale_slider">300 Kbps سے 100 Mbps تک اسپیڈ لمٹ اسکیل</string>
+    <string name="action_apply_speed_fmt">%1$s لاگو کریں</string>
+    <string name="quick_picker_custom_scale_title">حسبِ منشا اسپیڈ</string>
+    <string name="action_test_speed">اسپیڈ ٹیسٹ</string>
+    <string name="action_stop_test">ٹیسٹ بند کریں</string>
+    <string name="action_test_again">دوبارہ ٹیسٹ کریں</string>
+    <string name="speed_test_pinging">تاخیر کی پیمائش ہو رہی ہے…</string>
+    <string name="speed_test_downloading">ڈاؤن لوڈ ٹیسٹ ہو رہا ہے…</string>
+    <string name="speed_test_uploading">اپ لوڈ ٹیسٹ ہو رہا ہے…</string>
+    <string name="speed_test_ping_fmt">Ping %1$d ms</string>
+    <string name="speed_test_via_vpn_fmt">Ping %1$d ms · بذریعہ اسپیڈ کنٹرول</string>
+    <string name="speed_test_line_speed_fmt">Ping %1$d ms · اصل لائن اسپیڈ</string>
+    <string name="speed_test_error_no_internet">اسپیڈ ٹیسٹ کے لیے انٹرنیٹ کنکشن دستیاب نہیں۔</string>
+    <string name="speed_test_error_timeout">اسپیڈ ٹیسٹ کا وقت ختم ہو گیا۔ دوبارہ کوشش کریں۔</string>
+    <string name="speed_test_error_server">اسپیڈ ٹیسٹ سرور سے رابطہ نہ ہو سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="live_active_apps_title">ابھی فعال ایپس</string>
+    <string name="live_active_apps_title_session">سیشن کا زیادہ استعمال</string>
+    <string name="live_active_apps_title_download">سب سے زیادہ ڈاؤن لوڈ</string>
+    <string name="live_active_apps_title_upload">سب سے زیادہ اپ لوڈ</string>
+    <string name="live_active_apps_filter_live">لائیو</string>
+    <string name="live_active_apps_filter_session">سیشن</string>
+    <string name="live_active_apps_filter_download">ڈاؤن لوڈ</string>
+    <string name="live_active_apps_filter_upload">اپ لوڈ</string>
+    <string name="live_active_apps_idle">اس وقت کوئی ایپ ڈیٹا استعمال نہیں کر رہی</string>
+    <string name="live_active_apps_empty_lens">اس منظر میں ابھی کوئی ٹریفک ریکارڈ نہیں ہوا</string>
+    <string name="live_active_apps_view_session_fmt">سیشن دیکھیں (%1$d)</string>
+    <string name="live_active_apps_show_more_fmt">سب دکھائیں (+%1$d)</string>
+    <string name="live_active_apps_show_less">کم دکھائیں</string>
+    <string name="app_android_system">Android سسٹم</string>
+    <string name="label_blocked_short">منقطع</string>
+    <string name="stepper_blocked">منقطع</string>
+    <string name="speed_tier_blocked_title">0 · انٹرنیٹ بند</string>
+    <string name="speed_tier_blocked_desc">انٹرنیٹ تک رسائی بند</string>
+    <string name="notif_title_blocked">انٹرنیٹ منقطع (0)</string>
+    <string name="snackbar_limit_blocked_live">انٹرنیٹ منقطع (0) — بحال کرنے کے لیے + ٹیپ کریں یا سلائیڈ کریں</string>
+    <string name="snackbar_limit_blocked_idle">انٹرنیٹ منقطع (0) محفوظ — فعال کرنے کے لیے شروع پر ٹیپ کریں</string>
+    <string name="action_block_internet">انٹرنیٹ بلاک کریں</string>
+    <string name="action_block_selected_fmt">%1$d ایپس بلاک کریں</string>
+    <string name="action_apply_open_selected_fmt">%1$d ایپس پر ∞ کھلا لاگو کریں</string>
+    <string name="settings_check_updates_title">اپ ڈیٹس چیک کریں</string>
+    <string name="update_current_version_fmt">ورژن %1$s</string>
+    <string name="update_status_checking">Google Play چیک ہو رہا ہے…</string>
+    <string name="update_status_up_to_date">آپ تازہ ترین ورژن استعمال کر رہے ہیں</string>
+    <string name="update_status_available">نیا ورژن دستیاب ہے</string>
+    <string name="update_status_downloading">اپ ڈیٹ ڈاؤن لوڈ ہو رہی ہے…</string>
+    <string name="update_status_downloading_fmt">اپ ڈیٹ ڈاؤن لوڈ ہو رہی ہے… %1$d%%</string>
+    <string name="update_status_downloaded_tap">اپ ڈیٹ تیار ہے — ری اسٹارٹ کرنے کے لیے ٹیپ کریں</string>
+    <string name="update_status_blocked_short">اپ ڈیٹ کے لیے اسپیڈ 0 سے اوپر رکھیں</string>
+    <string name="update_badge_new">نیا</string>
+    <string name="update_ready_title">اپ ڈیٹ تیار ہے</string>
+    <string name="update_ready_message">انسٹال کرنے کے لیے ایپ مختصر وقت کے لیے ری اسٹارٹ ہوگی۔ اسپیڈ کنٹرول لمحہ بھر رک سکتا ہے۔</string>
+    <string name="update_blocked_by_zero_speed">انٹرنیٹ منقطع (0) ہے۔ اپ ڈیٹ ڈاؤن لوڈ کرنے کے لیے اسپیڈ بڑھائیں یا کنٹرول روکیں۔</string>
+    <string name="update_not_supported_source">ان ایپ اپ ڈیٹس صرف Google Play سے انسٹال شدہ ورژن کے لیے دستیاب ہیں۔</string>
+    <string name="update_check_failed">اس وقت اپ ڈیٹس چیک نہیں کی جا سکیں۔</string>
+    <string name="action_restart">ری اسٹارٹ</string>
+    <string name="settings_rate_app_title">ایپ کو ریٹ کریں</string>
+    <string name="settings_rate_app_desc">Google Play پر اپنا تبصرہ شیئر کریں</string>
+    <string name="settings_standby_notif_title">فوری آغاز نوٹیفکیشن</string>
+    <string name="settings_standby_notif_desc">غیر فعال ہونے پر ایک ٹیپ میں شروع کرنے کے لیے خاموش نوٹیفکیشن رکھیں۔</string>
+    <string name="settings_standby_notif_perm_required">فوری آغاز شارٹ کٹ دکھانے کے لیے نوٹیفکیشن اجازت فعال کریں۔</string>
+    <string name="notif_standby_channel_name">فوری آغاز شارٹ کٹ</string>
+    <string name="notif_standby_channel_desc">اسپیڈ کنٹرول غیر فعال ہونے پر ایک ٹیپ میں فعال کرنے کے لیے اختیاری خاموش یاددہانی۔</string>
+    <string name="notif_standby_title">اسپیڈ کنٹرول رکا ہوا ہے</string>
+    <string name="notif_standby_content_fmt">اسپیڈ %1$s تک محدود کرنے کے لیے شروع پر ٹیپ کریں</string>
+    <string name="notif_standby_content_blocked">منقطع (0) موڈ فعال کرنے کے لیے شروع پر ٹیپ کریں</string>
+    <string name="notif_action_start_short">شروع</string>
+    <string name="notif_action_hide_short">چھپائیں</string>
+    <string name="tile_subtitle_blocked_active">منقطع (0)</string>
+    <string name="tile_subtitle_connecting">شروع ہو رہا ہے…</string>
+    <string name="tile_subtitle_disconnecting">بند ہو رہا ہے…</string>
+    <string name="tile_subtitle_idle_fmt">بند · %1$s</string>
+    <string name="settings_quick_tile_added_desc">فوری سیٹنگز میں شامل · ایپ کھولنے کے لیے ٹائل دبا کر رکھیں۔</string>
+    <string name="settings_quick_tile_added_badge">شامل</string>
+    <string name="settings_quick_tile_msg_added">فوری سیٹنگز ٹائل شامل ہو گئی</string>
+    <string name="settings_quick_tile_msg_already_added">ٹائل پہلے سے فوری سیٹنگز میں موجود ہے</string>
+    <string name="settings_quick_tile_guide_title">فوری سیٹنگز ٹائل شامل کریں</string>
+    <string name="settings_quick_tile_guide_body">1. اسکرین کے اوپر سے دو بار نیچے سوائپ کریں۔\n2. ترمیم (پنسل) آئیکن پر ٹیپ کریں۔\n3. “اسپیڈ لمٹ” کو اوپر فعال ٹائلز میں گھسیٹیں۔\n\nمشورہ: ایپ کھولنے کے لیے کسی بھی وقت ٹائل کو دبا کر رکھیں۔</string>
+    <string name="smart_rec_cellular_fmt">موبائل ڈیٹا پر لائن اسپیڈ %1$s ہے — 4 Mbps حد ڈیٹا بچاتی ہے اور HD ویڈیو ہموار رکھتی ہے۔</string>
+    <string name="smart_rec_wifi_fmt">Wi-Fi پر لائن اسپیڈ %1$s ہے — 8 Mbps حد دیگر ڈیوائسز کے لیے نیٹ ورک ہموار رکھتی ہے۔</string>
+    <string name="smart_rec_slow_line_fmt">لائن اسپیڈ فی الحال سست ہے (%1$s) — اضافی سستی سے بچنے کے لیے ∞ کھلا پر منتقل ہوں۔</string>
+    <string name="smart_rec_apply_mbps_fmt">%1$s لاگو کریں</string>
+    <string name="smart_rec_apply_unlimited">∞ کھلا پر منتقل ہوں</string>
+    <string name="smart_insight_badge_screen_off">اسکرین بند ہونے پر خفیہ خرچ</string>
+    <string name="smart_insight_badge_upload">بھاری بیک گراؤنڈ اپ لوڈ</string>
+    <string name="smart_insight_badge_dominant">سمارٹ کھپت الرٹ</string>
+    <string name="smart_insight_badge_tip">موبائل ڈیٹا مشورہ</string>
+    <string name="smart_insight_screen_off_body_fmt">%1$s نے اسکرین بند ہونے کے دوران %2$s استعمال کیا۔</string>
+    <string name="smart_insight_upload_body_fmt">%1$s نے اس سیشن میں %2$s اپ لوڈ کیا۔</string>
+    <string name="smart_insight_dominant_body_fmt">%1$s آپ کے سیشن کا %2$d%% (%3$s) استعمال کر رہی ہے۔</string>
+    <string name="smart_insight_cellular_body_fmt">آپ نے موبائل ڈیٹا پر %1$s استعمال کیا — ویڈیو کوالٹی خودکار کم کرنے کے لیے ویڈیو ڈیٹا سیور فعال کریں۔</string>
+    <string name="smart_insight_action_limit_fmt">%1$s تک محدود کریں</string>
+    <string name="smart_insight_action_block">بلاک</string>
+    <string name="smart_insight_action_enable_video_saver">ویڈیو ڈیٹا سیور فعال کریں</string>
+    <string name="smart_insight_badge_anomaly">آج غیر معمولی اضافہ</string>
+    <string name="smart_insight_anomaly_body_fmt">%1$s نے آج %2$s استعمال کیا (یومیہ اوسط سے %3$d× زیادہ)۔</string>
+    <string name="scenario_auto_personal">خودکار</string>
+    <string name="scenario_auto_restored">آپ کے ذاتی ایپ قواعد بحال ہو گئے</string>
+    <string name="scenario_data_saver">سمارٹ سیور</string>
+    <string name="scenario_gaming">گیمنگ Ping</string>
+    <string name="scenario_night">نائٹ موڈ</string>
+    <string name="scenario_applied_fmt">%1$s موڈ لاگو ہو گیا</string>
+    <string name="budget_guard_title">یومیہ موبائل ڈیٹا گارڈ</string>
+    <string name="budget_guard_wifi_title">یومیہ Wi-Fi ڈیٹا گارڈ</string>
+    <string name="budget_guard_compact_title">یومیہ ڈیٹا گارڈ</string>
+    <string name="budget_guard_subtitle" formatted="false">80% پر خودکار 1 Mbps اور 100% پر 300 Kbps تک کم کر دیتا ہے۔</string>
+    <string name="budget_off">بند</string>
+    <string name="budget_used_fmt">آج %2$s میں سے %1$s استعمال ہوا</string>
+    <string name="budget_stage_normal">یومیہ حد کے اندر</string>
+    <string name="budget_stage_warning" formatted="false">80% مکمل — خودکار 1 Mbps پر محدود</string>
+    <string name="budget_stage_exceeded" formatted="false">100% مکمل — خودکار 300 Kbps پر محدود (کالز فعال رہیں گی)</string>
+    <string name="budget_eta_mins_fmt">موجودہ رفتار پر: تقریباً %1$d منٹ باقی</string>
+    <string name="weekly_top_apps_title">زیادہ استعمال والی ایپس (گزشتہ 7 دن)</string>
+    <string name="settings_custom_scenarios_title">سمارٹ موڈز کی تخصیص</string>
+    <string name="settings_custom_scenarios_auto_desc">ایپ کیٹیگری کے مطابق خودکار</string>
+    <string name="settings_custom_scenarios_count_fmt">%1$d موڈز کے لیے حسبِ منشا</string>
+    <string name="settings_custom_badge">حسبِ منشا</string>
+    <string name="settings_auto_badge">خودکار</string>
+    <string name="settings_scenario_hint_saver">منتخب ایپس (1–2 Mbps) پر محدود رہتی ہیں جبکہ عمومی اسپیڈ 4 Mbps مقرر ہوتی ہے۔</string>
+    <string name="settings_scenario_hint_gaming">مستحکم Ping کے لیے منتخب ایپس ∞ کھلا رہتی ہیں جبکہ باقی تمام ایپس 300 Kbps پر محدود ہوتی ہیں۔</string>
+    <string name="settings_scenario_hint_night">رات کے وقت منتخب ایپس بلاک (0) رہتی ہیں جبکہ باقی ایپس 300 Kbps پر چلتی ہیں۔</string>
+    <string name="settings_scenario_selected_count_fmt">%1$d منتخب</string>
+    <string name="settings_scenario_reset_auto">خودکار پر ری سیٹ</string>
+    <string name="settings_scenario_no_apps">کوئی مماثل ایپ نہیں ملی</string>
+    <string name="settings_scenario_apps_saved">سمارٹ موڈ ایپس محفوظ ہو گئیں</string>
+    <string name="settings_scenario_reset_auto_msg">موڈ خودکار شناخت پر بحال ہو گیا</string>
+    <string name="action_save">محفوظ کریں</string>
+</resources>

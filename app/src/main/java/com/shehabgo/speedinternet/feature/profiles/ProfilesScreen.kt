@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,7 +38,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -70,6 +73,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -80,6 +84,9 @@ import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.SpeedFormatter
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.model.SpeedUnit
+import com.shehabgo.speedinternet.core.network.DataBudgetPolicy
+import com.shehabgo.speedinternet.core.network.DataBudgetStage
+import com.shehabgo.speedinternet.core.network.DataBudgetStatus
 import com.shehabgo.speedinternet.ui.components.DsAlertVariant
 import com.shehabgo.speedinternet.ui.components.ShimmerListPlaceholder
 import com.shehabgo.speedinternet.ui.components.SignalStrengthBars
@@ -290,6 +297,11 @@ fun ProfilesScreen(
                     limit = uiState.rules.wifiLimit,
                     unit = uiState.preferredUnit,
                     unlimitedLabel = unlimitedLabel,
+                    selectedBudgetMb = uiState.dailyWifiBudgetMb,
+                    budgetStatus = uiState.wifiBudgetStatus,
+                    onSelectBudgetMb = { mb ->
+                        onEvent(ProfilesEvent.OnSelectDailyBudget(ProfileTargetNetwork.WIFI, mb))
+                    },
                     onSpeedChange = { dlMbps, ulMbps ->
                         onEvent(ProfilesEvent.OnSelectSpeedMbps(ProfileTargetNetwork.WIFI, dlMbps, ulMbps))
                     },
@@ -309,6 +321,11 @@ fun ProfilesScreen(
                     limit = uiState.rules.cellularLimit,
                     unit = uiState.preferredUnit,
                     unlimitedLabel = unlimitedLabel,
+                    selectedBudgetMb = uiState.dailyCellularBudgetMb,
+                    budgetStatus = uiState.cellularBudgetStatus,
+                    onSelectBudgetMb = { mb ->
+                        onEvent(ProfilesEvent.OnSelectDailyBudget(ProfileTargetNetwork.CELLULAR, mb))
+                    },
                     onSpeedChange = { dlMbps, ulMbps ->
                         onEvent(ProfilesEvent.OnSelectSpeedMbps(ProfileTargetNetwork.CELLULAR, dlMbps, ulMbps))
                     },
@@ -354,6 +371,9 @@ private fun SmartNetworkProfileCard(
     limit: SpeedLimitConfig,
     unit: SpeedUnit,
     unlimitedLabel: String,
+    selectedBudgetMb: Int,
+    budgetStatus: DataBudgetStatus,
+    onSelectBudgetMb: (Int) -> Unit,
     onSpeedChange: (dlMbps: Float, ulMbps: Float) -> Unit,
     onCustomClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -493,6 +513,157 @@ private fun SmartNetworkProfileCard(
                 compact = true,
                 showDescription = false,
             )
+
+            HorizontalDivider(
+                color = scheme.outlineVariant.copy(alpha = 0.25f),
+                thickness = 1.dp,
+            )
+
+            EmbeddedDataBudgetSection(
+                selectedBudgetMb = selectedBudgetMb,
+                status = budgetStatus,
+                onSelectBudgetMb = onSelectBudgetMb,
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmbeddedDataBudgetSection(
+    selectedBudgetMb: Int,
+    status: DataBudgetStatus,
+    onSelectBudgetMb: (Int) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val haptic = LocalHapticFeedback.current
+    val isActive = selectedBudgetMb > 0
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_bolt),
+                contentDescription = null,
+                tint = if (isActive) scheme.primary else scheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = stringResource(R.string.budget_guard_compact_title),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (isActive && status.budgetBytes > 0L) {
+                val badgeColor = when (status.stage) {
+                    DataBudgetStage.EXCEEDED_100 -> scheme.error
+                    DataBudgetStage.WARNING_80 -> scheme.primary
+                    else -> scheme.tertiary
+                }
+                Text(
+                    text = "${status.percentUsed}%",
+                    style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr),
+                    fontWeight = FontWeight.Bold,
+                    color = badgeColor,
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for (presetMb in DataBudgetPolicy.PRESET_BUDGETS_MB) {
+                val selected = presetMb == selectedBudgetMb
+                val label = when (presetMb) {
+                    0 -> stringResource(R.string.budget_off)
+                    1024 -> "1 GB"
+                    2048 -> "2 GB"
+                    5120 -> "5 GB"
+                    else -> "$presetMb MB"
+                }
+                Surface(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelectBudgetMb(presetMb)
+                    },
+                    shape = CircleShape,
+                    color = if (selected) scheme.primary else scheme.surfaceContainer,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium.let { base ->
+                            if (presetMb > 0) base.copy(textDirection = TextDirection.Ltr) else base
+                        },
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selected) scheme.onPrimary else scheme.onSurface,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                    )
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = isActive && status.budgetBytes > 0L,
+            enter = expandVertically(animationSpec = MotionTokens.SpatialSizeSpring) + fadeIn(tween(180)),
+            exit = shrinkVertically(animationSpec = MotionTokens.SpatialSizeSpring) + fadeOut(tween(140)),
+        ) {
+            if (isActive && status.budgetBytes > 0L) {
+                val progress = (status.percentUsed / 100f).coerceIn(0f, 1f)
+                val barColor = when (status.stage) {
+                    DataBudgetStage.EXCEEDED_100 -> scheme.error
+                    DataBudgetStage.WARNING_80 -> scheme.primary
+                    else -> scheme.tertiary
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.budget_used_fmt,
+                                SpeedFormatter.formatBytes(status.usedBytes),
+                                SpeedFormatter.formatBytes(status.budgetBytes),
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = scheme.onSurface,
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(5.dp)
+                            .clip(CircleShape),
+                        color = barColor,
+                        trackColor = scheme.surfaceContainer,
+                    )
+                    val stageHint = when (status.stage) {
+                        DataBudgetStage.EXCEEDED_100 -> stringResource(R.string.budget_stage_exceeded)
+                        DataBudgetStage.WARNING_80 -> stringResource(R.string.budget_stage_warning)
+                        else -> stringResource(R.string.budget_guard_subtitle)
+                    }
+                    Text(
+                        text = stageHint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }

@@ -5,10 +5,16 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.shehabgo.speedinternet.core.data.DailyUsageAnalyzer
+import com.shehabgo.speedinternet.core.data.DailyUsageHistory
+import com.shehabgo.speedinternet.core.data.DailyUsageStore
 import com.shehabgo.speedinternet.core.data.InstalledAppsRepository
 import com.shehabgo.speedinternet.core.data.ResolvedUidApp
 import com.shehabgo.speedinternet.core.data.SpeedPreferencesRepository
+import com.shehabgo.speedinternet.core.data.WeeklyAppUsage
+import com.shehabgo.speedinternet.core.model.AppCategory
 import com.shehabgo.speedinternet.core.model.AppFilterMode
+import com.shehabgo.speedinternet.core.model.AppInfo
 import com.shehabgo.speedinternet.core.model.LastSessionSummary
 import com.shehabgo.speedinternet.core.model.LimitPair
 import com.shehabgo.speedinternet.core.model.NetworkTransport
@@ -18,6 +24,15 @@ import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.model.TrafficSnapshot
 import com.shehabgo.speedinternet.core.model.UidTrafficSample
 import com.shehabgo.speedinternet.core.model.VpnConnectionState
+import com.shehabgo.speedinternet.core.network.DataBudgetPolicy
+import com.shehabgo.speedinternet.core.network.DataBudgetStatus
+import com.shehabgo.speedinternet.core.network.SmartAppDescriptor
+import com.shehabgo.speedinternet.core.network.SmartConsumptionAnalyzer
+import com.shehabgo.speedinternet.core.network.SmartInsight
+import com.shehabgo.speedinternet.core.network.SmartScenario
+import com.shehabgo.speedinternet.core.network.SmartScenarioEngine
+import com.shehabgo.speedinternet.core.network.SmartSpeedTestRecommendation
+import com.shehabgo.speedinternet.core.network.packagesFor
 import com.shehabgo.speedinternet.core.network.SpeedTestEngine
 import com.shehabgo.speedinternet.core.network.SpeedTestError
 import com.shehabgo.speedinternet.core.network.SpeedTestPhase
@@ -36,6 +51,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -214,6 +230,11 @@ sealed interface DashboardUiState {
         val activeAppInputError: Boolean = false,
         val persistenceError: Boolean,
         val speedTestState: SpeedTestState = SpeedTestState(),
+        val smartInsight: SmartInsight? = null,
+        val speedTestRecommendation: SmartSpeedTestRecommendation? = null,
+        val activeScenario: SmartScenario? = null,
+        val dataBudgetStatus: DataBudgetStatus = DataBudgetStatus(),
+        val weeklyTopApps: List<WeeklyAppUsage> = emptyList(),
     ) : DashboardUiState
 }
 
@@ -241,6 +262,17 @@ sealed interface DashboardEvent {
     data object OnDisableVideoSaver : DashboardEvent
     data object OnDismissVideoSaver : DashboardEvent
     data object OnDismissLastSessionSummary : DashboardEvent
+    data class OnApplySmartInsightLimit(
+        val packageName: String,
+        val dlMbps: Float,
+        val ulMbps: Float,
+    ) : DashboardEvent
+    data class OnBlockSmartInsightApp(val packageName: String) : DashboardEvent
+    data class OnDismissSmartInsight(val insightId: String) : DashboardEvent
+    data class OnApplySpeedTestRecommendation(val dlMbps: Float, val ulMbps: Float) : DashboardEvent
+    data object OnDismissSpeedTestRecommendation : DashboardEvent
+    data class OnApplySmartScenario(val scenario: SmartScenario) : DashboardEvent
+    data object OnRestoreAutoScenario : DashboardEvent
 }
 
 sealed interface DashboardEffect {
@@ -251,11 +283,17 @@ sealed interface DashboardEffect {
     ) : DashboardEffect
     data class ShowSpeedTestError(val error: SpeedTestError) : DashboardEffect
     data object SpeedTestCompleted : DashboardEffect
+    data class ShowScenarioApplied(
+        val scenario: SmartScenario,
+        val affectedAppsCount: Int,
+    ) : DashboardEffect
+    data object ShowAutoModeRestored : DashboardEffect
 }
 
 class DashboardViewModel(
     private val preferencesRepository: SpeedPreferencesRepository,
     private val appsRepository: InstalledAppsRepository? = null,
+    private val dailyUsageStore: DailyUsageStore? = null,
     private val vpnStateHolder: VpnStateHolder = VpnStateHolder,
     private val speedTestEngine: SpeedTestEngine = SpeedTestEngine(),
 ) : ViewModel() {
@@ -271,6 +309,8 @@ class DashboardViewModel(
         val activeAppInputError: Boolean = false,
         val activeAppsFilter: ActiveAppsFilter = ActiveAppsFilter.LIVE,
         val persistenceError: Boolean = false,
+        val dismissedInsightIds: Set<String> = emptySet(),
+        val dismissedSpeedTestRecommendation: Boolean = false,
     )
 
     private val draftState = MutableStateFlow(SheetDraftState())
@@ -289,15 +329,21 @@ class DashboardViewModel(
                     // Clear any previous offline speed test result so live VPN traffic shows immediately
                     speedTestState.value = SpeedTestState()
                 }
+                if (isNowActive && !wasActive) {
+                    draftState.update { it.copy(dismissedInsightIds = emptySet()) }
+                }
                 wasActive = isNowActive
             }
         }
         if (supportsLiveAppTraffic && appsRepository != null) {
             viewModelScope.launch {
-                vpnStateHolder.trafficSnapshot.collect { snap ->
-                    val missing = snap.activeUidTraffic
-                        .map { it.uid }
-                        .filter { it !in resolvedUidApps.value }
+                combine(
+                    vpnStateHolder.trafficSnapshot,
+                    vpnStateHolder.screenOffUidDrains,
+                ) { snap, drains ->
+                    (snap.activeUidTraffic.map { it.uid } + drains.keys).distinct()
+                }.collect { uids ->
+                    val missing = uids.filter { it !in resolvedUidApps.value }
                     if (missing.isNotEmpty()) {
                         val newlyResolved = HashMap<Int, ResolvedUidApp>(missing.size)
                         for (uid in missing) {
@@ -320,10 +366,18 @@ class DashboardViewModel(
             vpnStateHolder.trafficSnapshot,
             vpnStateHolder.lastSessionSummary,
             resolvedUidApps,
-        ) { snap, summary, resolved -> Triple(snap, summary, resolved) },
-        vpnStateHolder.physicalTransport,
+            vpnStateHolder.screenOffUidDrains,
+        ) { snap, summary, resolved, screenOffDrains ->
+            Pair(Triple(snap, summary, resolved), screenOffDrains)
+        },
+        combine(
+            vpnStateHolder.physicalTransport,
+            dailyUsageStore?.historyFlow ?: flowOf(DailyUsageHistory()),
+            vpnStateHolder.dataBudgetStatus,
+        ) { transport, history, liveBudget -> Triple(transport, history, liveBudget) },
         combine(draftState, speedTestState) { draft, test -> draft to test },
-    ) { prefs, connState, (snapshot, lastSummary, resolved), transport, (draft, testState) ->
+    ) { prefs, connState, (snapTriple, screenOffDrains), (transport, history, liveBudget), (draft, testState) ->
+        val (snapshot, lastSummary, resolved) = snapTriple
         val elapsed = if (connState is VpnConnectionState.Connected) {
             (System.currentTimeMillis() - connState.connectedSinceEpochMs).coerceAtLeast(0L)
         } else {
@@ -380,6 +434,98 @@ class DashboardViewModel(
             )
         }
 
+        val todayKey = DailyUsageAnalyzer.dayKeyForEpochMs(System.currentTimeMillis())
+        val liveBytesByPkg = LinkedHashMap<String, Long>()
+        if (connState.isActive && supportsLiveAppTraffic) {
+            for (sample in snapshot.activeUidTraffic) {
+                val pkg = resolved[sample.uid]?.packageName ?: continue
+                if (sample.totalBytes > 0L) {
+                    liveBytesByPkg[pkg] = (liveBytesByPkg[pkg] ?: 0L) + sample.totalBytes
+                }
+            }
+        }
+        val weeklyTopApps = DailyUsageAnalyzer.computeWeeklyTopApps(
+            history = history,
+            todayKey = todayKey,
+            liveSessionBytesByPackage = liveBytesByPkg,
+        ).take(5)
+
+        val descriptorsByUid = resolved.mapValues { (_, app) ->
+            SmartAppDescriptor(
+                packageName = app.packageName,
+                displayName = app.displayName,
+                category = app.category,
+            )
+        }
+        val descriptorsByPkg = LinkedHashMap<String, SmartAppDescriptor>()
+        for (desc in descriptorsByUid.values) {
+            val pkg = desc.packageName
+            if (!pkg.isNullOrBlank()) descriptorsByPkg[pkg] = desc
+        }
+
+        val smartInsight = if (connState.isActive && supportsLiveAppTraffic) {
+            SmartConsumptionAnalyzer.analyzeSession(
+                samples = snapshot.activeUidTraffic,
+                descriptors = descriptorsByUid,
+                screenOffDrains = screenOffDrains,
+                perAppLimits = prefs.perAppLimits,
+                transport = transport,
+                blockQuicUdp443 = prefs.blockQuicUdp443,
+                totalSessionDownloadBytes = snapshot.totalDownloadedBytes,
+                dismissedIds = draft.dismissedInsightIds,
+            ) ?: DailyUsageAnalyzer.detectAnomaly(
+                history = history,
+                todayKey = todayKey,
+                liveSessionBytesByPackage = liveBytesByPkg,
+                descriptorsByPackage = descriptorsByPkg,
+                perAppLimits = prefs.perAppLimits,
+                dismissedIds = draft.dismissedInsightIds,
+            )
+        } else {
+            DailyUsageAnalyzer.detectAnomaly(
+                history = history,
+                todayKey = todayKey,
+                liveSessionBytesByPackage = emptyMap(),
+                descriptorsByPackage = descriptorsByPkg,
+                perAppLimits = prefs.perAppLimits,
+                dismissedIds = draft.dismissedInsightIds,
+            )
+        }
+
+        val effectiveBudgetStatus = if (liveBudget.budgetBytes > 0L && liveBudget.transport == transport) {
+            liveBudget
+        } else if (transport == NetworkTransport.WIFI && prefs.dailyWifiBudgetMb > 0) {
+            val usedToday = history.wifiBytesByDay[todayKey] ?: 0L
+            DataBudgetPolicy.evaluate(
+                budgetMb = prefs.dailyWifiBudgetMb,
+                usedBytes = usedToday,
+                currentBytesPerSec = 0L,
+                transport = NetworkTransport.WIFI,
+            )
+        } else if (transport == NetworkTransport.CELLULAR && prefs.dailyCellularBudgetMb > 0) {
+            val usedToday = history.cellularBytesByDay[todayKey] ?: 0L
+            DataBudgetPolicy.evaluate(
+                budgetMb = prefs.dailyCellularBudgetMb,
+                usedBytes = usedToday,
+                currentBytesPerSec = 0L,
+                transport = NetworkTransport.CELLULAR,
+            )
+        } else {
+            DataBudgetStatus(transport = transport)
+        }
+
+        val speedTestRecommendation = if (
+            testState.phase == SpeedTestPhase.COMPLETED && !draft.dismissedSpeedTestRecommendation
+        ) {
+            SmartConsumptionAnalyzer.recommendAfterSpeedTest(
+                measuredDownloadMbps = testState.downloadMbps,
+                transport = transport,
+                currentLimit = activeLimit,
+            )
+        } else {
+            null
+        }
+
         DashboardUiState.Content(
             connectionState = connState,
             trafficSnapshot = snapshot,
@@ -408,6 +554,11 @@ class DashboardViewModel(
             activeAppInputError = draft.activeAppInputError,
             persistenceError = draft.persistenceError,
             speedTestState = testState,
+            smartInsight = smartInsight,
+            speedTestRecommendation = speedTestRecommendation,
+            activeScenario = prefs.activeSmartScenario,
+            dataBudgetStatus = effectiveBudgetStatus,
+            weeklyTopApps = weeklyTopApps,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -513,6 +664,50 @@ class DashboardViewModel(
             DashboardEvent.OnDismissLastSessionSummary -> {
                 vpnStateHolder.dismissLastSessionSummary()
             }
+
+            is DashboardEvent.OnApplySmartInsightLimit -> {
+                val dlBps = mbpsToBytesPerSec(event.dlMbps)
+                val ulBps = mbpsToBytesPerSec(event.ulMbps)
+                viewModelScope.launch {
+                    runCatching {
+                        preferencesRepository.setPerAppLimit(
+                            packageName = event.packageName,
+                            limit = LimitPair(dlBps, ulBps),
+                        )
+                    }.onFailure {
+                        draftState.update { it.copy(persistenceError = true) }
+                    }
+                }
+            }
+
+            is DashboardEvent.OnBlockSmartInsightApp -> {
+                viewModelScope.launch {
+                    runCatching {
+                        preferencesRepository.setPerAppLimit(
+                            packageName = event.packageName,
+                            limit = LimitPair(SpeedUnit.BLOCKED, SpeedUnit.BLOCKED),
+                        )
+                    }.onFailure {
+                        draftState.update { it.copy(persistenceError = true) }
+                    }
+                }
+            }
+
+            is DashboardEvent.OnDismissSmartInsight -> {
+                draftState.update { it.copy(dismissedInsightIds = it.dismissedInsightIds + event.insightId) }
+            }
+
+            is DashboardEvent.OnApplySpeedTestRecommendation -> {
+                draftState.update { it.copy(dismissedSpeedTestRecommendation = true) }
+                applySpeedMbps(event.dlMbps, event.ulMbps)
+            }
+
+            DashboardEvent.OnDismissSpeedTestRecommendation -> {
+                draftState.update { it.copy(dismissedSpeedTestRecommendation = true) }
+            }
+
+            is DashboardEvent.OnApplySmartScenario -> applySmartScenario(event.scenario)
+            DashboardEvent.OnRestoreAutoScenario -> restoreAutoScenario()
         }
     }
 
@@ -622,6 +817,7 @@ class DashboardViewModel(
             _effects.tryEmit(DashboardEffect.ShowSpeedTestError(SpeedTestError.NO_INTERNET))
             return
         }
+        draftState.update { it.copy(dismissedSpeedTestRecommendation = false) }
         speedTestJob?.cancel()
         speedTestJob = viewModelScope.launch {
             val prefs = preferencesRepository.preferencesFlow.first()
@@ -701,6 +897,74 @@ class DashboardViewModel(
         }
     }
 
+    private fun applySmartScenario(scenario: SmartScenario) {
+        viewModelScope.launch {
+            runCatching {
+                val currentPrefs = preferencesRepository.preferencesFlow.first()
+                if (currentPrefs.activeSmartScenario == scenario) {
+                    preferencesRepository.restoreAutoPersonalMode()
+                    _effects.emit(DashboardEffect.ShowAutoModeRestored)
+                    return@launch
+                }
+                val installed = appsRepository?.loadLaunchableApps()?.getOrNull().orEmpty()
+                val plan = SmartScenarioEngine.buildPlan(
+                    scenario = scenario,
+                    installedApps = installed,
+                    categorize = ::categorizeAppForScenario,
+                    customPackages = currentPrefs.scenarioCustomApps.packagesFor(scenario),
+                )
+                preferencesRepository.applySmartScenario(plan)
+                _effects.emit(
+                    DashboardEffect.ShowScenarioApplied(
+                        scenario = scenario,
+                        affectedAppsCount = plan.perAppUpdates.size,
+                    ),
+                )
+            }.onFailure {
+                draftState.update { it.copy(persistenceError = true) }
+            }
+        }
+    }
+
+    private fun restoreAutoScenario() {
+        viewModelScope.launch {
+            runCatching {
+                val currentPrefs = preferencesRepository.preferencesFlow.first()
+                if (currentPrefs.activeSmartScenario != null) {
+                    preferencesRepository.restoreAutoPersonalMode()
+                    _effects.emit(DashboardEffect.ShowAutoModeRestored)
+                }
+            }.onFailure {
+                draftState.update { it.copy(persistenceError = true) }
+            }
+        }
+    }
+
+    private fun categorizeAppForScenario(app: AppInfo): AppCategory {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            when (app.systemCategory) {
+                android.content.pm.ApplicationInfo.CATEGORY_SOCIAL -> return AppCategory.SOCIAL
+                android.content.pm.ApplicationInfo.CATEGORY_VIDEO,
+                android.content.pm.ApplicationInfo.CATEGORY_AUDIO,
+                -> return AppCategory.MEDIA
+                android.content.pm.ApplicationInfo.CATEGORY_GAME -> return AppCategory.GAMES
+            }
+        }
+        val pkg = app.packageName.lowercase()
+        return when {
+            pkg.contains("youtube") || pkg.contains("netflix") || pkg.contains("shahid") ||
+                pkg.contains("spotify") || pkg.contains("twitch") || pkg.contains("tiktok") ||
+                pkg.contains("musically") || pkg.contains("primevideo") -> AppCategory.MEDIA
+            pkg.contains("whatsapp") || pkg.contains("telegram") || pkg.contains("instagram") ||
+                pkg.contains("facebook") || pkg.contains("snapchat") || pkg.contains("twitter") ||
+                pkg.contains("messenger") -> AppCategory.SOCIAL
+            pkg.contains("game") || pkg.contains("pubg") || pkg.contains("freefire") ||
+                pkg.contains("roblox") || pkg.contains("supercell") || pkg.contains("clash") -> AppCategory.GAMES
+            app.isSystemApp -> AppCategory.SYSTEM
+            else -> AppCategory.TOOLS
+        }
+    }
+
     override fun onCleared() {
         speedTestJob?.cancel()
         super.onCleared()
@@ -709,12 +973,14 @@ class DashboardViewModel(
     class Factory(
         private val preferencesRepository: SpeedPreferencesRepository,
         private val appsRepository: InstalledAppsRepository? = null,
+        private val dailyUsageStore: DailyUsageStore? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             return DashboardViewModel(
                 preferencesRepository = preferencesRepository,
                 appsRepository = appsRepository,
+                dailyUsageStore = dailyUsageStore,
             ) as T
         }
     }

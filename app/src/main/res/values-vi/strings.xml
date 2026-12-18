@@ -1,0 +1,511 @@
+<resources>
+    <string name="app_name">Kiểm Soát Tốc Độ</string>
+    <string name="tile_speed_control">Giới hạn tốc độ</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">Điều khiển</string>
+    <string name="nav_apps">Ứng dụng</string>
+    <string name="nav_profiles">Mạng</string>
+    <string name="nav_settings">Cài đặt</string>
+
+    <!-- VPN Connection States -->
+    <string name="status_disconnected">Đang tạm dừng</string>
+    <string name="status_connecting">Đang bật VPN cục bộ…</string>
+    <string name="status_connected">Đang kiểm soát tốc độ</string>
+    <string name="status_disconnecting">Đang tắt VPN cục bộ…</string>
+    <string name="status_error">Lỗi VPN</string>
+    <string name="status_subtitle_idle">Nhấn để bật giới hạn tốc độ cục bộ không cần máy chủ ngoài</string>
+    <string name="status_subtitle_connected">Đang định tuyến lưu lượng cục bộ trên thiết bị</string>
+
+    <!-- Actions -->
+    <string name="action_start_vpn">Bắt đầu kiểm soát</string>
+    <string name="action_stop_vpn">Dừng kiểm soát</string>
+    <string name="action_retry">Thử lại</string>
+    <string name="action_apply">Áp dụng</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="action_dismiss">Đóng</string>
+    <string name="action_clear_filter">Xóa tìm kiếm &amp; bộ lọc</string>
+    <string name="action_grant_and_continue">Cho phép &amp; Tiếp tục</string>
+    <string name="action_custom_limit">Tốc độ tùy chỉnh</string>
+    <string name="action_reset_app_limit">Dùng giới hạn chung</string>
+    <string name="action_enable_video_saver">Bật Tiết kiệm Video</string>
+    <string name="action_disable_video_saver">Tắt</string>
+
+    <!-- Contextual Smart Tips & Badges -->
+    <string name="smart_video_card_title">Tiết kiệm Dữ liệu Video Thông minh</string>
+    <string name="smart_video_card_desc">YouTube và TikTok vượt qua giới hạn tốc độ bằng QUIC. Bật tiết kiệm dữ liệu video để buộc ứng dụng tự giảm độ phân giải mượt mà.</string>
+    <string name="smart_video_card_active_title">Đang bật Tiết kiệm Video</string>
+    <string name="smart_video_card_active_desc">Độ phân giải video trên YouTube và TikTok được tự động điều chỉnh theo giới hạn tốc độ để tiết kiệm dữ liệu.</string>
+    <string name="badge_profile_wifi">Hồ sơ Wi-Fi đang bật</string>
+    <string name="badge_profile_cellular">Hồ sơ Dữ liệu di động đang bật</string>
+
+    <!-- Speed & Metrics -->
+    <string name="label_download">Tải xuống</string>
+    <string name="label_upload">Tải lên</string>
+    <string name="label_unlimited">Không giới hạn</string>
+    <string name="label_live_traffic">Lưu lượng trực tiếp</string>
+    <string name="label_session_total">Tổng phiên</string>
+    <string name="label_active_sessions">Kết nối hoạt động</string>
+    <string name="label_quick_presets">Mức tốc độ nhanh</string>
+
+    <!-- Presets (Fast.com standard) -->
+    <string name="preset_unlimited">Không giới hạn</string>
+    <string name="preset_ultra_saver_300k">300 Kbps · Siêu tiết kiệm</string>
+    <string name="preset_ultra_light">Siêu nhẹ (1 Mbps)</string>
+    <string name="preset_social_lite">Mạng xã hội &amp; Web (2 Mbps)</string>
+    <string name="preset_data_saver">Tiết kiệm dữ liệu (4 Mbps)</string>
+    <string name="preset_sd_stream">Video SD (8 Mbps)</string>
+    <string name="preset_hd_cap">Nhanh / HD (15 Mbps)</string>
+    <string name="preset_custom">Tùy chỉnh</string>
+
+    <!-- Prominent VPN Disclosure -->
+    <string name="disclosure_title">Thông báo quyền VPN cục bộ</string>
+    <string name="disclosure_body" formatted="false">Kiểm Soát Tốc Độ sử dụng VpnService của Android để tạo giao diện ảo 100% cục bộ trên thiết bị. Mọi quá trình kiểm tra lưu lượng và điều tiết băng thông đều chạy hoàn toàn trên điện thoại của bạn — không bao giờ gửi dữ liệu đến máy chủ VPN bên ngoài hay bên thứ ba.</string>
+    <string name="disclosure_bullet_local" formatted="false">Điều tiết gói tin 100% trên thiết bị (không máy chủ từ xa)</string>
+    <string name="disclosure_bullet_privacy">Không ghi nhật ký lưu lượng hay thu thập dữ liệu cá nhân</string>
+    <string name="disclosure_bullet_control">Cần hiển thị thông báo liên tục khi đang hoạt động</string>
+    <string name="disclosure_system_hint">Tiếp theo, Android sẽ hiển thị hộp thoại bảo mật hệ thống tiêu chuẩn. Nhấn \"OK\" để bắt đầu kiểm soát lưu lượng an toàn.</string>
+
+    <!-- Custom Speed Sheet -->
+    <string name="custom_speed_title">Giới hạn tốc độ tùy chỉnh</string>
+    <string name="custom_speed_dl_label">Tốc độ tải xuống tối đa</string>
+    <string name="custom_speed_ul_label">Tốc độ tải lên tối đa</string>
+    <string name="custom_speed_zero_hint">Nhập 0 để không giới hạn</string>
+    <string name="custom_speed_invalid">Vui lòng nhập một số hợp lệ không âm</string>
+
+    <!-- Apps Screen -->
+    <string name="apps_search_hint">Tìm ứng dụng đã cài…</string>
+    <string name="apps_filter_all">Tất cả</string>
+    <string name="apps_filter_only">Đã chọn</string>
+    <string name="apps_filter_exclude">Loại trừ</string>
+    <string name="apps_empty_title">Không có ứng dụng phù hợp</string>
+    <string name="apps_empty_desc">Thử từ khóa khác hoặc xóa bộ lọc đang bật.</string>
+    <string name="apps_error_title">Không thể tải danh sách ứng dụng</string>
+    <string name="apps_per_app_supported">Nhấn vào ứng dụng bất kỳ để giới hạn hoặc chặn mạng</string>
+    <string name="apps_per_app_legacy_note">Giới hạn tốc độ riêng từng ứng dụng yêu cầu Android 10+. Trên phiên bản Android này, hãy dùng chế độ chọn/loại trừ.</string>
+    <string name="apps_badge_custom">Tùy chỉnh</string>
+
+    <!-- Profiles Screen -->
+    <string name="profiles_title">Mạng</string>
+    <string name="profiles_auto_toggle_title">Tự động chuyển theo mạng</string>
+    <string name="profiles_auto_toggle_desc">Tự động áp dụng tốc độ khác nhau cho Wi-Fi và Dữ liệu di động.</string>
+    <string name="profiles_wifi_title">Tốc độ Wi-Fi</string>
+    <string name="profiles_cellular_title">Tốc độ Dữ liệu di động</string>
+    <string name="profiles_empty_note">Tự động chuyển đang tắt. Mức tốc độ trên màn hình chính áp dụng cho mọi mạng.</string>
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_cellular">Dữ liệu di động</string>
+    <string name="network_other">Mạng khác</string>
+    <string name="network_none">Ngoại tuyến</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_language_title">Ngôn ngữ ứng dụng</string>
+    <string name="settings_language_picker_title">Chọn ngôn ngữ ứng dụng</string>
+    <string name="settings_language_search_hint">Tìm ngôn ngữ…</string>
+    <string name="settings_language_desc">Chọn ngôn ngữ hiển thị hoặc theo ngôn ngữ hệ thống.</string>
+    <string name="settings_language_system">Mặc định hệ thống</string>
+    <string name="settings_language_ar">العربية (Tiếng Ả Rập)</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_theme_title">Giao diện</string>
+    <string name="settings_theme_desc">Chọn giao diện ưa thích hoặc theo giao diện hệ thống.</string>
+    <string name="settings_theme_system">Hệ thống</string>
+    <string name="settings_theme_light">Sáng</string>
+    <string name="settings_theme_dark">Tối</string>
+    <string name="settings_unit_title">Đơn vị hiển thị tốc độ</string>
+    <string name="settings_block_quic_title">Ép dùng TCP cho Video/Trình duyệt (Chặn QUIC UDP:443)</string>
+    <string name="settings_block_quic_desc">Khiến Chrome và ứng dụng video chuyển sang TCP để máy chủ tự giảm tốc độ mà không lãng phí dữ liệu di động.</string>
+    <string name="settings_metered_title">Giảm dữ liệu nền</string>
+    <string name="settings_metered_desc">Yêu cầu các ứng dụng tạm dừng đồng bộ nền và tự động tải xuống dung lượng lớn.</string>
+    <string name="settings_engine_info_title">Tiết kiệm Dữ liệu &amp; Kết nối</string>
+    <string name="settings_engine_info_desc">Sử dụng ngăn xếp lwIP TCP/IP gốc + điều tiết Token Bucket giúp kiểm soát băng thông nhẹ và ít hao pin.</string>
+    <string name="settings_disclosure_review">Xem lại thông báo quyền riêng tư VPN</string>
+
+    <!-- Errors -->
+    <string name="error_permission_denied">Quyền VPN bị từ chối. Vui lòng chấp nhận yêu cầu VPN hệ thống để kiểm soát tốc độ.</string>
+    <string name="error_revoked">Kết nối VPN bị hệ thống thu hồi hoặc bị ứng dụng VPN khác thay thế.</string>
+    <string name="error_tun_failed">Không thể thiết lập giao diện mạng TUN cục bộ.</string>
+    <string name="error_native_failed">Bộ máy điều tiết lưu lượng gốc gặp sự cố.</string>
+    <string name="error_foreground_not_allowed">Hệ thống đã chặn khởi chạy dịch vụ VPN nền trước từ chế độ nền.</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">Trạng thái Kiểm soát Tốc độ</string>
+    <string name="notif_channel_desc">Hiển thị giới hạn tốc độ mạng trực tiếp và nút dừng nhanh khi VPN đang bật.</string>
+    <string name="notif_title_active">Đang kiểm soát tốc độ</string>
+    <string name="notif_content_limits">Tải xuống: %1$s · Tải lên: %2$s</string>
+    <string name="notif_action_toggle_unlimited">Bỏ giới hạn</string>
+    <string name="notif_action_resume_limit">Áp dụng giới hạn</string>
+
+    <!-- Phase 1 UI/UX Evolution -->
+    <string name="label_magnetic_speed_slider">Thanh chọn tốc độ thông minh</string>
+    <string name="label_speed_dial_limit">Giới hạn: %1$s</string>
+    <string name="label_balanced_upload">Tự cân bằng tải lên (50%)</string>
+    <string name="label_advanced_manual_input">Nhập thủ công</string>
+    <string name="speed_tier_300k_title">300 Kbps · Siêu tiết kiệm</string>
+    <string name="speed_tier_300k_desc">Tiết kiệm tối đa cho nhắn tin</string>
+    <string name="speed_tier_1mbps_title">1 Mbps · Lướt web nhẹ</string>
+    <string name="speed_tier_1mbps_desc">Tiết kiệm dữ liệu cho gọi &amp; nhắn tin</string>
+    <string name="speed_tier_2mbps_title">2 Mbps · Mạng xã hội nhẹ</string>
+    <string name="speed_tier_2mbps_desc">Lướt web &amp; mạng xã hội mượt mà</string>
+    <string name="speed_tier_4mbps_title">4 Mbps · Tiết kiệm dữ liệu</string>
+    <string name="speed_tier_4mbps_desc">Cân bằng giữa web &amp; xem video</string>
+    <string name="speed_tier_8mbps_title">8 Mbps · Xem video mượt</string>
+    <string name="speed_tier_8mbps_desc">Video 1080p mượt &amp; lướt web nhanh</string>
+    <string name="speed_tier_15mbps_title">15 Mbps · Tốc độ Turbo</string>
+    <string name="speed_tier_15mbps_desc">Chơi game &amp; tải tệp nhanh</string>
+    <string name="speed_tier_25mbps_title">25 Mbps · Siêu Turbo</string>
+    <string name="speed_tier_25mbps_desc">Tải tệp dung lượng lớn siêu nhanh</string>
+    <string name="speed_tier_unlimited_title">Không giới hạn · Tối đa</string>
+    <string name="speed_tier_unlimited_desc">Tốc độ mạng tối đa</string>
+    <string name="action_apply_speed">Áp dụng tốc độ ngay</string>
+
+    <!-- Phase 2: App Center Overhaul -->
+    <string name="category_all">Tất cả</string>
+    <string name="category_social">Mạng xã hội</string>
+    <string name="category_media">Video &amp; Giải trí</string>
+    <string name="category_games">Trò chơi</string>
+    <string name="category_tools">Công cụ &amp; Web</string>
+    <string name="category_system">Hệ thống</string>
+    <string name="batch_action_title">Điều chỉnh hàng loạt: %1$s</string>
+    <string name="batch_action_hint">Đặt giới hạn tốc độ cho tất cả ứng dụng trong nhóm này chỉ với 1 chạm</string>
+    <string name="badge_app_global">Tự động</string>
+    <string name="badge_app_unlimited">∞ Mở</string>
+    <string name="badge_app_blocked">Đã chặn</string>
+    <string name="quick_picker_title">Tốc độ ứng dụng</string>
+    <string name="quick_picker_subtitle">Kiểm soát tốc độ ứng dụng</string>
+    <string name="tier_blocked_title">Chặn</string>
+    <string name="tier_unlimited_title">Mở ∞</string>
+    <string name="tier_blocked_desc">Ngăn hoàn toàn ứng dụng sử dụng dữ liệu internet</string>
+    <string name="tier_default_title">Tự động</string>
+    <string name="tier_default_desc">Tuân theo giới hạn tốc độ chung trên màn hình chính</string>
+
+    <!-- UI Polish & Full Localization Strings -->
+    <string name="dashboard_header_title">Kiểm Soát Tốc Độ</string>
+    <string name="dashboard_header_subtitle">Điều tiết băng thông cục bộ không cần máy chủ ngoài</string>
+    <string name="network_status_connected_wifi">Đã kết nối qua Wi-Fi</string>
+    <string name="network_status_wifi">Mạng Wi-Fi</string>
+    <string name="network_status_connected_cellular">Đã kết nối qua Dữ liệu di động</string>
+    <string name="network_status_cellular">Dữ liệu di động</string>
+    <string name="network_status_connected_other">Đã kết nối qua Mạng</string>
+    <string name="network_status_other">Mạng khác</string>
+    <string name="network_status_offline">Không có kết nối Internet</string>
+    <string name="network_subtitle_active">Đang kiểm soát · %1$s</string>
+    <string name="network_subtitle_no_internet">Không có kết nối internet hoạt động</string>
+    <string name="network_subtitle_idle">Đang tắt · Tốc độ mạng mặc định</string>
+    <string name="badge_active_text">Đang bật</string>
+    <string name="label_download_speed">Tốc độ tải xuống</string>
+    <string name="label_upload_speed">Tốc độ tải lên</string>
+    <string name="label_speed_limit_fmt">Giới hạn: %1$s</string>
+    <string name="label_tier_unlimited_symbol">∞ Không giới hạn</string>
+
+    <string name="stepper_title">Giới hạn tốc độ</string>
+    <string name="stepper_unlimited">Không giới hạn</string>
+    <string name="stepper_open">Mở</string>
+    <string name="status_off">TẮT</string>
+    <string name="cd_decrease_speed_limit">Giảm giới hạn tốc độ</string>
+    <string name="cd_increase_speed_limit">Tăng giới hạn tốc độ</string>
+
+    <string name="profiles_auto_enabled_desc">Đang bật: Tự động áp dụng hồ sơ tốc độ theo mạng hiện tại</string>
+    <string name="profiles_auto_disabled_desc">Đang tắt: Áp dụng cùng một giới hạn tốc độ cho mọi mạng</string>
+    <string name="profiles_wifi_subtitle">Để tải xuống &amp; lướt web nhanh ở nhà và văn phòng</string>
+    <string name="profiles_cellular_subtitle">Để tiết kiệm dung lượng 4G/5G và tránh hao hụt dữ liệu</string>
+    <string name="profiles_connected_now">Đang kết nối</string>
+    <string name="profiles_current_speed_label">Tốc độ đang đặt:</string>
+    <string name="profiles_select_speed_title">Chọn nhanh với 1 chạm:</string>
+    <string name="profiles_unlimited_speed">Không giới hạn</string>
+    <string name="profiles_custom_speed">Tùy chỉnh…</string>
+    <string name="profiles_enable_auto_cta">Bật Tự động chuyển</string>
+    <string name="profiles_dl_ul_summary">Tải xuống %1$s · Tải lên %2$s</string>
+
+    <string name="settings_header_desc">Giao diện, ngôn ngữ, tiết kiệm dữ liệu và quyền riêng tư</string>
+    <string name="settings_done">Xong</string>
+    <string name="settings_calibrator_title">Cấu hình Tiết kiệm Dữ liệu Đề xuất</string>
+    <string name="settings_calibrator_desc">Áp dụng giới hạn cân bằng 4 Mbps tải xuống / 2 Mbps tải lên và bật tiết kiệm dữ liệu video cục bộ chỉ với một chạm.</string>
+    <string name="settings_calibrate_btn">Áp dụng cấu hình đề xuất (4 Mbps)</string>
+    <string name="settings_unit_title_fast">Đơn vị đo tốc độ thống nhất</string>
+    <string name="settings_unit_desc_fast">Mọi tốc độ đều thống nhất theo chuẩn toàn cầu Fast.com (Mbps &amp; Kbps)</string>
+    <string name="settings_theme_header">Giao diện &amp; Ngôn ngữ</string>
+    <string name="settings_lang_ar">العربية</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_system">Tự động</string>
+    <string name="settings_video_saver_title">Tiết kiệm Dữ liệu Video</string>
+    <string name="settings_video_saver_desc">Tự động giảm chất lượng video YouTube &amp; TikTok để tiết kiệm dữ liệu.</string>
+    <string name="settings_local_processing" formatted="false">Xử lý 100% cục bộ trên thiết bị, không qua máy chủ ngoài</string>
+    <string name="settings_view_details">Xem chi tiết</string>
+    <string name="settings_calibration_success">Đã áp dụng cấu hình đề xuất! Đặt Tiết kiệm dữ liệu (4 Mbps tải xuống / 2 Mbps tải lên) và bật tiết kiệm video.</string>
+
+    <!-- Google Play Policy & Privacy Compliance -->
+    <string name="label_privacy_policy">Chính sách quyền riêng tư</string>
+    <string name="privacy_policy_title">Quyền riêng tư &amp; Bảo mật dữ liệu</string>
+    <string name="privacy_policy_full_text" formatted="false">Kiểm Soát Tốc Độ (bởi ShehabGo) được thiết kế ngay từ đầu để tôn trọng quyền riêng tư số của bạn:\n\n1. Xử lý 100% trên thiết bị:\nMọi hoạt động phân tích gói tin, kiểm soát tốc độ TCP/IP và điều tiết băng thông đều chạy hoàn toàn cục bộ trên điện thoại qua vòng lặp VpnService của Android. Lưu lượng internet của bạn không bao giờ bị định tuyến đến máy chủ VPN hay proxy bên ngoài.\n\n2. Không ghi nhật ký dữ liệu:\nChúng tôi không thu thập, theo dõi, lưu trữ hay truyền tải lịch sử duyệt web, trang web đã truy cập, địa chỉ IP, truy vấn DNS hoặc nội dung ứng dụng của bạn.\n\n3. Số liệu tức thời trên RAM:\nThông số tốc độ (lưu lượng tải xuống/tải lên) chỉ được tính toán tạm thời trong RAM khi bộ điều khiển đang chạy và bị xóa ngay khi bạn tắt VPN.\n\n4. Không quảng cáo &amp; Không trình theo dõi:\nỨng dụng không chứa mạng quảng cáo và không tích hợp SDK phân tích của bên thứ ba.\n\n5. Quyền được sử dụng:\n• BIND_VPN_SERVICE: Để điều tiết gói tin cục bộ.\n• FOREGROUND_SERVICE: Để duy trì điều tiết lưu lượng kèm thông báo trực tiếp.\n• POST_NOTIFICATIONS: Để hiển thị tốc độ theo thời gian thực.\n\nLiên hệ: shehabadal9999@gmail.com</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Bỏ qua</string>
+    <string name="onboarding_next">Tiếp theo</string>
+    <string name="onboarding_get_started">Bắt đầu</string>
+    <string name="onboarding_page1_title">Kiểm soát tốc độ Internet</string>
+    <string name="onboarding_page1_desc">Chọn giới hạn tốc độ, nhấn Bắt đầu và chặn hao hụt dữ liệu di động ngay lập tức.</string>
+    <string name="onboarding_page2_title" formatted="false">100% Cục bộ &amp; Riêng tư</string>
+    <string name="onboarding_page2_desc">Chạy hoàn toàn trên điện thoại — không máy chủ ngoài, không nhật ký, không quảng cáo.</string>
+    <string name="onboarding_page3_title">Quy tắc từng ứng dụng &amp; Wi-Fi / 5G</string>
+    <string name="onboarding_page3_desc">Đặt giới hạn riêng cho từng ứng dụng và tự động đổi tốc độ giữa Wi-Fi và Dữ liệu di động.</string>
+
+    <!-- Unified UX, Dashboard & Session Summary -->
+    <string name="mini_bar_active_fmt">Đang bật · %1$s</string>
+    <string name="mini_bar_stop">Dừng</string>
+    <string name="snackbar_limit_applied_live">Đã cập nhật giới hạn tốc độ thành %1$s</string>
+    <string name="snackbar_limit_saved_idle">Đã lưu giới hạn (%1$s) — nhấn Bắt đầu để kích hoạt</string>
+    <string name="preset_ultra_turbo">Siêu Turbo (25 Mbps)</string>
+    <string name="stepper_custom_label">Giới hạn tùy chỉnh</string>
+    <string name="sparkline_waiting_traffic">Đang chờ lưu lượng mạng…</string>
+    <string name="last_session_title">Tóm tắt phiên trước</string>
+    <string name="last_session_duration_fmt">Thời lượng: %1$s</string>
+    <string name="custom_upload_ratio_title">Tỷ lệ tải lên nhanh</string>
+    <string name="custom_upload_half">Cân bằng (50%)</string>
+    <string name="custom_upload_equal">Bằng tải xuống</string>
+    <string name="custom_upload_unlimited">Không giới hạn</string>
+    <string name="video_saver_compact_on">Tiết kiệm Video: Đang bật</string>
+    <string name="video_saver_compact_off">Tiết kiệm Video: Đang tắt</string>
+
+    <!-- Apps UX Overhaul -->
+    <string name="category_modified">Đã chỉnh (%1$d)</string>
+    <string name="apps_batch_control_btn">Chỉnh hàng loạt</string>
+    <string name="apps_reset_all_btn">Đặt lại tất cả</string>
+    <string name="apps_reset_all_title">Đặt lại tất cả giới hạn ứng dụng?</string>
+    <string name="apps_reset_all_desc">Mọi giới hạn tốc độ riêng và lệnh chặn mạng của từng ứng dụng sẽ bị xóa và trở về giới hạn chung.</string>
+    <string name="apps_batch_block_confirm_title">Chặn %1$d ứng dụng?</string>
+    <string name="apps_batch_block_confirm_desc">Thao tác này sẽ ngăn toàn bộ %1$d ứng dụng trong \"%2$s\" truy cập internet khi Kiểm soát Tốc độ đang bật.</string>
+    <string name="action_confirm_block">Chặn ứng dụng</string>
+    <string name="action_undo">Hoàn tác</string>
+    <string name="snackbar_batch_applied">Đã cập nhật %1$d ứng dụng trong %2$s</string>
+    <string name="snackbar_apps_reset">Đã đặt lại toàn bộ giới hạn từng ứng dụng</string>
+    <string name="apps_pending_changes_fmt">Có %1$d thay đổi định tuyến chờ áp dụng</string>
+    <string name="apps_apply_changes_btn">Áp dụng ngay</string>
+    <string name="apps_only_selected_empty_warning">Chưa chọn ứng dụng nào. Ở chế độ \"Chỉ ứng dụng đã chọn\", không có ứng dụng nào bị giới hạn cho đến khi bạn chọn ít nhất một ứng dụng.</string>
+    <string name="badge_app_excluded">Loại trừ</string>
+    <string name="badge_app_not_targeted">Bỏ qua</string>
+
+    <!-- Live Notification & Pro Settings -->
+    <string name="notif_title_active_limit">Kiểm Soát Tốc Độ · %1$s</string>
+    <string name="notif_title_unlimited_temp">Kiểm Soát Tốc Độ · Không giới hạn</string>
+    <string name="notif_content_live">↓ %1$s · ↑ %2$s · %3$s</string>
+    <string name="notif_action_unlock_short">Mở khóa</string>
+    <string name="notif_action_limit_short">Giới hạn lại</string>
+    <string name="notif_action_stop_short">Dừng</string>
+    <string name="settings_reliability_header">Độ ổn định nền &amp; Hệ thống</string>
+    <string name="settings_battery_title">Tối ưu hóa pin</string>
+    <string name="settings_battery_exempt">Không hạn chế — tránh bị hệ thống tắt ngầm</string>
+    <string name="settings_battery_restricted">Đang tối ưu — hệ thống có thể tắt VPN khi chạy nền</string>
+    <string name="settings_battery_action">Thiết lập</string>
+    <string name="settings_always_on_title">Giữ chạy tự động</string>
+    <string name="settings_always_on_desc">Mở cài đặt VPN của Android để bật chế độ VPN luôn bật.</string>
+    <string name="settings_open_system">Mở</string>
+    <string name="settings_notif_perm_title">Đã tắt quyền thông báo</string>
+    <string name="settings_notif_perm_desc">Bật thông báo để xem tốc độ trực tiếp và nút dừng nhanh trên thanh trạng thái.</string>
+    <string name="settings_enable">Bật</string>
+    <string name="settings_quick_tile_title">Ô Cài đặt nhanh</string>
+    <string name="settings_quick_tile_desc">Thêm nút bật/tắt nhanh vào bảng Cài đặt nhanh hệ thống.</string>
+    <string name="settings_add_tile_btn">Thêm ô</string>
+    <string name="settings_tile_added_msg">Đã thêm ô Cài đặt nhanh!</string>
+    <string name="settings_tile_manual_hint">Kéo bảng Cài đặt nhanh xuống, nhấn Chỉnh sửa và kéo \"Giới hạn tốc độ\" vào danh sách ô đang dùng.</string>
+    <string name="settings_about_header">Nâng cao &amp; Quyền riêng tư</string>
+    <string name="settings_open_source_title">Giấy phép nguồn mở</string>
+    <string name="settings_open_source_desc">Ngăn xếp lwIP TCP/IP (BSD 3-Clause) &amp; thư viện AndroidX</string>
+    <string name="settings_open_source_body">lwIP TCP/IP Stack (BSD 3-Clause License)\nCopyright (c) 2001-2004 Swedish Institute of Computer Science.\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.\n2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.\n3. The name of the author may not be used to endorse or promote products derived from this software without specific prior written permission.\n\nAndroidX Jetpack &amp; Kotlin Coroutines\nLicensed under the Apache License, Version 2.0.\n\nIBM Plex Sans Arabic &amp; Manrope Typefaces\nLicensed under the SIL Open Font License, Version 1.1.</string>
+    <string name="settings_contact_support_title">Liên hệ hỗ trợ</string>
+    <string name="settings_contact_support_desc">Gửi phản hồi hoặc báo lỗi tới shehabadal9999@gmail.com</string>
+    <string name="settings_reset_defaults_title">Khôi phục cài đặt mặc định</string>
+    <string name="settings_reset_defaults_desc">Đặt lại giới hạn tốc độ, quy tắc từng ứng dụng và tùy chọn bộ máy về mặc định.</string>
+    <string name="settings_reset_confirm_title">Đặt lại mọi cài đặt?</string>
+    <string name="settings_reset_confirm_desc">Thao tác này sẽ khôi phục giới hạn tốc độ, quy tắc ứng dụng, hồ sơ mạng, giao diện và ngôn ngữ về mặc định.</string>
+    <string name="action_reset">Đặt lại</string>
+    <string name="snackbar_settings_reset">Đã khôi phục cài đặt mặc định</string>
+    <string name="settings_version_fmt">Phiên bản %1$s (%2$d) · Bộ máy cục bộ</string>
+    <string name="action_open_vpn_settings">Cài đặt VPN</string>
+
+    <!-- Deduplication & Streamlined UX Labels -->
+    <string name="dashboard_active_network_eyebrow">Mạng đang dùng</string>
+    <string name="dashboard_manage_profiles_hint">Giới hạn chung · Nhấn để xem hồ sơ mạng</string>
+    <string name="dashboard_auto_profiles_hint">Tự động chuyển đang bật · Nhấn để quản lý</string>
+    <string name="profiles_global_limit_title">Đang dùng một giới hạn chung</string>
+    <string name="apps_installed_eyebrow">Đã cài %1$d</string>
+    <string name="settings_privacy_policy_desc" formatted="false">Không theo dõi, không máy chủ ngoài — 100% trên thiết bị</string>
+
+    <!-- v1.1 Simplified UX Strings -->
+    <string name="action_start_short">Bắt đầu</string>
+    <string name="action_stop_short">Dừng</string>
+    <string name="action_start_now">Bắt đầu ngay</string>
+    <string name="action_custom_short">Tùy chỉnh</string>
+    <string name="gauge_tap_to_start">Nhấn để bật</string>
+    <string name="quick_preset_save">1M Tiết kiệm</string>
+    <string name="quick_preset_balanced">4M Cân bằng</string>
+    <string name="quick_preset_open">∞ Mở</string>
+    <string name="dashboard_managed_by_wifi">Tự động: Tốc độ Wi-Fi</string>
+    <string name="dashboard_managed_by_cellular">Tự động: Tốc độ di động</string>
+    <string name="apps_advanced_filters_title">Chọn ứng dụng</string>
+    <string name="apps_routing_mode_title">Chế độ chọn</string>
+    <string name="apps_routing_mode_desc">Chọn cách áp dụng kiểm soát tốc độ cho ứng dụng.</string>
+    <string name="apps_selection_badge_count_fmt">Đã chọn %1$d</string>
+    <string name="apps_selection_badge_all">Áp dụng tất cả</string>
+    <string name="apps_mode_hint_all">Kiểm soát tốc độ áp dụng cho mọi ứng dụng đã cài.</string>
+    <string name="apps_mode_hint_only">Chỉ kiểm soát ứng dụng đã chọn · ít hao pin &amp; mát máy nhất.</string>
+    <string name="apps_mode_hint_exclude">Kiểm soát mọi ứng dụng trừ các ứng dụng bạn chọn.</string>
+    <string name="apps_selected_batch_speed_title_fmt">Tốc độ cho %1$d ứng dụng đã chọn</string>
+    <string name="apps_apply_speed_to_selected_fmt">Áp dụng %1$s cho %2$d ứng dụng</string>
+    <string name="apps_quick_select_title">Chọn nhanh theo danh mục</string>
+    <string name="apps_quick_select_chip_fmt">%1$s (%2$d)</string>
+    <string name="apps_start_picking_cta">Chọn từ danh sách ứng dụng</string>
+    <string name="apps_clear_selection_full">Bỏ chọn tất cả</string>
+    <string name="apps_scope_set_speed_fmt">Đặt tốc độ (%1$d)</string>
+    <string name="apps_scope_select_all_short">Chọn tất cả</string>
+    <string name="apps_scope_deselect_all_short">Bỏ chọn tất cả</string>
+    <string name="apps_batch_block_selected_desc">Thao tác này sẽ ngăn %1$d ứng dụng đã chọn truy cập internet khi Kiểm soát Tốc độ đang bật.</string>
+    <string name="snackbar_batch_selected_applied">Đã áp dụng quy tắc tốc độ cho %1$d ứng dụng đã chọn</string>
+    <string name="apps_show_offline_system_title">Hiện ứng dụng hệ thống ngoại tuyến</string>
+    <string name="apps_show_offline_system_desc">Bao gồm các tiện ích như Đồng hồ, Máy ảnh hoặc Máy tính không có quyền truy cập internet.</string>
+    <string name="apps_status_global">Theo giới hạn chung</string>
+    <string name="apps_status_unlimited">Internet không giới hạn</string>
+    <string name="apps_status_custom">Giới hạn tốc độ tùy chỉnh</string>
+    <string name="apps_status_blocked">Đã chặn internet</string>
+    <string name="apps_status_excluded">Đã loại trừ khỏi giới hạn</string>
+    <string name="apps_status_not_targeted">Không nằm trong danh sách chọn</string>
+    <string name="apps_active_mode_banner_only">Chế độ: Chỉ ứng dụng đã chọn · Nhấn Bộ lọc để đổi</string>
+    <string name="apps_active_mode_banner_exclude">Chế độ: Loại trừ ứng dụng đã chọn · Nhấn Bộ lọc để đổi</string>
+    <string name="apps_selection_scope_only_fmt">Chỉ đã chọn · %1$d ứng dụng</string>
+    <string name="apps_selection_scope_exclude_fmt">Loại trừ · %1$d ứng dụng</string>
+    <string name="apps_batch_select_all_fmt">Chọn tất cả (%1$d)</string>
+    <string name="apps_batch_deselect_all_fmt">Bỏ chọn tất cả (%1$d)</string>
+    <string name="apps_batch_select_category_fmt">Chọn tất cả %1$s (%2$d)</string>
+    <string name="apps_batch_deselect_category_fmt">Bỏ chọn %1$s</string>
+    <string name="apps_batch_select_results_fmt">Chọn kết quả (%1$d)</string>
+    <string name="apps_batch_deselect_results_fmt">Bỏ chọn kết quả (%1$d)</string>
+    <string name="apps_batch_clear_selection">Xóa</string>
+    <string name="speed_tier_10mbps_title">10 Mbps · Tốc độ cao</string>
+    <string name="speed_tier_10mbps_desc">Video HD mượt &amp; tải tệp nhanh</string>
+    <string name="profiles_auto_hint_off">Chọn tốc độ bất kỳ bên dưới để tự động bật Tự động chuyển.</string>
+    <string name="cd_speed_scale_slider">Thang giới hạn tốc độ từ 300 Kbps đến 100 Mbps</string>
+    <string name="action_apply_speed_fmt">Áp dụng %1$s</string>
+    <string name="quick_picker_custom_scale_title">Tốc độ tùy chỉnh</string>
+    <string name="action_test_speed">Đo tốc độ</string>
+    <string name="action_stop_test">Dừng đo</string>
+    <string name="action_test_again">Đo lại</string>
+    <string name="speed_test_pinging">Đang đo độ trễ…</string>
+    <string name="speed_test_downloading">Đang đo tải xuống…</string>
+    <string name="speed_test_uploading">Đang đo tải lên…</string>
+    <string name="speed_test_ping_fmt">Ping %1$d ms</string>
+    <string name="speed_test_via_vpn_fmt">Ping %1$d ms · Qua Kiểm soát Tốc độ</string>
+    <string name="speed_test_line_speed_fmt">Ping %1$d ms · Tốc độ đường truyền gốc</string>
+    <string name="speed_test_error_no_internet">Không có kết nối internet để đo tốc độ.</string>
+    <string name="speed_test_error_timeout">Quá thời gian đo tốc độ. Vui lòng thử lại.</string>
+    <string name="speed_test_error_server">Không thể kết nối máy chủ đo tốc độ. Vui lòng thử lại.</string>
+    <string name="live_active_apps_title">Ứng dụng đang dùng mạng</string>
+    <string name="live_active_apps_title_session">Dùng nhiều nhất phiên</string>
+    <string name="live_active_apps_title_download">Tải xuống nhiều nhất</string>
+    <string name="live_active_apps_title_upload">Tải lên nhiều nhất</string>
+    <string name="live_active_apps_filter_live">Trực tiếp</string>
+    <string name="live_active_apps_filter_session">Phiên</string>
+    <string name="live_active_apps_filter_download">Tải xuống</string>
+    <string name="live_active_apps_filter_upload">Tải lên</string>
+    <string name="live_active_apps_idle">Hiện không có ứng dụng nào dùng dữ liệu</string>
+    <string name="live_active_apps_empty_lens">Chưa ghi nhận lưu lượng ở chế độ xem này</string>
+    <string name="live_active_apps_view_session_fmt">Xem phiên (%1$d)</string>
+    <string name="live_active_apps_show_more_fmt">Hiện tất cả (+%1$d)</string>
+    <string name="live_active_apps_show_less">Thu gọn</string>
+    <string name="app_android_system">Hệ thống Android</string>
+    <string name="label_blocked_short">Cắt</string>
+    <string name="stepper_blocked">Cắt</string>
+    <string name="speed_tier_blocked_title">0 · Ngắt Internet</string>
+    <string name="speed_tier_blocked_desc">Không truy cập internet</string>
+    <string name="notif_title_blocked">Đã ngắt internet (0)</string>
+    <string name="snackbar_limit_blocked_live">Đã ngắt internet (0) — nhấn + hoặc trượt để mở lại</string>
+    <string name="snackbar_limit_blocked_idle">Đã lưu chế độ ngắt mạng (0) — nhấn Bắt đầu để kích hoạt</string>
+    <string name="action_block_internet">Chặn Internet</string>
+    <string name="action_block_selected_fmt">Chặn %1$d ứng dụng</string>
+    <string name="action_apply_open_selected_fmt">Áp dụng ∞ Mở cho %1$d ứng dụng</string>
+    <string name="settings_check_updates_title">Kiểm tra cập nhật</string>
+    <string name="update_current_version_fmt">Phiên bản %1$s</string>
+    <string name="update_status_checking">Đang kiểm tra Google Play…</string>
+    <string name="update_status_up_to_date">Bạn đang dùng phiên bản mới nhất</string>
+    <string name="update_status_available">Đã có phiên bản mới hơn</string>
+    <string name="update_status_downloading">Đang tải bản cập nhật…</string>
+    <string name="update_status_downloading_fmt">Đang tải bản cập nhật… %1$d%%</string>
+    <string name="update_status_downloaded_tap">Bản cập nhật sẵn sàng — nhấn để khởi động lại</string>
+    <string name="update_status_blocked_short">Tăng tốc độ trên 0 để cập nhật</string>
+    <string name="update_badge_new">Mới</string>
+    <string name="update_ready_title">Bản cập nhật sẵn sàng</string>
+    <string name="update_ready_message">Ứng dụng sẽ khởi động lại nhanh để cài đặt. Kiểm soát tốc độ có thể tạm dừng trong giây lát.</string>
+    <string name="update_blocked_by_zero_speed">Internet đang bị ngắt (0). Hãy tăng tốc độ hoặc tạm dừng kiểm soát để tải bản cập nhật.</string>
+    <string name="update_not_supported_source">Cập nhật trong ứng dụng chỉ hỗ trợ bản cài đặt từ Google Play.</string>
+    <string name="update_check_failed">Hiện không thể kiểm tra bản cập nhật.</string>
+    <string name="action_restart">Khởi động lại</string>
+    <string name="settings_rate_app_title">Đánh giá ứng dụng</string>
+    <string name="settings_rate_app_desc">Chia sẻ đánh giá của bạn trên Google Play</string>
+    <string name="settings_standby_notif_title">Thông báo bật nhanh</string>
+    <string name="settings_standby_notif_desc">Giữ thông báo im lặng khi không hoạt động để bật nhanh bằng một chạm.</string>
+    <string name="settings_standby_notif_perm_required">Bật quyền thông báo để hiển thị lối tắt bật nhanh.</string>
+    <string name="notif_standby_channel_name">Lối tắt bật nhanh</string>
+    <string name="notif_standby_channel_desc">Nhắc nhở im lặng tùy chọn hiển thị khi Kiểm soát Tốc độ đang tắt để bật nhanh 1 chạm.</string>
+    <string name="notif_standby_title">Kiểm soát Tốc độ đang dừng</string>
+    <string name="notif_standby_content_fmt">Nhấn Bắt đầu để giới hạn tốc độ ở %1$s</string>
+    <string name="notif_standby_content_blocked">Nhấn Bắt đầu để bật chế độ Ngắt mạng (0)</string>
+    <string name="notif_action_start_short">Bắt đầu</string>
+    <string name="notif_action_hide_short">Ẩn</string>
+    <string name="tile_subtitle_blocked_active">Ngắt (0)</string>
+    <string name="tile_subtitle_connecting">Đang bật…</string>
+    <string name="tile_subtitle_disconnecting">Đang tắt…</string>
+    <string name="tile_subtitle_idle_fmt">Tắt · %1$s</string>
+    <string name="settings_quick_tile_added_desc">Đã thêm vào Cài đặt nhanh · Nhấn giữ ô để mở ứng dụng.</string>
+    <string name="settings_quick_tile_added_badge">Đã thêm</string>
+    <string name="settings_quick_tile_msg_added">Đã thêm ô Cài đặt nhanh</string>
+    <string name="settings_quick_tile_msg_already_added">Ô đã có trong Cài đặt nhanh</string>
+    <string name="settings_quick_tile_guide_title">Thêm ô Cài đặt nhanh</string>
+    <string name="settings_quick_tile_guide_body">1. Vuốt xuống hai lần từ cạnh trên màn hình.\n2. Nhấn biểu tượng Chỉnh sửa (cây bút).\n3. Kéo “Giới hạn tốc độ” lên khu vực ô đang dùng.\n\nMẹo: Nhấn giữ ô bất cứ lúc nào để mở ứng dụng.</string>
+    <string name="smart_rec_cellular_fmt">Tốc độ đường truyền di động là %1$s — giới hạn 4 Mbps giúp tiết kiệm dữ liệu mà vẫn xem video HD mượt.</string>
+    <string name="smart_rec_wifi_fmt">Tốc độ đường truyền Wi-Fi là %1$s — giới hạn 8 Mbps giúp mạng mượt mà cho các thiết bị khác.</string>
+    <string name="smart_rec_slow_line_fmt">Tốc độ đường truyền hiện đang chậm (%1$s) — chuyển sang ∞ Mở để tránh bóp băng thông thêm.</string>
+    <string name="smart_rec_apply_mbps_fmt">Áp dụng %1$s</string>
+    <string name="smart_rec_apply_unlimited">Chuyển sang ∞ Mở</string>
+    <string name="smart_insight_badge_screen_off">Hao hụt ngầm khi tắt màn hình</string>
+    <string name="smart_insight_badge_upload">Tải lên nền dung lượng lớn</string>
+    <string name="smart_insight_badge_dominant">Cảnh báo tiêu thụ thông minh</string>
+    <string name="smart_insight_badge_tip">Mẹo dữ liệu di động</string>
+    <string name="smart_insight_screen_off_body_fmt">%1$s đã dùng %2$s khi màn hình của bạn đang tắt.</string>
+    <string name="smart_insight_upload_body_fmt">%1$s đã tải lên %2$s trong phiên này.</string>
+    <string name="smart_insight_dominant_body_fmt">%1$s chiếm %2$d%% tổng lưu lượng phiên (%3$s).</string>
+    <string name="smart_insight_cellular_body_fmt">Bạn đã dùng %1$s dữ liệu di động — bật Tiết kiệm Dữ liệu Video để tự động giảm chất lượng video.</string>
+    <string name="smart_insight_action_limit_fmt">Giới hạn %1$s</string>
+    <string name="smart_insight_action_block">Chặn</string>
+    <string name="smart_insight_action_enable_video_saver">Bật Tiết kiệm Dữ liệu Video</string>
+    <string name="smart_insight_badge_anomaly">Tăng đột biến hôm nay</string>
+    <string name="smart_insight_anomaly_body_fmt">%1$s đã dùng %2$s hôm nay (gấp %3$d× trung bình ngày).</string>
+    <string name="scenario_auto_personal">Tự động</string>
+    <string name="scenario_auto_restored">Đã khôi phục quy tắc ứng dụng cá nhân của bạn</string>
+    <string name="scenario_data_saver">Tiết kiệm</string>
+    <string name="scenario_gaming">Ping Game</string>
+    <string name="scenario_night">Ban đêm</string>
+    <string name="scenario_applied_fmt">Đã áp dụng chế độ %1$s</string>
+    <string name="budget_guard_title">Bảo vệ dữ liệu di động hàng ngày</string>
+    <string name="budget_guard_wifi_title">Bảo vệ dữ liệu Wi-Fi hàng ngày</string>
+    <string name="budget_guard_compact_title">Bảo vệ dữ liệu ngày</string>
+    <string name="budget_guard_subtitle" formatted="false">Tự giảm xuống 1 Mbps ở 80% và 300 Kbps ở 100%.</string>
+    <string name="budget_off">Tắt</string>
+    <string name="budget_used_fmt">Đã dùng %1$s / %2$s hôm nay</string>
+    <string name="budget_stage_normal">Trong hạn mức ngày</string>
+    <string name="budget_stage_warning" formatted="false">Đã đạt 80% — tự động giới hạn 1 Mbps</string>
+    <string name="budget_stage_exceeded" formatted="false">Đã đạt 100% — tự động giới hạn 300 Kbps (vẫn giữ cuộc gọi)</string>
+    <string name="budget_eta_mins_fmt">Theo tốc độ hiện tại: còn ~%1$d phút</string>
+    <string name="weekly_top_apps_title">Ứng dụng dùng nhiều nhất (7 ngày qua)</string>
+    <string name="settings_custom_scenarios_title">Tùy chỉnh Chế độ Thông minh</string>
+    <string name="settings_custom_scenarios_auto_desc">Tự động theo danh mục ứng dụng</string>
+    <string name="settings_custom_scenarios_count_fmt">Đã tùy chỉnh %1$d chế độ</string>
+    <string name="settings_custom_badge">Tùy chỉnh</string>
+    <string name="settings_auto_badge">Tự động</string>
+    <string name="settings_scenario_hint_saver">Các ứng dụng đã chọn bị giới hạn (1–2 Mbps) trong khi tốc độ chung là 4 Mbps.</string>
+    <string name="settings_scenario_hint_gaming">Các ứng dụng đã chọn giữ ∞ Mở trong khi mọi ứng dụng khác bị giới hạn 300 Kbps để giữ Ping ổn định.</string>
+    <string name="settings_scenario_hint_night">Các ứng dụng đã chọn bị chặn (0) qua đêm trong khi các ứng dụng khác giữ ở 300 Kbps.</string>
+    <string name="settings_scenario_selected_count_fmt">Đã chọn %1$d</string>
+    <string name="settings_scenario_reset_auto">Đặt lại Tự động</string>
+    <string name="settings_scenario_no_apps">Không tìm thấy ứng dụng phù hợp</string>
+    <string name="settings_scenario_apps_saved">Đã lưu ứng dụng cho chế độ thông minh</string>
+    <string name="settings_scenario_reset_auto_msg">Đã khôi phục chế độ về tự động nhận diện</string>
+    <string name="action_save">Lưu</string>
+</resources>

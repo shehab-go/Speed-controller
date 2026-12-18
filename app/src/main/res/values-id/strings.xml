@@ -1,0 +1,511 @@
+<resources>
+    <string name="app_name">Pengontrol Kecepatan</string>
+    <string name="tile_speed_control">Batas Kecepatan</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">Kontrol</string>
+    <string name="nav_apps">Aplikasi</string>
+    <string name="nav_profiles">Jaringan</string>
+    <string name="nav_settings">Setelan</string>
+
+    <!-- VPN Connection States -->
+    <string name="status_disconnected">Proteksi Nonaktif</string>
+    <string name="status_connecting">Memulai VPN Lokal…</string>
+    <string name="status_connected">Kontrol Kecepatan Aktif</string>
+    <string name="status_disconnecting">Menghentikan VPN Lokal…</string>
+    <string name="status_error">Kesalahan VPN</string>
+    <string name="status_subtitle_idle">Ketuk untuk mengaktifkan pembatasan kecepatan lokal tanpa server eksternal</string>
+    <string name="status_subtitle_connected">Merutekan lalu lintas secara lokal di perangkat</string>
+
+    <!-- Actions -->
+    <string name="action_start_vpn">Mulai Kontrol Kecepatan</string>
+    <string name="action_stop_vpn">Hentikan Kontrol</string>
+    <string name="action_retry">Coba Lagi</string>
+    <string name="action_apply">Terapkan</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_dismiss">Tutup</string>
+    <string name="action_clear_filter">Hapus Pencarian &amp; Filter</string>
+    <string name="action_grant_and_continue">Izinkan &amp; Lanjutkan</string>
+    <string name="action_custom_limit">Kecepatan Kustom</string>
+    <string name="action_reset_app_limit">Gunakan Batas Global</string>
+    <string name="action_enable_video_saver">Aktifkan Penghemat Video</string>
+    <string name="action_disable_video_saver">Nonaktifkan</string>
+
+    <!-- Contextual Smart Tips & Badges -->
+    <string name="smart_video_card_title">Penghemat Data Video Pintar</string>
+    <string name="smart_video_card_desc">YouTube dan TikTok melewati batas kecepatan menggunakan QUIC. Aktifkan penghemat data video agar resolusi video menyesuaikan secara otomatis.</string>
+    <string name="smart_video_card_active_title">Penghemat Data Video Aktif</string>
+    <string name="smart_video_card_active_desc">Resolusi video di YouTube dan TikTok disesuaikan secara ketat dengan batas kecepatan Anda untuk menghemat kuota.</string>
+    <string name="badge_profile_wifi">Profil Wi-Fi Aktif</string>
+    <string name="badge_profile_cellular">Profil Data Seluler Aktif</string>
+
+    <!-- Speed & Metrics -->
+    <string name="label_download">Unduh</string>
+    <string name="label_upload">Unggah</string>
+    <string name="label_unlimited">Tak Terbatas</string>
+    <string name="label_live_traffic">Lalu Lintas Langsung</string>
+    <string name="label_session_total">Total Sesi</string>
+    <string name="label_active_sessions">Aliran Aktif</string>
+    <string name="label_quick_presets">Preset Kecepatan Cepat</string>
+
+    <!-- Presets (Fast.com standard) -->
+    <string name="preset_unlimited">Tak Terbatas</string>
+    <string name="preset_ultra_saver_300k">300 Kbps · Ultra Hemat</string>
+    <string name="preset_ultra_light">Ultra Ringan (1 Mbps)</string>
+    <string name="preset_social_lite">Sosial &amp; Browsing (2 Mbps)</string>
+    <string name="preset_data_saver">Penghemat Data (4 Mbps)</string>
+    <string name="preset_sd_stream">Video SD (8 Mbps)</string>
+    <string name="preset_hd_cap">Cepat / HD (15 Mbps)</string>
+    <string name="preset_custom">Kustom</string>
+
+    <!-- Prominent VPN Disclosure -->
+    <string name="disclosure_title">Pemberitahuan Izin VPN Lokal</string>
+    <string name="disclosure_body" formatted="false">Pengontrol Kecepatan menggunakan VpnService Android untuk membuat antarmuka virtual 100% lokal di perangkat. Semua pemeriksaan lalu lintas dan pembatasan bandwidth berjalan sepenuhnya di ponsel Anda—tidak ada data yang dikirim ke server VPN eksternal atau pihak ketiga.</string>
+    <string name="disclosure_bullet_local" formatted="false">100% pengaturan paket di perangkat (tanpa server jarak jauh)</string>
+    <string name="disclosure_bullet_privacy">Tanpa pencatatan lalu lintas atau pengumpulan data pribadi</string>
+    <string name="disclosure_bullet_control">Memerlukan notifikasi persisten saat aktif</string>
+    <string name="disclosure_system_hint">Selanjutnya, Android akan menampilkan dialog keamanan sistem standar. Ketuk \"OK\" untuk mulai mengatur lalu lintas dengan aman.</string>
+
+    <!-- Custom Speed Sheet -->
+    <string name="custom_speed_title">Batas Kecepatan Kustom</string>
+    <string name="custom_speed_dl_label">Kecepatan Unduh Maks</string>
+    <string name="custom_speed_ul_label">Kecepatan Unggah Maks</string>
+    <string name="custom_speed_zero_hint">Masukkan 0 untuk tak terbatas</string>
+    <string name="custom_speed_invalid">Masukkan angka non-negatif yang valid</string>
+
+    <!-- Apps Screen -->
+    <string name="apps_search_hint">Cari aplikasi terpasang…</string>
+    <string name="apps_filter_all">Semua</string>
+    <string name="apps_filter_only">Dipilih</string>
+    <string name="apps_filter_exclude">Kecualikan</string>
+    <string name="apps_empty_title">Tidak Ada Aplikasi Cocok</string>
+    <string name="apps_empty_desc">Coba kata kunci lain atau hapus filter aktif.</string>
+    <string name="apps_error_title">Gagal Memuat Aplikasi</string>
+    <string name="apps_per_app_supported">Ketuk aplikasi untuk membatasi atau memblokir kecepatannya</string>
+    <string name="apps_per_app_legacy_note">Batas kecepatan kustom per aplikasi memerlukan Android 10+. Di versi Android ini, gunakan pilihan sertakan/kecualikan.</string>
+    <string name="apps_badge_custom">Batas Kustom</string>
+
+    <!-- Profiles Screen -->
+    <string name="profiles_title">Jaringan</string>
+    <string name="profiles_auto_toggle_title">Beralih Otomatis per Jaringan</string>
+    <string name="profiles_auto_toggle_desc">Gunakan kecepatan berbeda secara otomatis di Wi-Fi dan Data Seluler.</string>
+    <string name="profiles_wifi_title">Kecepatan Wi-Fi</string>
+    <string name="profiles_cellular_title">Kecepatan Data Seluler</string>
+    <string name="profiles_empty_note">Beralih otomatis nonaktif. Preset dasbor berlaku untuk semua jaringan.</string>
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_cellular">Data Seluler</string>
+    <string name="network_other">Jaringan Lain</string>
+    <string name="network_none">Offline</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Setelan</string>
+    <string name="settings_language_title">Bahasa Aplikasi</string>
+    <string name="settings_language_picker_title">Pilih Bahasa Aplikasi</string>
+    <string name="settings_language_search_hint">Cari bahasa…</string>
+    <string name="settings_language_desc">Pilih bahasa pilihan Anda atau ikuti bahasa sistem.</string>
+    <string name="settings_language_system">Default Sistem</string>
+    <string name="settings_language_ar">العربية (Arab)</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_theme_title">Mode Tema</string>
+    <string name="settings_theme_desc">Pilih tampilan favorit Anda atau ikuti tema sistem.</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_light">Terang</string>
+    <string name="settings_theme_dark">Gelap</string>
+    <string name="settings_unit_title">Unit Kecepatan Tampilan</string>
+    <string name="settings_block_quic_title">Paksa TCP untuk Video Web/Browser (Blokir QUIC UDP:443)</string>
+    <string name="settings_block_quic_desc">Membuat Chrome dan aplikasi video beralih ke TCP agar batas kecepatan bekerja efektif tanpa memboroskan kuota seluler.</string>
+    <string name="settings_metered_title">Kurangi Data Latar Belakang</string>
+    <string name="settings_metered_desc">Meminta aplikasi menjeda sinkronisasi latar belakang berat dan unduhan otomatis.</string>
+    <string name="settings_engine_info_title">Penghemat Data &amp; Koneksi</string>
+    <string name="settings_engine_info_desc">Menggunakan stack lwIP TCP/IP native + Token Bucket pacing untuk kontrol bandwidth berbeban rendah.</string>
+    <string name="settings_disclosure_review">Tinjau Pemberitahuan Privasi VPN</string>
+
+    <!-- Errors -->
+    <string name="error_permission_denied">Izin VPN ditolak. Harap izinkan permintaan VPN sistem untuk mengontrol kecepatan.</string>
+    <string name="error_revoked">Koneksi VPN dicabut oleh sistem atau digantikan oleh aplikasi VPN lain.</string>
+    <string name="error_tun_failed">Gagal membuat antarmuka jaringan TUN lokal.</string>
+    <string name="error_native_failed">Mesin pengatur lalu lintas native mengalami kesalahan.</string>
+    <string name="error_foreground_not_allowed">Sistem mencegah layanan latar depan VPN dimulai dari latar belakang.</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">Status Kontrol Kecepatan</string>
+    <string name="notif_channel_desc">Menampilkan batas kecepatan internet langsung dan tombol henti cepat saat VPN aktif.</string>
+    <string name="notif_title_active">Kontrol Kecepatan Aktif</string>
+    <string name="notif_content_limits">DL: %1$s · UL: %2$s</string>
+    <string name="notif_action_toggle_unlimited">Setel Tak Terbatas</string>
+    <string name="notif_action_resume_limit">Terapkan Batas</string>
+
+    <!-- Phase 1 UI/UX Evolution -->
+    <string name="label_magnetic_speed_slider">Pemilih Kecepatan Magnetik Pintar</string>
+    <string name="label_speed_dial_limit">Batas: %1$s</string>
+    <string name="label_balanced_upload">Unggah Seimbang Otomatis (50%)</string>
+    <string name="label_advanced_manual_input">Input manual</string>
+    <string name="speed_tier_300k_title">300 Kbps · Ultra Hemat</string>
+    <string name="speed_tier_300k_desc">Hemat maksimal untuk chat &amp; teks</string>
+    <string name="speed_tier_1mbps_title">1 Mbps · Browsing Ringan</string>
+    <string name="speed_tier_1mbps_desc">Hemat data untuk panggilan &amp; chat</string>
+    <string name="speed_tier_2mbps_title">2 Mbps · Sosial Ringan</string>
+    <string name="speed_tier_2mbps_desc">Browsing &amp; media sosial lancar</string>
+    <string name="speed_tier_4mbps_title">4 Mbps · Penghemat Data</string>
+    <string name="speed_tier_4mbps_desc">Web &amp; video seimbang</string>
+    <string name="speed_tier_8mbps_title">8 Mbps · Streaming Cepat</string>
+    <string name="speed_tier_8mbps_desc">1080p lancar &amp; web cepat</string>
+    <string name="speed_tier_15mbps_title">15 Mbps · Kecepatan Turbo</string>
+    <string name="speed_tier_15mbps_desc">Game &amp; unduhan cepat</string>
+    <string name="speed_tier_25mbps_title">25 Mbps · Ultra Turbo</string>
+    <string name="speed_tier_25mbps_desc">Unduhan besar super cepat</string>
+    <string name="speed_tier_unlimited_title">Tak Terbatas · Kecepatan Penuh</string>
+    <string name="speed_tier_unlimited_desc">Kecepatan jaringan penuh</string>
+    <string name="action_apply_speed">Terapkan Sekarang</string>
+
+    <!-- Phase 2: App Center Overhaul -->
+    <string name="category_all">Semua</string>
+    <string name="category_social">Sosial</string>
+    <string name="category_media">Video &amp; Media</string>
+    <string name="category_games">Game</string>
+    <string name="category_tools">Alat &amp; Web</string>
+    <string name="category_system">Sistem</string>
+    <string name="batch_action_title">Kontrol Massal: %1$s</string>
+    <string name="batch_action_hint">Atur batas kecepatan untuk semua aplikasi di kategori ini dalam 1 ketukan</string>
+    <string name="badge_app_global">Otomatis</string>
+    <string name="badge_app_unlimited">∞ Bebas</string>
+    <string name="badge_app_blocked">Diblokir</string>
+    <string name="quick_picker_title">Kecepatan Aplikasi</string>
+    <string name="quick_picker_subtitle">Kontrol kecepatan aplikasi</string>
+    <string name="tier_blocked_title">Blokir</string>
+    <string name="tier_unlimited_title">Bebas ∞</string>
+    <string name="tier_blocked_desc">Cegah aplikasi sepenuhnya agar tidak menggunakan data internet</string>
+    <string name="tier_default_title">Otomatis</string>
+    <string name="tier_default_desc">Mengikuti batas kecepatan yang dipilih di Dasbor</string>
+
+    <!-- UI Polish & Full Localization Strings -->
+    <string name="dashboard_header_title">Pengontrol Kecepatan</string>
+    <string name="dashboard_header_subtitle">Pengaturan bandwidth lokal di perangkat tanpa server eksternal</string>
+    <string name="network_status_connected_wifi">Terhubung via Wi-Fi</string>
+    <string name="network_status_wifi">Jaringan Wi-Fi</string>
+    <string name="network_status_connected_cellular">Terhubung via Data Seluler</string>
+    <string name="network_status_cellular">Data Seluler</string>
+    <string name="network_status_connected_other">Terhubung via Jaringan</string>
+    <string name="network_status_other">Jaringan Lain</string>
+    <string name="network_status_offline">Tidak Ada Koneksi Internet</string>
+    <string name="network_subtitle_active">Kontrol Kecepatan Aktif · %1$s</string>
+    <string name="network_subtitle_no_internet">Tidak ada koneksi internet aktif</string>
+    <string name="network_subtitle_idle">Kontrol Nonaktif · Kecepatan Jalur Default</string>
+    <string name="badge_active_text">Aktif</string>
+    <string name="label_download_speed">Kecepatan Unduh</string>
+    <string name="label_upload_speed">Kecepatan Unggah</string>
+    <string name="label_speed_limit_fmt">Batas: %1$s</string>
+    <string name="label_tier_unlimited_symbol">∞ Tak Terbatas</string>
+
+    <string name="stepper_title">Batas Kecepatan</string>
+    <string name="stepper_unlimited">Tak Terbatas</string>
+    <string name="stepper_open">Bebas</string>
+    <string name="status_off">MATI</string>
+    <string name="cd_decrease_speed_limit">Kurangi batas kecepatan</string>
+    <string name="cd_increase_speed_limit">Tingkatkan batas kecepatan</string>
+
+    <string name="profiles_auto_enabled_desc">Aktif: Profil kecepatan diterapkan otomatis sesuai jaringan aktif</string>
+    <string name="profiles_auto_disabled_desc">Mati: Batas kecepatan yang sama berlaku untuk semua jaringan</string>
+    <string name="profiles_wifi_subtitle">Untuk unduhan &amp; browsing cepat di rumah dan kantor</string>
+    <string name="profiles_cellular_subtitle">Untuk menghemat kuota data seluler 4G/5G dan mencegah pemborosan</string>
+    <string name="profiles_connected_now">Terhubung Sekarang</string>
+    <string name="profiles_current_speed_label">Kecepatan Terpasang Saat Ini:</string>
+    <string name="profiles_select_speed_title">Pilih kecepatan dalam 1 ketukan:</string>
+    <string name="profiles_unlimited_speed">Tak Terbatas</string>
+    <string name="profiles_custom_speed">Kustom…</string>
+    <string name="profiles_enable_auto_cta">Aktifkan Beralih Otomatis</string>
+    <string name="profiles_dl_ul_summary">DL %1$s · UL %2$s</string>
+
+    <string name="settings_header_desc">Tema, bahasa, penghemat data, dan opsi privasi</string>
+    <string name="settings_done">Selesai</string>
+    <string name="settings_calibrator_title">Preset Penghemat Data Rekomendasi</string>
+    <string name="settings_calibrator_desc">Menerapkan batas seimbang 4 Mbps unduh / 2 Mbps unggah dan mengaktifkan penghemat data video lokal dalam satu ketukan.</string>
+    <string name="settings_calibrate_btn">Terapkan Preset Rekomendasi (4 Mbps)</string>
+    <string name="settings_unit_title_fast">Unit Pengukuran Kecepatan Terpadu</string>
+    <string name="settings_unit_desc_fast">Semua kecepatan disatukan ke standar global Fast.com (Mbps &amp; Kbps)</string>
+    <string name="settings_theme_header">Tampilan &amp; Bahasa</string>
+    <string name="settings_lang_ar">العربية</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_system">Otomatis</string>
+    <string name="settings_video_saver_title">Penghemat Data Video</string>
+    <string name="settings_video_saver_desc">Menurunkan kualitas video YouTube &amp; TikTok secara otomatis untuk menghemat kuota.</string>
+    <string name="settings_local_processing" formatted="false">100% pemrosesan lokal di perangkat tanpa server eksternal</string>
+    <string name="settings_view_details">Lihat Detail</string>
+    <string name="settings_calibration_success">Preset rekomendasi diterapkan! Diatur ke Penghemat Data (4 Mbps DL / 2 Mbps UL) dengan penghemat data video aktif.</string>
+
+    <!-- Google Play Policy & Privacy Compliance -->
+    <string name="label_privacy_policy">Kebijakan Privasi</string>
+    <string name="privacy_policy_title">Privasi &amp; Keamanan Data</string>
+    <string name="privacy_policy_full_text" formatted="false">Pengontrol Kecepatan (oleh ShehabGo) dirancang dari awal untuk menghormati privasi digital Anda:\n\n1. 100% Pemrosesan di Perangkat:\nSemua analisis paket, kontrol laju TCP/IP, dan pembatasan bandwidth berjalan sepenuhnya secara lokal di ponsel Anda menggunakan loopback VpnService Android. Lalu lintas internet Anda tidak pernah dirutekan ke server VPN eksternal atau proxy.\n\n2. Tanpa Pencatatan Data:\nKami tidak mengumpulkan, memantau, menyimpan, atau mengirimkan riwayat penjelajahan, situs yang dikunjungi, alamat IP, kueri DNS, atau payload aplikasi Anda.\n\n3. Metrik Sementara Real-Time:\nMetrik kecepatan (throughput unduh/unggah) dihitung murni di RAM saat pengontrol aktif dan langsung dihapus saat Anda menghentikan VPN.\n\n4. Tanpa Iklan &amp; Tanpa Pelacak:\nAplikasi ini tidak mengandung jaringan iklan dan tidak menggunakan SDK analitik pihak ketiga.\n\n5. Izin yang Digunakan:\n• BIND_VPN_SERVICE: Untuk mengatur paket secara lokal.\n• FOREGROUND_SERVICE: Untuk menjaga pengaturan lalu lintas tetap aktif dengan notifikasi langsung.\n• POST_NOTIFICATIONS: Untuk menampilkan kecepatan real-time.\n\nKontak: shehabadal9999@gmail.com</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Lewati</string>
+    <string name="onboarding_next">Lanjut</string>
+    <string name="onboarding_get_started">Mulai</string>
+    <string name="onboarding_page1_title">Kontrol Kecepatan Internet Anda</string>
+    <string name="onboarding_page1_desc">Pilih batas kecepatan, ketuk Mulai, dan hentikan pemborosan data seluler seketika.</string>
+    <string name="onboarding_page2_title" formatted="false">100% Lokal &amp; Pribadi</string>
+    <string name="onboarding_page2_desc">Berjalan sepenuhnya di ponsel Anda — tanpa server eksternal, tanpa log, tanpa iklan.</string>
+    <string name="onboarding_page3_title">Aturan Per-Aplikasi &amp; Wi-Fi / 5G</string>
+    <string name="onboarding_page3_desc">Atur batas kustom per aplikasi dan ganti kecepatan otomatis antara Wi-Fi dan Data Seluler.</string>
+
+    <!-- Unified UX, Dashboard & Session Summary -->
+    <string name="mini_bar_active_fmt">Aktif · %1$s</string>
+    <string name="mini_bar_stop">Hentikan</string>
+    <string name="snackbar_limit_applied_live">Batas kecepatan diperbarui ke %1$s</string>
+    <string name="snackbar_limit_saved_idle">Batas disimpan (%1$s) — ketuk Mulai untuk mengaktifkan</string>
+    <string name="preset_ultra_turbo">Ultra Turbo (25 Mbps)</string>
+    <string name="stepper_custom_label">Batas Kustom</string>
+    <string name="sparkline_waiting_traffic">Menunggu lalu lintas jaringan…</string>
+    <string name="last_session_title">Ringkasan Sesi Terakhir</string>
+    <string name="last_session_duration_fmt">Durasi: %1$s</string>
+    <string name="custom_upload_ratio_title">Rasio Unggah Cepat</string>
+    <string name="custom_upload_half">Seimbang (50%)</string>
+    <string name="custom_upload_equal">Sama dengan DL</string>
+    <string name="custom_upload_unlimited">Tak Terbatas</string>
+    <string name="video_saver_compact_on">Penghemat Data Video: Aktif</string>
+    <string name="video_saver_compact_off">Penghemat Data Video: Mati</string>
+
+    <!-- Apps UX Overhaul -->
+    <string name="category_modified">Diubah (%1$d)</string>
+    <string name="apps_batch_control_btn">Kontrol Massal</string>
+    <string name="apps_reset_all_btn">Reset Semua</string>
+    <string name="apps_reset_all_title">Reset Semua Batas Per-Aplikasi?</string>
+    <string name="apps_reset_all_desc">Semua batas kecepatan kustom per aplikasi dan blokir internet akan dihapus dan kembali ke batas global.</string>
+    <string name="apps_batch_block_confirm_title">Blokir %1$d Aplikasi?</string>
+    <string name="apps_batch_block_confirm_desc">Ini akan mencegah semua %1$d aplikasi di \"%2$s\" mengakses internet saat Kontrol Kecepatan aktif.</string>
+    <string name="action_confirm_block">Blokir Aplikasi</string>
+    <string name="action_undo">Urungkan</string>
+    <string name="snackbar_batch_applied">Memperbarui %1$d aplikasi di %2$s</string>
+    <string name="snackbar_apps_reset">Semua batas per aplikasi direset</string>
+    <string name="apps_pending_changes_fmt">Perubahan perutean tertunda (%1$d)</string>
+    <string name="apps_apply_changes_btn">Terapkan Sekarang</string>
+    <string name="apps_only_selected_empty_warning">Belum ada aplikasi dipilih. Dalam mode \"Hanya Dipilih\", tidak ada lalu lintas yang dibatasi hingga Anda memilih setidaknya satu aplikasi.</string>
+    <string name="badge_app_excluded">Dikecualikan</string>
+    <string name="badge_app_not_targeted">Dilewati</string>
+
+    <!-- Live Notification & Pro Settings -->
+    <string name="notif_title_active_limit">Pengontrol Kecepatan · %1$s</string>
+    <string name="notif_title_unlimited_temp">Pengontrol Kecepatan · Tak Terbatas</string>
+    <string name="notif_content_live">↓ %1$s · ↑ %2$s · %3$s</string>
+    <string name="notif_action_unlock_short">Tak Terbatas</string>
+    <string name="notif_action_limit_short">Batasi Lagi</string>
+    <string name="notif_action_stop_short">Hentikan</string>
+    <string name="settings_reliability_header">Keandalan Latar Belakang &amp; Sistem</string>
+    <string name="settings_battery_title">Optimasi Baterai</string>
+    <string name="settings_battery_exempt">Tidak dibatasi — terlindungi dari penghentian latar belakang</string>
+    <string name="settings_battery_restricted">Dioptimalkan — sistem dapat menghentikan VPN di latar belakang</string>
+    <string name="settings_battery_action">Atur</string>
+    <string name="settings_always_on_title">Tetap Berjalan Otomatis</string>
+    <string name="settings_always_on_desc">Buka setelan VPN Android untuk mengaktifkan proteksi Selalu Aktif.</string>
+    <string name="settings_open_system">Buka</string>
+    <string name="settings_notif_perm_title">Izin Notifikasi Nonaktif</string>
+    <string name="settings_notif_perm_desc">Aktifkan notifikasi untuk melihat kecepatan langsung dan tombol henti cepat di bilah status.</string>
+    <string name="settings_enable">Aktifkan</string>
+    <string name="settings_quick_tile_title">Ubin Setelan Cepat</string>
+    <string name="settings_quick_tile_desc">Tambahkan ubin tombol ke panel Setelan Cepat sistem Anda.</string>
+    <string name="settings_add_tile_btn">Tambah Ubin</string>
+    <string name="settings_tile_added_msg">Ubin Setelan Cepat ditambahkan!</string>
+    <string name="settings_tile_manual_hint">Tarik Setelan Cepat ke bawah, ketuk Edit, lalu seret \"Batas Kecepatan\" ke ubin aktif Anda.</string>
+    <string name="settings_about_header">Lanjutan &amp; Privasi</string>
+    <string name="settings_open_source_title">Lisensi Sumber Terbuka</string>
+    <string name="settings_open_source_desc">Stack lwIP TCP/IP (BSD 3-Clause) &amp; pustaka AndroidX</string>
+    <string name="settings_open_source_body">lwIP TCP/IP Stack (BSD 3-Clause License)\nCopyright (c) 2001-2004 Swedish Institute of Computer Science.\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.\n2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.\n3. The name of the author may not be used to endorse or promote products derived from this software without specific prior written permission.\n\nAndroidX Jetpack &amp; Kotlin Coroutines\nLicensed under the Apache License, Version 2.0.\n\nIBM Plex Sans Arabic &amp; Manrope Typefaces\nLicensed under the SIL Open Font License, Version 1.1.</string>
+    <string name="settings_contact_support_title">Hubungi Dukungan</string>
+    <string name="settings_contact_support_desc">Kirim masukan atau laporkan masalah ke shehabadal9999@gmail.com</string>
+    <string name="settings_reset_defaults_title">Reset ke Setelan Default</string>
+    <string name="settings_reset_defaults_desc">Pulihkan batas kecepatan default, aturan per aplikasi, dan opsi mesin.</string>
+    <string name="settings_reset_confirm_title">Reset Semua Setelan?</string>
+    <string name="settings_reset_confirm_desc">Ini akan mengembalikan batas kecepatan, aturan per aplikasi, profil jaringan, tema, dan bahasa ke default.</string>
+    <string name="action_reset">Reset</string>
+    <string name="snackbar_settings_reset">Setelan dipulihkan ke default</string>
+    <string name="settings_version_fmt">Versi %1$s (%2$d) · Mesin On-Device</string>
+    <string name="action_open_vpn_settings">Setelan VPN</string>
+
+    <!-- Deduplication & Streamlined UX Labels -->
+    <string name="dashboard_active_network_eyebrow">Jaringan Aktif</string>
+    <string name="dashboard_manage_profiles_hint">Batas kecepatan global · Ketuk untuk profil jaringan</string>
+    <string name="dashboard_auto_profiles_hint">Beralih otomatis aktif · Ketuk untuk kelola profil</string>
+    <string name="profiles_global_limit_title">Batas Global Tunggal Aktif</string>
+    <string name="apps_installed_eyebrow">%1$d Terpasang</string>
+    <string name="settings_privacy_policy_desc" formatted="false">Tanpa pelacakan, tanpa server eksternal — 100% di perangkat</string>
+
+    <!-- v1.1 Simplified UX Strings -->
+    <string name="action_start_short">Mulai</string>
+    <string name="action_stop_short">Stop</string>
+    <string name="action_start_now">Mulai Sekarang</string>
+    <string name="action_custom_short">Kustom</string>
+    <string name="gauge_tap_to_start">Ketuk untuk Mulai</string>
+    <string name="quick_preset_save">1M Hemat</string>
+    <string name="quick_preset_balanced">4M Seimbang</string>
+    <string name="quick_preset_open">∞ Bebas</string>
+    <string name="dashboard_managed_by_wifi">Otomatis: Kecepatan Wi-Fi</string>
+    <string name="dashboard_managed_by_cellular">Otomatis: Kecepatan Seluler</string>
+    <string name="apps_advanced_filters_title">Pilihan Aplikasi</string>
+    <string name="apps_routing_mode_title">Mode Pemilihan</string>
+    <string name="apps_routing_mode_desc">Pilih cara kontrol kecepatan diterapkan ke aplikasi.</string>
+    <string name="apps_selection_badge_count_fmt">%1$d dipilih</string>
+    <string name="apps_selection_badge_all">Semua aktif</string>
+    <string name="apps_mode_hint_all">Kontrol kecepatan berlaku untuk semua aplikasi terpasang.</string>
+    <string name="apps_mode_hint_only">Hanya mengontrol aplikasi terpilih · baterai &amp; panas paling rendah.</string>
+    <string name="apps_mode_hint_exclude">Mengontrol semua aplikasi kecuali yang Anda pilih.</string>
+    <string name="apps_selected_batch_speed_title_fmt">Kecepatan untuk %1$d dipilih</string>
+    <string name="apps_apply_speed_to_selected_fmt">Terapkan %1$s ke %2$d aplikasi</string>
+    <string name="apps_quick_select_title">Pilih cepat per kategori</string>
+    <string name="apps_quick_select_chip_fmt">%1$s (%2$d)</string>
+    <string name="apps_start_picking_cta">Pilih aplikasi dari daftar</string>
+    <string name="apps_clear_selection_full">Hapus semua pilihan</string>
+    <string name="apps_scope_set_speed_fmt">Atur kecepatan (%1$d)</string>
+    <string name="apps_scope_select_all_short">Pilih semua</string>
+    <string name="apps_scope_deselect_all_short">Batal pilih</string>
+    <string name="apps_batch_block_selected_desc">Ini akan mencegah %1$d aplikasi terpilih mengakses internet saat Kontrol Kecepatan aktif.</string>
+    <string name="snackbar_batch_selected_applied">Aturan kecepatan diterapkan ke %1$d aplikasi terpilih</string>
+    <string name="apps_show_offline_system_title">Tampilkan Aplikasi Sistem Offline</string>
+    <string name="apps_show_offline_system_desc">Sertakan aplikasi utilitas seperti Jam, Kamera, atau Kalkulator tanpa izin internet.</string>
+    <string name="apps_status_global">Mengikuti batas global</string>
+    <string name="apps_status_unlimited">Internet tak terbatas</string>
+    <string name="apps_status_custom">Batas kecepatan kustom</string>
+    <string name="apps_status_blocked">Diblokir dari internet</string>
+    <string name="apps_status_excluded">Dikecualikan dari batas</string>
+    <string name="apps_status_not_targeted">Tidak termasuk aplikasi terpilih</string>
+    <string name="apps_active_mode_banner_only">Mode: Hanya Aplikasi Dipilih · Ketuk Filter untuk mengubah</string>
+    <string name="apps_active_mode_banner_exclude">Mode: Kecualikan Aplikasi Dipilih · Ketuk Filter untuk mengubah</string>
+    <string name="apps_selection_scope_only_fmt">Hanya dipilih · %1$d aplikasi</string>
+    <string name="apps_selection_scope_exclude_fmt">Dikecualikan · %1$d aplikasi</string>
+    <string name="apps_batch_select_all_fmt">Pilih semua (%1$d)</string>
+    <string name="apps_batch_deselect_all_fmt">Batal pilih (%1$d)</string>
+    <string name="apps_batch_select_category_fmt">Pilih semua %1$s (%2$d)</string>
+    <string name="apps_batch_deselect_category_fmt">Batal pilih %1$s</string>
+    <string name="apps_batch_select_results_fmt">Pilih hasil (%1$d)</string>
+    <string name="apps_batch_deselect_results_fmt">Batal pilih hasil (%1$d)</string>
+    <string name="apps_batch_clear_selection">Hapus</string>
+    <string name="speed_tier_10mbps_title">10 Mbps · Kecepatan Tinggi</string>
+    <string name="speed_tier_10mbps_desc">Video HD lancar &amp; unduhan cepat</string>
+    <string name="profiles_auto_hint_off">Pilih kecepatan di bawah untuk mengaktifkan Beralih Otomatis.</string>
+    <string name="cd_speed_scale_slider">Skala batas kecepatan dari 300 Kbps hingga 100 Mbps</string>
+    <string name="action_apply_speed_fmt">Terapkan %1$s</string>
+    <string name="quick_picker_custom_scale_title">Kecepatan kustom</string>
+    <string name="action_test_speed">Tes Kecepatan</string>
+    <string name="action_stop_test">Hentikan Tes</string>
+    <string name="action_test_again">Tes Lagi</string>
+    <string name="speed_test_pinging">Mengukur latensi…</string>
+    <string name="speed_test_downloading">Menguji unduhan…</string>
+    <string name="speed_test_uploading">Menguji unggahan…</string>
+    <string name="speed_test_ping_fmt">Ping %1$d ms</string>
+    <string name="speed_test_via_vpn_fmt">Ping %1$d ms · Via Kontrol Kecepatan</string>
+    <string name="speed_test_line_speed_fmt">Ping %1$d ms · Kecepatan Jalur Asli</string>
+    <string name="speed_test_error_no_internet">Tidak ada koneksi internet untuk tes kecepatan.</string>
+    <string name="speed_test_error_timeout">Tes kecepatan kehabisan waktu. Silakan coba lagi.</string>
+    <string name="speed_test_error_server">Tidak dapat menjangkau server tes kecepatan. Coba lagi.</string>
+    <string name="live_active_apps_title">Aplikasi aktif sekarang</string>
+    <string name="live_active_apps_title_session">Penggunaan sesi teratas</string>
+    <string name="live_active_apps_title_download">Unduhan teratas</string>
+    <string name="live_active_apps_title_upload">Unggahan teratas</string>
+    <string name="live_active_apps_filter_live">Langsung</string>
+    <string name="live_active_apps_filter_session">Sesi</string>
+    <string name="live_active_apps_filter_download">Unduh</string>
+    <string name="live_active_apps_filter_upload">Unggah</string>
+    <string name="live_active_apps_idle">Tidak ada aplikasi yang menggunakan data saat ini</string>
+    <string name="live_active_apps_empty_lens">Belum ada lalu lintas tercatat di tampilan ini</string>
+    <string name="live_active_apps_view_session_fmt">Lihat sesi (%1$d)</string>
+    <string name="live_active_apps_show_more_fmt">Lihat semua (+%1$d)</string>
+    <string name="live_active_apps_show_less">Lihat lebih sedikit</string>
+    <string name="app_android_system">Sistem Android</string>
+    <string name="label_blocked_short">Putus</string>
+    <string name="stepper_blocked">Putus</string>
+    <string name="speed_tier_blocked_title">0 · Tanpa Internet</string>
+    <string name="speed_tier_blocked_desc">Tidak ada akses internet</string>
+    <string name="notif_title_blocked">Internet diputus (0)</string>
+    <string name="snackbar_limit_blocked_live">Internet diputus (0) — ketuk + atau geser untuk lanjut</string>
+    <string name="snackbar_limit_blocked_idle">Internet diputus (0) disimpan — ketuk Mulai untuk aktifkan</string>
+    <string name="action_block_internet">Blokir Internet</string>
+    <string name="action_block_selected_fmt">Blokir %1$d aplikasi</string>
+    <string name="action_apply_open_selected_fmt">Terapkan ∞ Bebas ke %1$d aplikasi</string>
+    <string name="settings_check_updates_title">Periksa Pembaruan</string>
+    <string name="update_current_version_fmt">Versi %1$s</string>
+    <string name="update_status_checking">Memeriksa Google Play…</string>
+    <string name="update_status_up_to_date">Anda menggunakan versi terbaru</string>
+    <string name="update_status_available">Versi terbaru tersedia</string>
+    <string name="update_status_downloading">Mengunduh pembaruan…</string>
+    <string name="update_status_downloading_fmt">Mengunduh pembaruan… %1$d%%</string>
+    <string name="update_status_downloaded_tap">Pembaruan siap — ketuk untuk mulai ulang</string>
+    <string name="update_status_blocked_short">Naikkan kecepatan di atas 0 untuk perbarui</string>
+    <string name="update_badge_new">Baru</string>
+    <string name="update_ready_title">Pembaruan Siap</string>
+    <string name="update_ready_message">Aplikasi akan dimulai ulang sebentar untuk memasang. Kontrol kecepatan mungkin terjeda sejenak.</string>
+    <string name="update_blocked_by_zero_speed">Internet diputus (0). Naikkan kecepatan atau jeda kontrol untuk mengunduh pembaruan.</string>
+    <string name="update_not_supported_source">Pembaruan dalam aplikasi hanya tersedia untuk pemasangan dari Google Play.</string>
+    <string name="update_check_failed">Tidak dapat memeriksa pembaruan saat ini.</string>
+    <string name="action_restart">Mulai Ulang</string>
+    <string name="settings_rate_app_title">Beri Nilai Aplikasi</string>
+    <string name="settings_rate_app_desc">Bagikan ulasan Anda di Google Play</string>
+    <string name="settings_standby_notif_title">Notifikasi Mulai Cepat</string>
+    <string name="settings_standby_notif_desc">Simpan notifikasi senyap saat nonaktif untuk mulai dengan satu ketukan.</string>
+    <string name="settings_standby_notif_perm_required">Aktifkan izin notifikasi untuk menampilkan pintasan mulai cepat.</string>
+    <string name="notif_standby_channel_name">Pintasan Mulai Cepat</string>
+    <string name="notif_standby_channel_desc">Pengingat senyap opsional saat Kontrol Kecepatan nonaktif untuk aktivasi satu ketukan.</string>
+    <string name="notif_standby_title">Kontrol Kecepatan Dijeda</string>
+    <string name="notif_standby_content_fmt">Ketuk Mulai untuk membatasi kecepatan ke %1$s</string>
+    <string name="notif_standby_content_blocked">Ketuk Mulai untuk mengaktifkan mode Putus (0)</string>
+    <string name="notif_action_start_short">Mulai</string>
+    <string name="notif_action_hide_short">Sembunyikan</string>
+    <string name="tile_subtitle_blocked_active">Putus (0)</string>
+    <string name="tile_subtitle_connecting">Memulai…</string>
+    <string name="tile_subtitle_disconnecting">Menghentikan…</string>
+    <string name="tile_subtitle_idle_fmt">Mati · %1$s</string>
+    <string name="settings_quick_tile_added_desc">Ditambahkan ke Setelan Cepat · Tekan lama ubin untuk membuka aplikasi.</string>
+    <string name="settings_quick_tile_added_badge">Ditambahkan</string>
+    <string name="settings_quick_tile_msg_added">Ubin Setelan Cepat ditambahkan</string>
+    <string name="settings_quick_tile_msg_already_added">Ubin sudah ada di Setelan Cepat</string>
+    <string name="settings_quick_tile_guide_title">Tambah Ubin Setelan Cepat</string>
+    <string name="settings_quick_tile_guide_body">1. Usap ke bawah dua kali dari atas layar.\n2. Ketuk ikon Edit (pensil).\n3. Seret “Batas Kecepatan” ke atas ke ubin aktif Anda.\n\nTips: Tekan lama ubin kapan saja untuk membuka aplikasi.</string>
+    <string name="smart_rec_cellular_fmt">Kecepatan jalur %1$s di data seluler — batas 4 Mbps menghemat kuota sambil menjaga video HD tetap lancar.</string>
+    <string name="smart_rec_wifi_fmt">Kecepatan jalur %1$s di Wi-Fi — batas 8 Mbps menjaga jaringan tetap lancar untuk perangkat lain.</string>
+    <string name="smart_rec_slow_line_fmt">Kecepatan jalur sedang lambat (%1$s) — beralih ke ∞ Bebas untuk menghindari perlambatan tambahan.</string>
+    <string name="smart_rec_apply_mbps_fmt">Terapkan %1$s</string>
+    <string name="smart_rec_apply_unlimited">Beralih ke ∞ Bebas</string>
+    <string name="smart_insight_badge_screen_off">Konsumsi Tersembunyi Saat Layar Mati</string>
+    <string name="smart_insight_badge_upload">Unggahan Latar Belakang Berat</string>
+    <string name="smart_insight_badge_dominant">Peringatan Konsumsi Pintar</string>
+    <string name="smart_insight_badge_tip">Tips Data Seluler</string>
+    <string name="smart_insight_screen_off_body_fmt">%1$s menggunakan %2$s saat layar Anda mati.</string>
+    <string name="smart_insight_upload_body_fmt">%1$s mengunggah %2$s di sesi ini.</string>
+    <string name="smart_insight_dominant_body_fmt">%1$s menghabiskan %2$d%% dari sesi Anda (%3$s).</string>
+    <string name="smart_insight_cellular_body_fmt">Anda menggunakan %1$s di data seluler — aktifkan Penghemat Data Video untuk menurunkan kualitas video secara otomatis.</string>
+    <string name="smart_insight_action_limit_fmt">Batasi ke %1$s</string>
+    <string name="smart_insight_action_block">Blokir</string>
+    <string name="smart_insight_action_enable_video_saver">Aktifkan Penghemat Data Video</string>
+    <string name="smart_insight_badge_anomaly">Lonjakan Tidak Biasa Hari Ini</string>
+    <string name="smart_insight_anomaly_body_fmt">%1$s menggunakan %2$s hari ini (%3$d× rata-rata hariannya).</string>
+    <string name="scenario_auto_personal">Otomatis</string>
+    <string name="scenario_auto_restored">Aturan aplikasi pribadi Anda dipulihkan</string>
+    <string name="scenario_data_saver">Hemat Pintar</string>
+    <string name="scenario_gaming">Ping Game</string>
+    <string name="scenario_night">Mode Malam</string>
+    <string name="scenario_applied_fmt">Mode %1$s diterapkan</string>
+    <string name="budget_guard_title">Penjaga Data Seluler Harian</string>
+    <string name="budget_guard_wifi_title">Penjaga Data Wi-Fi Harian</string>
+    <string name="budget_guard_compact_title">Penjaga Data Harian</string>
+    <string name="budget_guard_subtitle" formatted="false">Otomatis turun ke 1 Mbps di 80% dan 300 Kbps di 100%.</string>
+    <string name="budget_off">Mati</string>
+    <string name="budget_used_fmt">%1$s dari %2$s terpakai hari ini</string>
+    <string name="budget_stage_normal">Dalam batas harian</string>
+    <string name="budget_stage_warning" formatted="false">80% tercapai — otomatis dibatasi 1 Mbps</string>
+    <string name="budget_stage_exceeded" formatted="false">100% tercapai — otomatis dibatasi 300 Kbps (panggilan tetap aktif)</string>
+    <string name="budget_eta_mins_fmt">Pada laju saat ini: ~%1$d mnt tersisa</string>
+    <string name="weekly_top_apps_title">Aplikasi Teratas (7 Hari Terakhir)</string>
+    <string name="settings_custom_scenarios_title">Sesuaikan Mode Pintar</string>
+    <string name="settings_custom_scenarios_auto_desc">Otomatis berdasarkan kategori aplikasi</string>
+    <string name="settings_custom_scenarios_count_fmt">Disesuaikan untuk %1$d mode</string>
+    <string name="settings_custom_badge">Kustom</string>
+    <string name="settings_auto_badge">Otomatis</string>
+    <string name="settings_scenario_hint_saver">Aplikasi terpilih dibatasi (1–2 Mbps) sementara kecepatan global disetel ke 4 Mbps.</string>
+    <string name="settings_scenario_hint_gaming">Aplikasi terpilih tetap ∞ Bebas sementara semua aplikasi lain dibatasi 300 Kbps agar Ping stabil.</string>
+    <string name="settings_scenario_hint_night">Aplikasi terpilih diblokir (0) semalaman sementara aplikasi lain tetap di 300 Kbps.</string>
+    <string name="settings_scenario_selected_count_fmt">%1$d dipilih</string>
+    <string name="settings_scenario_reset_auto">Reset ke Otomatis</string>
+    <string name="settings_scenario_no_apps">Tidak ada aplikasi cocok ditemukan</string>
+    <string name="settings_scenario_apps_saved">Aplikasi mode pintar disimpan</string>
+    <string name="settings_scenario_reset_auto_msg">Mode dikembalikan ke deteksi otomatis</string>
+    <string name="action_save">Simpan</string>
+</resources>

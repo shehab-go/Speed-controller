@@ -5,6 +5,10 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -38,6 +42,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarDuration
@@ -85,6 +90,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shehabgo.speedinternet.R
 import com.shehabgo.speedinternet.core.data.InstalledAppsRepository
+import com.shehabgo.speedinternet.core.data.WeeklyAppUsage
 import com.shehabgo.speedinternet.core.model.LastSessionSummary
 import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.SpeedFormatter
@@ -94,9 +100,15 @@ import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.model.TrafficSnapshot
 import com.shehabgo.speedinternet.core.model.VpnConnectionState
 import com.shehabgo.speedinternet.core.model.VpnErrorType
+import com.shehabgo.speedinternet.core.network.DataBudgetStage
+import com.shehabgo.speedinternet.core.network.DataBudgetStatus
+import com.shehabgo.speedinternet.core.network.SmartInsight
+import com.shehabgo.speedinternet.core.network.SmartScenario
+import com.shehabgo.speedinternet.core.network.SmartSpeedTestRecommendation
 import com.shehabgo.speedinternet.core.network.SpeedTestEngine
 import com.shehabgo.speedinternet.core.network.SpeedTestError
 import com.shehabgo.speedinternet.core.network.SpeedTestPhase
+import com.shehabgo.speedinternet.core.network.SpeedTestRecommendationKind
 import com.shehabgo.speedinternet.core.network.VpnStateHolder
 import com.shehabgo.speedinternet.feature.apps.QuickSpeedPickerSheet
 import com.shehabgo.speedinternet.ui.components.DsAlertVariant
@@ -241,6 +253,32 @@ fun DashboardRoute(
                             )
                     }
                 }
+                is DashboardEffect.ShowScenarioApplied -> {
+                    val scenarioName = resources.getString(
+                        when (effect.scenario) {
+                            SmartScenario.DATA_SAVER -> R.string.scenario_data_saver
+                            SmartScenario.GAMING_PING -> R.string.scenario_gaming
+                            SmartScenario.NIGHT_SLEEP -> R.string.scenario_night
+                        },
+                    )
+                    val msg = resources.getString(R.string.scenario_applied_fmt, scenarioName)
+                    val result = snackbarHostState.showTopAlert(
+                        message = msg,
+                        variant = DsAlertVariant.Success,
+                        actionLabel = resources.getString(R.string.action_undo),
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.onEvent(DashboardEvent.OnRestoreAutoScenario)
+                    }
+                }
+                DashboardEffect.ShowAutoModeRestored -> {
+                    snackbarHostState.showTopAlert(
+                        message = resources.getString(R.string.scenario_auto_restored),
+                        variant = DsAlertVariant.Info,
+                        duration = SnackbarDuration.Short,
+                    )
+                }
             }
         }
     }
@@ -276,6 +314,7 @@ fun DashboardRoute(
         uiState = uiState,
         onEvent = viewModel::onEvent,
         loadIcon = appsRepository::loadAppIcon,
+        loadLabel = appsRepository::loadAppLabel,
         onNavigateToProfiles = onNavigateToProfiles,
         contentPadding = contentPadding,
         modifier = modifier,
@@ -292,6 +331,7 @@ fun DashboardScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     loadIcon: suspend (String) -> ImageBitmap? = { null },
+    loadLabel: suspend (String) -> String = { it.substringAfterLast('.') },
     onNavigateToProfiles: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -526,6 +566,29 @@ fun DashboardScreen(
                     isNetworkHighlighted = isActive || uiState.usePerNetworkProfiles,
                 )
 
+                // 3b. Smart Post-Speed-Test Recommendation (1-tap apply, dismissible, 0 borders)
+                val speedRec = uiState.speedTestRecommendation
+                AnimatedVisibility(
+                    visible = speedRec != null,
+                    enter = expandVertically(MotionTokens.SpatialSizeSpring) + fadeIn(tween(180)),
+                    exit = shrinkVertically(MotionTokens.SpatialSizeSpring) + fadeOut(tween(140)),
+                ) {
+                    if (speedRec != null) {
+                        SmartSpeedTestRecommendationCard(
+                            recommendation = speedRec,
+                            onApply = {
+                                onEvent(
+                                    DashboardEvent.OnApplySpeedTestRecommendation(
+                                        dlMbps = speedRec.suggestedDlMbps,
+                                        ulMbps = speedRec.suggestedUlMbps,
+                                    ),
+                                )
+                            },
+                            onDismiss = { onEvent(DashboardEvent.OnDismissSpeedTestRecommendation) },
+                        )
+                    }
+                }
+
                 // 4. Tactile Instant Speed Stepper (Single Preset Selector + 1-Tap Quick Modes + Custom)
                 val managedBadge = if (uiState.usePerNetworkProfiles) {
                     when (uiState.physicalTransport) {
@@ -547,6 +610,31 @@ fun DashboardScreen(
                     managedProfileBadge = managedBadge,
                 )
 
+                // 4b. One-Tap Smart Scenarios strip (Auto · Data Saver · Gaming Ping · Night Sleep)
+                SmartScenariosStrip(
+                    activeScenario = uiState.activeScenario,
+                    onSelectAuto = {
+                        onEvent(DashboardEvent.OnRestoreAutoScenario)
+                    },
+                    onSelectScenario = { scenario ->
+                        onEvent(DashboardEvent.OnApplySmartScenario(scenario))
+                    },
+                )
+
+                // 4c. Live Daily Cellular Data Budget Guard banner (when enabled on Cellular)
+                AnimatedVisibility(
+                    visible = uiState.dataBudgetStatus.stage != DataBudgetStage.INACTIVE,
+                    enter = expandVertically(MotionTokens.SpatialSizeSpring) + fadeIn(tween(180)),
+                    exit = shrinkVertically(MotionTokens.SpatialSizeSpring) + fadeOut(tween(140)),
+                ) {
+                    if (uiState.dataBudgetStatus.stage != DataBudgetStage.INACTIVE) {
+                        DataBudgetStatusBanner(
+                            status = uiState.dataBudgetStatus,
+                            onClick = onNavigateToProfiles,
+                        )
+                    }
+                }
+
                 // Optional Last Session Summary (when idle after stopping a session)
                 val summary = uiState.lastSessionSummary
                 AnimatedVisibility(visible = !isActive && summary != null) {
@@ -554,6 +642,38 @@ fun DashboardScreen(
                         LastSessionSummaryCard(
                             summary = summary,
                             onDismiss = { onEvent(DashboardEvent.OnDismissLastSessionSummary) },
+                        )
+                    }
+                }
+
+                // 5b. On-Device Smart Consumption Insight (screen-off drain, dominant app, upload spike, cellular tip)
+                val insight = uiState.smartInsight
+                AnimatedVisibility(
+                    visible = insight != null,
+                    enter = expandVertically(MotionTokens.SpatialSizeSpring) + fadeIn(tween(200)),
+                    exit = shrinkVertically(MotionTokens.SpatialSizeSpring) + fadeOut(tween(150)),
+                ) {
+                    if (insight != null) {
+                        SmartConsumptionInsightCard(
+                            insight = insight,
+                            onApplyAppCap = { pkg, dlMbps ->
+                                onEvent(
+                                    DashboardEvent.OnApplySmartInsightLimit(
+                                        packageName = pkg,
+                                        dlMbps = dlMbps,
+                                        ulMbps = (dlMbps * 0.5f).coerceAtLeast(0.5f),
+                                    ),
+                                )
+                            },
+                            onBlockApp = { pkg ->
+                                onEvent(DashboardEvent.OnBlockSmartInsightApp(pkg))
+                            },
+                            onEnableVideoSaver = {
+                                onEvent(DashboardEvent.OnEnableVideoSaver)
+                            },
+                            onDismiss = {
+                                onEvent(DashboardEvent.OnDismissSmartInsight(insight.id))
+                            },
                         )
                     }
                 }
@@ -590,6 +710,21 @@ fun DashboardScreen(
                             null
                         },
                     )
+                }
+
+                // 7. 7-Day Local Top Consumers Card (persisted on-device, zero cloud)
+                AnimatedVisibility(
+                    visible = uiState.weeklyTopApps.isNotEmpty(),
+                    enter = expandVertically(MotionTokens.SpatialSizeSpring) + fadeIn(tween(180)),
+                    exit = shrinkVertically(MotionTokens.SpatialSizeSpring) + fadeOut(tween(140)),
+                ) {
+                    if (uiState.weeklyTopApps.isNotEmpty()) {
+                        WeeklyTopAppsCard(
+                            items = uiState.weeklyTopApps,
+                            loadIcon = loadIcon,
+                            loadLabel = loadLabel,
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(SpacingTokens.Spacing400))
@@ -1097,6 +1232,570 @@ private fun ActiveAppTrafficRow(
 }
 
 private const val MAX_COLLAPSED_ACTIVE_APPS = 5
+
+@Composable
+private fun SmartSpeedTestRecommendationCard(
+    recommendation: SmartSpeedTestRecommendation,
+    onApply: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val measuredText = String.format(Locale.US, "%.1f Mbps", recommendation.measuredMbps)
+    val message = when (recommendation.kind) {
+        SpeedTestRecommendationKind.CELLULAR_SAVER ->
+            stringResource(R.string.smart_rec_cellular_fmt, measuredText)
+        SpeedTestRecommendationKind.WIFI_BALANCE ->
+            stringResource(R.string.smart_rec_wifi_fmt, measuredText)
+        SpeedTestRecommendationKind.SLOW_LINE_UNLIMITED ->
+            stringResource(R.string.smart_rec_slow_line_fmt, measuredText)
+    }
+    val actionLabel = when (recommendation.kind) {
+        SpeedTestRecommendationKind.CELLULAR_SAVER ->
+            stringResource(R.string.smart_rec_apply_mbps_fmt, "4 Mbps")
+        SpeedTestRecommendationKind.WIFI_BALANCE ->
+            stringResource(R.string.smart_rec_apply_mbps_fmt, "8 Mbps")
+        SpeedTestRecommendationKind.SLOW_LINE_UNLIMITED ->
+            stringResource(R.string.smart_rec_apply_unlimited)
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = SpacingTokens.CardElevation,
+                shape = Radius500,
+                ambientColor = scheme.primary.copy(alpha = 0.12f),
+                spotColor = scheme.primary.copy(alpha = 0.12f),
+            ),
+        colors = CardDefaults.cardColors(containerColor = scheme.surface),
+        shape = Radius500,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = scheme.primaryContainer,
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_bolt),
+                            contentDescription = null,
+                            tint = scheme.accentForeground,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = stringResource(R.string.action_dismiss),
+                        tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            DsButton(
+                text = actionLabel,
+                onClick = onApply,
+                variant = DsButtonVariant.Filled,
+                size = DsButtonSize.Small,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SmartConsumptionInsightCard(
+    insight: SmartInsight,
+    onApplyAppCap: (packageName: String, dlMbps: Float) -> Unit,
+    onBlockApp: (packageName: String) -> Unit,
+    onEnableVideoSaver: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val isUrgent = insight is SmartInsight.ScreenOffDrain ||
+        insight is SmartInsight.UploadSpike ||
+        insight is SmartInsight.AnomalySpike
+    val badgeBg = if (isUrgent) scheme.errorContainer else scheme.primaryContainer
+    val badgeFg = if (isUrgent) scheme.onErrorContainer else scheme.accentForeground
+    val badgeLabel = when (insight) {
+        is SmartInsight.ScreenOffDrain -> stringResource(R.string.smart_insight_badge_screen_off)
+        is SmartInsight.UploadSpike -> stringResource(R.string.smart_insight_badge_upload)
+        is SmartInsight.DominantDrainer -> stringResource(R.string.smart_insight_badge_dominant)
+        is SmartInsight.CellularVideoSaverTip -> stringResource(R.string.smart_insight_badge_tip)
+        is SmartInsight.AnomalySpike -> stringResource(R.string.smart_insight_badge_anomaly)
+    }
+    val bodyText = when (insight) {
+        is SmartInsight.ScreenOffDrain -> stringResource(
+            R.string.smart_insight_screen_off_body_fmt,
+            insight.appName,
+            SpeedFormatter.formatBytes(insight.drainedBytes),
+        )
+        is SmartInsight.UploadSpike -> stringResource(
+            R.string.smart_insight_upload_body_fmt,
+            insight.appName,
+            SpeedFormatter.formatBytes(insight.uploadedBytes),
+        )
+        is SmartInsight.DominantDrainer -> stringResource(
+            R.string.smart_insight_dominant_body_fmt,
+            insight.appName,
+            insight.sharePercent,
+            SpeedFormatter.formatBytes(insight.sessionBytes),
+        )
+        is SmartInsight.CellularVideoSaverTip -> stringResource(
+            R.string.smart_insight_cellular_body_fmt,
+            SpeedFormatter.formatBytes(insight.sessionDownloadBytes),
+        )
+        is SmartInsight.AnomalySpike -> stringResource(
+            R.string.smart_insight_anomaly_body_fmt,
+            insight.appName,
+            SpeedFormatter.formatBytes(insight.todayBytes),
+            insight.multiplierRounded,
+        )
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = SpacingTokens.CardElevation,
+                shape = Radius500,
+                ambientColor = if (isUrgent) scheme.error.copy(alpha = 0.12f) else scheme.primary.copy(alpha = 0.12f),
+                spotColor = if (isUrgent) scheme.error.copy(alpha = 0.12f) else scheme.primary.copy(alpha = 0.12f),
+            ),
+        colors = CardDefaults.cardColors(containerColor = scheme.surface),
+        shape = Radius500,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    shape = Radius300,
+                    color = badgeBg,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(if (isUrgent) R.drawable.ic_warning else R.drawable.ic_bolt),
+                            contentDescription = null,
+                            tint = badgeFg,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = badgeLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = badgeFg,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = stringResource(R.string.action_dismiss),
+                        tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+
+            Text(
+                text = bodyText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurface,
+            )
+
+            when (insight) {
+                is SmartInsight.ScreenOffDrain -> {
+                    val capText = "${insight.suggestedCapMbps.toInt()} Mbps"
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        DsButton(
+                            text = stringResource(R.string.smart_insight_action_limit_fmt, capText),
+                            onClick = { onApplyAppCap(insight.packageName, insight.suggestedCapMbps) },
+                            variant = DsButtonVariant.Filled,
+                            size = DsButtonSize.Small,
+                            modifier = Modifier.weight(1f),
+                        )
+                        DsButton(
+                            text = stringResource(R.string.smart_insight_action_block),
+                            onClick = { onBlockApp(insight.packageName) },
+                            variant = DsButtonVariant.Destructive,
+                            size = DsButtonSize.Small,
+                        )
+                    }
+                }
+
+                is SmartInsight.UploadSpike -> {
+                    val capText = "${insight.suggestedCapMbps.toInt()} Mbps"
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        DsButton(
+                            text = stringResource(R.string.smart_insight_action_limit_fmt, capText),
+                            onClick = { onApplyAppCap(insight.packageName, insight.suggestedCapMbps) },
+                            variant = DsButtonVariant.Filled,
+                            size = DsButtonSize.Small,
+                            modifier = Modifier.weight(1f),
+                        )
+                        DsButton(
+                            text = stringResource(R.string.smart_insight_action_block),
+                            onClick = { onBlockApp(insight.packageName) },
+                            variant = DsButtonVariant.Destructive,
+                            size = DsButtonSize.Small,
+                        )
+                    }
+                }
+
+                is SmartInsight.DominantDrainer -> {
+                    val capText = "${insight.suggestedCapMbps.toInt()} Mbps"
+                    DsButton(
+                        text = stringResource(R.string.smart_insight_action_limit_fmt, capText),
+                        onClick = { onApplyAppCap(insight.packageName, insight.suggestedCapMbps) },
+                        variant = DsButtonVariant.Filled,
+                        size = DsButtonSize.Small,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                is SmartInsight.CellularVideoSaverTip -> {
+                    DsButton(
+                        text = stringResource(R.string.smart_insight_action_enable_video_saver),
+                        onClick = onEnableVideoSaver,
+                        variant = DsButtonVariant.Filled,
+                        size = DsButtonSize.Small,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                is SmartInsight.AnomalySpike -> {
+                    val capText = "${insight.suggestedCapMbps.toInt()} Mbps"
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        DsButton(
+                            text = stringResource(R.string.smart_insight_action_limit_fmt, capText),
+                            onClick = { onApplyAppCap(insight.packageName, insight.suggestedCapMbps) },
+                            variant = DsButtonVariant.Filled,
+                            size = DsButtonSize.Small,
+                            modifier = Modifier.weight(1f),
+                        )
+                        DsButton(
+                            text = stringResource(R.string.smart_insight_action_block),
+                            onClick = { onBlockApp(insight.packageName) },
+                            variant = DsButtonVariant.Destructive,
+                            size = DsButtonSize.Small,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmartScenariosStrip(
+    activeScenario: SmartScenario?,
+    onSelectAuto: () -> Unit,
+    onSelectScenario: (SmartScenario) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val haptic = LocalHapticFeedback.current
+    val items = listOf(
+        Triple<SmartScenario?, Int, Int>(null, R.string.scenario_auto_personal, R.drawable.ic_tune),
+        Triple(SmartScenario.DATA_SAVER, R.string.scenario_data_saver, R.drawable.ic_leaf),
+        Triple(SmartScenario.GAMING_PING, R.string.scenario_gaming, R.drawable.ic_bolt),
+        Triple(SmartScenario.NIGHT_SLEEP, R.string.scenario_night, R.drawable.ic_shield),
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for ((scenario, labelRes, iconRes) in items) {
+            val isSelected = activeScenario == scenario
+            Surface(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    if (scenario == null) {
+                        onSelectAuto()
+                    } else {
+                        onSelectScenario(scenario)
+                    }
+                },
+                shape = CircleShape,
+                color = if (isSelected) scheme.primary else scheme.surface,
+                modifier = Modifier
+                    .shadow(
+                        elevation = if (isSelected) 4.dp else 2.dp,
+                        shape = CircleShape,
+                        ambientColor = scheme.cardShadowColor(),
+                        spotColor = scheme.cardShadowColor(),
+                    )
+                    .minimumInteractiveComponentSize(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        tint = if (isSelected) scheme.onPrimary else scheme.accentForeground,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isSelected) scheme.onPrimary else scheme.onSurface,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DataBudgetStatusBanner(
+    status: DataBudgetStatus,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val barColor = when (status.stage) {
+        DataBudgetStage.EXCEEDED_100 -> scheme.error
+        DataBudgetStage.WARNING_80 -> scheme.primary
+        else -> scheme.tertiary
+    }
+    val progress = (status.percentUsed / 100f).coerceIn(0f, 1f)
+
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = SpacingTokens.CardElevation,
+                shape = Radius500,
+                ambientColor = scheme.cardShadowColor(),
+                spotColor = scheme.cardShadowColor(),
+            ),
+        colors = CardDefaults.cardColors(containerColor = scheme.surface),
+        shape = Radius500,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (status.transport == NetworkTransport.WIFI) {
+                            R.string.budget_guard_wifi_title
+                        } else {
+                            R.string.budget_guard_title
+                        },
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                )
+                Text(
+                    text = "${SpeedFormatter.formatBytes(status.usedBytes)} / ${SpeedFormatter.formatBytes(status.budgetBytes)}",
+                    style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr),
+                    color = barColor,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(CircleShape),
+                color = barColor,
+                trackColor = scheme.surfaceContainer,
+            )
+            val estMins = status.estimatedMinutesLeft
+            val subtitle = when {
+                status.stage == DataBudgetStage.EXCEEDED_100 -> stringResource(R.string.budget_stage_exceeded)
+                status.stage == DataBudgetStage.WARNING_80 -> stringResource(R.string.budget_stage_warning)
+                estMins != null -> stringResource(R.string.budget_eta_mins_fmt, estMins)
+                else -> stringResource(R.string.budget_stage_normal)
+            }
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WeeklyTopAppsCard(
+    items: List<WeeklyAppUsage>,
+    loadIcon: suspend (String) -> ImageBitmap?,
+    loadLabel: suspend (String) -> String,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val maxBytes = (items.maxOfOrNull { it.totalBytes } ?: 1L).coerceAtLeast(1L)
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = SpacingTokens.CardElevation,
+                shape = Radius500,
+                ambientColor = scheme.cardShadowColor(),
+                spotColor = scheme.cardShadowColor(),
+            ),
+        colors = CardDefaults.cardColors(containerColor = scheme.surface),
+        shape = Radius500,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.weekly_top_apps_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = scheme.onSurface,
+            )
+            for (item in items) {
+                var iconBitmap by remember(item.packageName) { mutableStateOf<ImageBitmap?>(null) }
+                var displayLabel by remember(item.packageName) {
+                    mutableStateOf(item.packageName.substringAfterLast('.'))
+                }
+                LaunchedEffect(item.packageName) {
+                    iconBitmap = loadIcon(item.packageName)
+                    displayLabel = loadLabel(item.packageName)
+                }
+                val share = (item.totalBytes.toFloat() / maxBytes.toFloat()).coerceIn(0.08f, 1f)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (iconBitmap != null) {
+                        Image(
+                            bitmap = iconBitmap!!,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape),
+                        )
+                    } else {
+                        Surface(
+                            shape = CircleShape,
+                            color = scheme.surfaceContainer,
+                            modifier = Modifier.size(28.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_apps),
+                                    contentDescription = null,
+                                    tint = scheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = displayLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = scheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = SpeedFormatter.formatBytes(item.totalBytes),
+                                style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Ltr),
+                                color = scheme.onSurfaceVariant,
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { share },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(CircleShape),
+                            color = scheme.primary,
+                            trackColor = scheme.surfaceContainer,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun LastSessionSummaryCard(

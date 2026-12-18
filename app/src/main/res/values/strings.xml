@@ -60,8 +60,8 @@
 
     <!-- Prominent VPN Disclosure -->
     <string name="disclosure_title">Local VPN Permission Disclosure</string>
-    <string name="disclosure_body">Speed Controller uses Android\'s VpnService to create a 100% local on-device virtual interface. All traffic inspection and bandwidth throttling run exclusively on your phone—no data is ever sent to external VPN servers or third parties.</string>
-    <string name="disclosure_bullet_local">100% on-device packet shaping (zero remote servers)</string>
+    <string name="disclosure_body" formatted="false">Speed Controller uses Android\'s VpnService to create a 100% local on-device virtual interface. All traffic inspection and bandwidth throttling run exclusively on your phone—no data is ever sent to external VPN servers or third parties.</string>
+    <string name="disclosure_bullet_local" formatted="false">100% on-device packet shaping (zero remote servers)</string>
     <string name="disclosure_bullet_privacy">Zero traffic logging or personal data collection</string>
     <string name="disclosure_bullet_control">Requires persistent notification while active</string>
     <string name="disclosure_system_hint">Next, Android will display a standard system security prompt. Tap \"OK\" to start shaping traffic safely.</string>
@@ -100,6 +100,8 @@
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
     <string name="settings_language_title">App Language</string>
+    <string name="settings_language_picker_title">Choose App Language</string>
+    <string name="settings_language_search_hint">Search language…</string>
     <string name="settings_language_desc">Choose between Arabic and English, or match system language.</string>
     <string name="settings_language_system">System Default</string>
     <string name="settings_language_ar">العربية (Arabic)</string>
@@ -227,14 +229,14 @@
     <string name="settings_lang_system">Auto</string>
     <string name="settings_video_saver_title">Video Data Saver</string>
     <string name="settings_video_saver_desc">Lowers YouTube &amp; TikTok video quality automatically to save data.</string>
-    <string name="settings_local_processing">100% on-device local processing without any external servers</string>
+    <string name="settings_local_processing" formatted="false">100% on-device local processing without any external servers</string>
     <string name="settings_view_details">View Details</string>
     <string name="settings_calibration_success">Recommended preset applied! Set to Data Saver (4 Mbps DL / 2 Mbps UL) with video data saver enabled.</string>
 
     <!-- Google Play Policy & Privacy Compliance -->
     <string name="label_privacy_policy">Privacy Policy</string>
     <string name="privacy_policy_title">Privacy &amp; Data Security</string>
-    <string name="privacy_policy_full_text">Speed Controller (by ShehabGo) is designed from the ground up to respect your digital privacy:\n\n1. 100% On-Device Processing:\nAll packet analysis, TCP/IP rate control, and bandwidth throttling run entirely locally on your phone using Android\'s VpnService loopback. Your internet traffic is never routed to external VPN servers or proxies.\n\n2. Zero Data Logging:\nWe do not collect, monitor, store, or transmit your browsing history, visited websites, IP addresses, DNS queries, or app payloads.\n\n3. Real-Time Volatile Metrics:\nSpeed metrics (download/upload throughput) are calculated purely in RAM while the controller is active and are discarded immediately when you stop the VPN.\n\n4. Zero Ads &amp; Zero Trackers:\nThe app contains no advertising networks and no third-party analytics SDKs.\n\n5. Permissions Used:\n• BIND_VPN_SERVICE: To shape packets locally.\n• FOREGROUND_SERVICE: To keep traffic pacing active with a live notification.\n• POST_NOTIFICATIONS: To display real-time speed.\n\nContact: shehabadal9999@gmail.com</string>
+    <string name="privacy_policy_full_text" formatted="false">Speed Controller (by ShehabGo) is designed from the ground up to respect your digital privacy:\n\n1. 100% On-Device Processing:\nAll packet analysis, TCP/IP rate control, and bandwidth throttling run entirely locally on your phone using Android\'s VpnService loopback. Your internet traffic is never routed to external VPN servers or proxies.\n\n2. Zero Data Logging:\nWe do not collect, monitor, store, or transmit your browsing history, visited websites, IP addresses, DNS queries, or app payloads.\n\n3. Real-Time Volatile Metrics:\nSpeed metrics (download/upload throughput) are calculated purely in RAM while the controller is active and are discarded immediately when you stop the VPN.\n\n4. Zero Ads &amp; Zero Trackers:\nThe app contains no advertising networks and no third-party analytics SDKs.\n\n5. Permissions Used:\n• BIND_VPN_SERVICE: To shape packets locally.\n• FOREGROUND_SERVICE: To keep traffic pacing active with a live notification.\n• POST_NOTIFICATIONS: To display real-time speed.\n\nContact: shehabadal9999@gmail.com</string>
 
     <!-- Onboarding -->
     <string name="onboarding_skip">Skip</string>
@@ -242,7 +244,7 @@
     <string name="onboarding_get_started">Get Started</string>
     <string name="onboarding_page1_title">Control Your Internet Speed</string>
     <string name="onboarding_page1_desc">Pick your speed limit, tap Start, and stop mobile data drain instantly.</string>
-    <string name="onboarding_page2_title">100% Local &amp; Private</string>
+    <string name="onboarding_page2_title" formatted="false">100% Local &amp; Private</string>
     <string name="onboarding_page2_desc">Runs entirely on your phone — zero external servers, zero logs, zero ads.</string>
     <string name="onboarding_page3_title">Per-App &amp; Wi-Fi / 5G Rules</string>
     <string name="onboarding_page3_desc">Set custom limits per app and auto-switch speeds between Wi-Fi and Mobile Data.</string>
@@ -301,7 +303,7 @@
     <string name="settings_notif_perm_desc">Enable notifications to view live speeds and quick stop controls in your status bar.</string>
     <string name="settings_enable">Enable</string>
     <string name="settings_quick_tile_title">Quick Settings Tile</string>
-    <string name="settings_quick_tile_desc">Toggle Speed Control directly from Android\'s Quick Settings shade.</string>
+    <string name="settings_quick_tile_desc">Add a toggle tile to your system Quick Settings shade.</string>
     <string name="settings_add_tile_btn">Add Tile</string>
     <string name="settings_tile_added_msg">Quick Settings tile added!</string>
     <string name="settings_tile_manual_hint">Pull down Quick Settings, tap Edit, and drag \"Speed Limit\" into your active tiles.</string>
@@ -326,7 +328,7 @@
     <string name="dashboard_auto_profiles_hint">Auto-Switch active · Tap to manage profiles</string>
     <string name="profiles_global_limit_title">Single Global Limit Active</string>
     <string name="apps_installed_eyebrow">%1$d Installed</string>
-    <string name="settings_privacy_policy_desc">Zero tracking, no external servers — 100% on-device</string>
+    <string name="settings_privacy_policy_desc" formatted="false">Zero tracking, no external servers — 100% on-device</string>
 
     <!-- v1.1 Simplified UX Strings -->
     <string name="action_start_short">Start</string>
@@ -447,4 +449,63 @@
     <string name="notif_standby_content_blocked">Tap Start to enable Cut (0) mode</string>
     <string name="notif_action_start_short">Start</string>
     <string name="notif_action_hide_short">Hide</string>
+    <string name="tile_subtitle_blocked_active">Cut (0)</string>
+    <string name="tile_subtitle_connecting">Starting…</string>
+    <string name="tile_subtitle_disconnecting">Stopping…</string>
+    <string name="tile_subtitle_idle_fmt">Off · %1$s</string>
+    <string name="settings_quick_tile_added_desc">Added to Quick Settings · Long-press tile to open app.</string>
+    <string name="settings_quick_tile_added_badge">Added</string>
+    <string name="settings_quick_tile_msg_added">Quick Settings tile added</string>
+    <string name="settings_quick_tile_msg_already_added">Tile is already in Quick Settings</string>
+    <string name="settings_quick_tile_guide_title">Add Quick Settings Tile</string>
+    <string name="settings_quick_tile_guide_body">1. Swipe down twice from the top of your screen.\n2. Tap the Edit (pencil) icon.\n3. Drag “Speed Limit” up into your active tiles.\n\nTip: Long-press the tile anytime to open the app.</string>
+    <string name="smart_rec_cellular_fmt">Line speed is %1$s on mobile data — a 4 Mbps cap saves data while keeping HD video smooth.</string>
+    <string name="smart_rec_wifi_fmt">Line speed is %1$s on Wi-Fi — an 8 Mbps cap keeps the network smooth for other devices.</string>
+    <string name="smart_rec_slow_line_fmt">Line speed is currently slow (%1$s) — switch to ∞ Open to avoid extra throttling.</string>
+    <string name="smart_rec_apply_mbps_fmt">Apply %1$s</string>
+    <string name="smart_rec_apply_unlimited">Switch to ∞ Open</string>
+    <string name="smart_insight_badge_screen_off">Hidden Screen-Off Drain</string>
+    <string name="smart_insight_badge_upload">Heavy Background Upload</string>
+    <string name="smart_insight_badge_dominant">Smart Consumption Alert</string>
+    <string name="smart_insight_badge_tip">Mobile Data Tip</string>
+    <string name="smart_insight_screen_off_body_fmt">%1$s used %2$s while your screen was off.</string>
+    <string name="smart_insight_upload_body_fmt">%1$s uploaded %2$s in this session.</string>
+    <string name="smart_insight_dominant_body_fmt">%1$s accounts for %2$d%% of your session (%3$s).</string>
+    <string name="smart_insight_cellular_body_fmt">You used %1$s on mobile data — enable Video Data Saver to reduce video quality automatically.</string>
+    <string name="smart_insight_action_limit_fmt">Limit to %1$s</string>
+    <string name="smart_insight_action_block">Block</string>
+    <string name="smart_insight_action_enable_video_saver">Enable Video Data Saver</string>
+    <string name="smart_insight_badge_anomaly">Unusual Spike Today</string>
+    <string name="smart_insight_anomaly_body_fmt">%1$s used %2$s today (%3$d× its daily average).</string>
+    <string name="scenario_auto_personal">Auto</string>
+    <string name="scenario_auto_restored">Restored your personal app rules</string>
+    <string name="scenario_data_saver">Smart Saver</string>
+    <string name="scenario_gaming">Gaming Ping</string>
+    <string name="scenario_night">Night Mode</string>
+    <string name="scenario_applied_fmt">%1$s mode applied</string>
+    <string name="budget_guard_title">Daily Mobile Data Guard</string>
+    <string name="budget_guard_wifi_title">Daily Wi-Fi Data Guard</string>
+    <string name="budget_guard_compact_title">Daily Data Guard</string>
+    <string name="budget_guard_subtitle" formatted="false">Auto-steps down to 1 Mbps at 80% and 300 Kbps at 100%.</string>
+    <string name="budget_off">Off</string>
+    <string name="budget_used_fmt">%1$s of %2$s used today</string>
+    <string name="budget_stage_normal">Within daily budget</string>
+    <string name="budget_stage_warning" formatted="false">80% reached — auto-capped at 1 Mbps</string>
+    <string name="budget_stage_exceeded" formatted="false">100% reached — auto-capped at 300 Kbps (calls stay active)</string>
+    <string name="budget_eta_mins_fmt">At current pace: ~%1$d min remaining</string>
+    <string name="weekly_top_apps_title">Top Apps (Last 7 Days)</string>
+    <string name="settings_custom_scenarios_title">Customize Smart Modes</string>
+    <string name="settings_custom_scenarios_auto_desc">Automatic by app category</string>
+    <string name="settings_custom_scenarios_count_fmt">Customized for %1$d mode(s)</string>
+    <string name="settings_custom_badge">Custom</string>
+    <string name="settings_auto_badge">Auto</string>
+    <string name="settings_scenario_hint_saver">Selected apps are capped (1–2 Mbps) while global speed is set to 4 Mbps.</string>
+    <string name="settings_scenario_hint_gaming">Selected apps stay ∞ Open while all other apps are capped at 300 Kbps for stable Ping.</string>
+    <string name="settings_scenario_hint_night">Selected apps are blocked (0) overnight while other apps stay at 300 Kbps.</string>
+    <string name="settings_scenario_selected_count_fmt">%1$d selected</string>
+    <string name="settings_scenario_reset_auto">Reset to Auto</string>
+    <string name="settings_scenario_no_apps">No matching apps found</string>
+    <string name="settings_scenario_apps_saved">Smart mode apps saved</string>
+    <string name="settings_scenario_reset_auto_msg">Mode restored to automatic detection</string>
+    <string name="action_save">Save</string>
 </resources>

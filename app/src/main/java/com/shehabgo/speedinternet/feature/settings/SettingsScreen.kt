@@ -1,6 +1,8 @@
 ﻿package com.shehabgo.speedinternet.feature.settings
 
 import android.Manifest
+import android.app.StatusBarManager
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -10,7 +12,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,9 +27,15 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -35,7 +45,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -47,7 +59,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,8 +72,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
@@ -79,12 +96,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shehabgo.speedinternet.BuildConfig
 import com.shehabgo.speedinternet.R
+import com.shehabgo.speedinternet.core.data.InstalledAppsRepository
 import com.shehabgo.speedinternet.core.model.AppLanguage
 import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.model.ThemeMode
+import com.shehabgo.speedinternet.core.network.SmartScenario
 import com.shehabgo.speedinternet.core.update.InAppUpdateState
+import com.shehabgo.speedinternet.feature.profiles.SpeedTileService
 import com.shehabgo.speedinternet.ui.components.DsAlertVariant
 import com.shehabgo.speedinternet.ui.components.DsSegmentedPillRow
+import com.shehabgo.speedinternet.ui.components.LanguagePickerBottomSheet
 import com.shehabgo.speedinternet.ui.components.PocketHairlineDivider
 import com.shehabgo.speedinternet.ui.components.PocketSectionHeader
 import com.shehabgo.speedinternet.ui.components.PrivacyPolicyDialog
@@ -94,6 +115,7 @@ import com.shehabgo.speedinternet.ui.components.SpeedGaugeTopHeader
 import com.shehabgo.speedinternet.ui.components.VpnDisclosureDialog
 import com.shehabgo.speedinternet.ui.components.showTopAlert
 import com.shehabgo.speedinternet.ui.theme.Radius200
+import com.shehabgo.speedinternet.ui.theme.Radius300
 import com.shehabgo.speedinternet.ui.theme.Radius400
 import com.shehabgo.speedinternet.ui.theme.Radius500
 import com.shehabgo.speedinternet.ui.theme.Radius600
@@ -109,6 +131,7 @@ fun SettingsRoute(
     snackbarHostState: SnackbarHostState,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    appsRepository: InstalledAppsRepository? = null,
     updateState: InAppUpdateState = InAppUpdateState.Idle,
     onCheckForUpdates: () -> Unit = {},
     onCompleteUpdate: () -> Unit = {},
@@ -125,6 +148,20 @@ fun SettingsRoute(
                     snackbarHostState.showTopAlert(
                         message = resources.getString(R.string.snackbar_settings_reset),
                         variant = DsAlertVariant.Success,
+                        duration = SnackbarDuration.Short,
+                    )
+                }
+                SettingsEffect.ShowScenarioAppsSaved -> {
+                    snackbarHostState.showTopAlert(
+                        message = resources.getString(R.string.settings_scenario_apps_saved),
+                        variant = DsAlertVariant.Success,
+                        duration = SnackbarDuration.Short,
+                    )
+                }
+                SettingsEffect.ShowScenarioResetToAuto -> {
+                    snackbarHostState.showTopAlert(
+                        message = resources.getString(R.string.settings_scenario_reset_auto_msg),
+                        variant = DsAlertVariant.Info,
                         duration = SnackbarDuration.Short,
                     )
                 }
@@ -164,6 +201,7 @@ fun SettingsRoute(
         onEvent = viewModel::onEvent,
         contentPadding = contentPadding,
         modifier = modifier,
+        loadAppIcon = { pkg -> appsRepository?.loadAppIcon(pkg) },
         updateState = updateState,
         onCheckForUpdates = onCheckForUpdates,
         onCompleteUpdate = onCompleteUpdate,
@@ -191,6 +229,15 @@ fun SettingsRoute(
                 }
             }
         },
+        onQuickTileFeedback = { messageRes, variant ->
+            coroutineScope.launch {
+                snackbarHostState.showTopAlert(
+                    message = resources.getString(messageRes),
+                    variant = variant,
+                    duration = SnackbarDuration.Short,
+                )
+            }
+        },
     )
 }
 
@@ -203,10 +250,12 @@ fun SettingsScreen(
     onEvent: (SettingsEvent) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    loadAppIcon: suspend (String) -> ImageBitmap? = { null },
     updateState: InAppUpdateState = InAppUpdateState.Idle,
     onCheckForUpdates: () -> Unit = {},
     onCompleteUpdate: () -> Unit = {},
     onNotificationPermissionDenied: () -> Unit = {},
+    onQuickTileFeedback: (Int, DsAlertVariant) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -229,6 +278,8 @@ fun SettingsScreen(
         is SettingsUiState.Content -> {
             var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
             var showOpenSourceDialog by remember { mutableStateOf(false) }
+            var showQuickTileGuideDialog by remember { mutableStateOf(false) }
+            var showLanguagePickerSheet by remember { mutableStateOf(false) }
 
             val layoutDirection = LocalLayoutDirection.current
             Column(
@@ -314,40 +365,57 @@ fun SettingsScreen(
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            val activeLangLabel = if (uiState.appLanguage == AppLanguage.SYSTEM) {
+                                stringResource(R.string.settings_lang_system)
+                            } else {
+                                uiState.appLanguage.nativeName
+                            }
+                            Surface(
+                                onClick = { showLanguagePickerSheet = true },
+                                shape = Radius300,
+                                color = scheme.surfaceContainer.copy(alpha = 0.65f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .minimumInteractiveComponentSize(),
                             ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_language),
-                                    contentDescription = null,
-                                    tint = scheme.accentForeground,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Text(
-                                    text = stringResource(R.string.settings_language_title),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = scheme.onSurface,
-                                )
-                            }
-
-                            val languages = remember {
-                                listOf(AppLanguage.ARABIC, AppLanguage.ENGLISH, AppLanguage.SYSTEM)
-                            }
-                            val langItems = languages.map { lang ->
-                                val label = when (lang) {
-                                    AppLanguage.ARABIC -> stringResource(R.string.settings_lang_ar)
-                                    AppLanguage.ENGLISH -> stringResource(R.string.settings_lang_en)
-                                    AppLanguage.SYSTEM -> stringResource(R.string.settings_lang_system)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_language),
+                                        contentDescription = null,
+                                        tint = scheme.accentForeground,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_language_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = scheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        text = activeLangLabel,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = scheme.accentForeground,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_chevron_right),
+                                        contentDescription = null,
+                                        tint = scheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp),
+                                    )
                                 }
-                                lang to label
                             }
-                            DsSegmentedPillRow(
-                                items = langItems,
-                                selectedItem = uiState.appLanguage,
-                                onSelect = { onEvent(SettingsEvent.OnSelectLanguage(it)) },
-                            )
                         }
                     }
                 }
@@ -423,7 +491,7 @@ fun SettingsScreen(
                         iconRes = R.drawable.ic_notifications,
                         title = stringResource(R.string.settings_standby_notif_title),
                         caption = stringResource(R.string.settings_standby_notif_desc),
-                        showDivider = false,
+                        showDivider = true,
                         onClick = {
                             if (uiState.showStandbyNotification) {
                                 onEvent(SettingsEvent.OnToggleStandbyNotification(false))
@@ -455,6 +523,108 @@ fun SettingsScreen(
                                 ),
                             )
                         },
+                    )
+
+                    val tileLabel = stringResource(R.string.tile_speed_control)
+                    SettingsHairlineRow(
+                        iconRes = R.drawable.ic_speed,
+                        title = stringResource(R.string.settings_quick_tile_title),
+                        caption = stringResource(
+                            if (uiState.isQuickTileAdded) {
+                                R.string.settings_quick_tile_added_desc
+                            } else {
+                                R.string.settings_quick_tile_desc
+                            },
+                        ),
+                        showDivider = true,
+                        trailing = if (uiState.isQuickTileAdded) {
+                            {
+                                Surface(
+                                    shape = Radius200,
+                                    color = scheme.tertiaryContainer,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_quick_tile_added_badge),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = scheme.onTertiaryContainer,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    )
+                                }
+                            }
+                        } else {
+                            null
+                        },
+                        onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                val statusBarManager = context.getSystemService(StatusBarManager::class.java)
+                                if (statusBarManager != null) {
+                                    runCatching {
+                                        statusBarManager.requestAddTileService(
+                                            ComponentName(context, SpeedTileService::class.java),
+                                            tileLabel,
+                                            android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_speed),
+                                            ContextCompat.getMainExecutor(context),
+                                        ) { resultCode ->
+                                            when (resultCode) {
+                                                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> {
+                                                    onEvent(SettingsEvent.OnSetQuickTileAdded(true))
+                                                    onQuickTileFeedback(
+                                                        R.string.settings_quick_tile_msg_added,
+                                                        DsAlertVariant.Success,
+                                                    )
+                                                }
+                                                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> {
+                                                    onEvent(SettingsEvent.OnSetQuickTileAdded(true))
+                                                    onQuickTileFeedback(
+                                                        R.string.settings_quick_tile_msg_already_added,
+                                                        DsAlertVariant.Info,
+                                                    )
+                                                }
+                                                else -> Unit
+                                            }
+                                        }
+                                    }.onFailure {
+                                        showQuickTileGuideDialog = true
+                                    }
+                                } else {
+                                    showQuickTileGuideDialog = true
+                                }
+                            } else {
+                                showQuickTileGuideDialog = true
+                            }
+                        },
+                    )
+
+                    val customScenarioCount = uiState.scenarioCustomApps.customizedCount
+                    SettingsHairlineRow(
+                        iconRes = R.drawable.ic_tune,
+                        title = stringResource(R.string.settings_custom_scenarios_title),
+                        caption = if (customScenarioCount > 0) {
+                            stringResource(R.string.settings_custom_scenarios_count_fmt, customScenarioCount)
+                        } else {
+                            stringResource(R.string.settings_custom_scenarios_auto_desc)
+                        },
+                        showDivider = false,
+                        trailing = if (customScenarioCount > 0) {
+                            {
+                                Surface(
+                                    shape = Radius200,
+                                    color = scheme.primaryContainer,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_custom_badge),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = scheme.accentForeground,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    )
+                                }
+                            }
+                        } else {
+                            null
+                        },
+                        onClick = { onEvent(SettingsEvent.OnOpenScenarioEditor) },
                     )
                 }
 
@@ -640,9 +810,62 @@ fun SettingsScreen(
                 )
             }
 
+            if (showLanguagePickerSheet) {
+                LanguagePickerBottomSheet(
+                    selectedLanguage = uiState.appLanguage,
+                    onSelectLanguage = { lang ->
+                        onEvent(SettingsEvent.OnSelectLanguage(lang))
+                    },
+                    onDismiss = { showLanguagePickerSheet = false },
+                )
+            }
+
             if (showPrivacyPolicyDialog) {
                 PrivacyPolicyDialog(
                     onDismiss = { showPrivacyPolicyDialog = false },
+                )
+            }
+
+            if (uiState.scenarioEditor.isOpen) {
+                SmartScenariosSettingsSheet(
+                    editor = uiState.scenarioEditor,
+                    loadAppIcon = loadAppIcon,
+                    onSelectScenario = { onEvent(SettingsEvent.OnSelectEditorScenario(it)) },
+                    onSearchChanged = { onEvent(SettingsEvent.OnScenarioSearchChanged(it)) },
+                    onToggleApp = { onEvent(SettingsEvent.OnToggleScenarioApp(it)) },
+                    onResetToAuto = { onEvent(SettingsEvent.OnResetScenarioToAuto) },
+                    onSave = { onEvent(SettingsEvent.OnSaveScenarioApps) },
+                    onRetry = { onEvent(SettingsEvent.OnRetryLoadScenarioApps) },
+                    onDismiss = { onEvent(SettingsEvent.OnDismissScenarioEditor) },
+                )
+            }
+
+            if (showQuickTileGuideDialog) {
+                AlertDialog(
+                    onDismissRequest = { showQuickTileGuideDialog = false },
+                    shape = Radius600,
+                    containerColor = scheme.surface,
+                    title = {
+                        Text(
+                            text = stringResource(R.string.settings_quick_tile_guide_title),
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = stringResource(R.string.settings_quick_tile_guide_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = { showQuickTileGuideDialog = false },
+                            shape = Radius400,
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        ) {
+                            Text(stringResource(R.string.settings_done))
+                        }
+                    },
                 )
             }
 
@@ -715,6 +938,297 @@ fun SettingsScreen(
                         }
                     },
                 )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SmartScenariosSettingsSheet(
+    editor: ScenarioEditorState,
+    loadAppIcon: suspend (String) -> ImageBitmap?,
+    onSelectScenario: (SmartScenario) -> Unit,
+    onSearchChanged: (String) -> Unit,
+    onToggleApp: (String) -> Unit,
+    onResetToAuto: () -> Unit,
+    onSave: () -> Unit,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scenarioItems = listOf(
+        SmartScenario.DATA_SAVER to stringResource(R.string.scenario_data_saver),
+        SmartScenario.GAMING_PING to stringResource(R.string.scenario_gaming),
+        SmartScenario.NIGHT_SLEEP to stringResource(R.string.scenario_night),
+    )
+    val roleHintRes = when (editor.selectedScenario) {
+        SmartScenario.DATA_SAVER -> R.string.settings_scenario_hint_saver
+        SmartScenario.GAMING_PING -> R.string.settings_scenario_hint_gaming
+        SmartScenario.NIGHT_SLEEP -> R.string.settings_scenario_hint_night
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = scheme.surface,
+        shape = Radius600,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = SpacingTokens.Spacing500)
+                .padding(bottom = SpacingTokens.Spacing400),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_custom_scenarios_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                )
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = stringResource(R.string.action_dismiss),
+                        tint = scheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            DsSegmentedPillRow(
+                items = scenarioItems,
+                selectedItem = editor.selectedScenario,
+                onSelect = onSelectScenario,
+            )
+
+            Text(
+                text = stringResource(roleHintRes),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+            )
+
+            TextField(
+                value = editor.searchQuery,
+                onValueChange = onSearchChanged,
+                placeholder = { Text(stringResource(R.string.apps_search_hint)) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_search),
+                        contentDescription = null,
+                        tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+                singleLine = true,
+                shape = CircleShape,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = scheme.surfaceContainer,
+                    unfocusedContainerColor = scheme.surfaceContainer,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent,
+                    focusedTextColor = scheme.onSurface,
+                    unfocusedTextColor = scheme.onSurface,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_scenario_selected_count_fmt, editor.selectedCount),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onSurface,
+                    )
+                    Surface(
+                        shape = Radius200,
+                        color = if (editor.isCustomized) scheme.primaryContainer else scheme.surfaceContainer,
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (editor.isCustomized) R.string.settings_custom_badge else R.string.settings_auto_badge,
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (editor.isCustomized) scheme.accentForeground else scheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+                if (editor.isCustomized) {
+                    TextButton(
+                        onClick = onResetToAuto,
+                        modifier = Modifier.minimumInteractiveComponentSize(),
+                    ) {
+                        Text(stringResource(R.string.settings_scenario_reset_auto))
+                    }
+                }
+            }
+
+            when {
+                editor.isLoadingApps -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(220.dp),
+                    ) {
+                        ShimmerListPlaceholder(itemCount = 4)
+                    }
+                }
+
+                editor.loadError -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.error_native_failed),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant,
+                        )
+                        Button(
+                            onClick = onRetry,
+                            shape = Radius400,
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        ) {
+                            Text(stringResource(R.string.action_retry))
+                        }
+                    }
+                }
+
+                editor.apps.isEmpty() -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 28.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_scenario_no_apps),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 320.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        items(
+                            items = editor.apps,
+                            key = { it.packageName },
+                            contentType = { "scenario_app" },
+                        ) { app ->
+                            var iconBitmap by remember(app.packageName) { mutableStateOf<ImageBitmap?>(null) }
+                            LaunchedEffect(app.packageName) {
+                                iconBitmap = loadAppIcon(app.packageName)
+                            }
+                            Surface(
+                                shape = Radius400,
+                                color = if (app.isSelected) scheme.primaryContainer else scheme.surfaceContainer,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(Radius400)
+                                    .clickable { onToggleApp(app.packageName) },
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    if (iconBitmap != null) {
+                                        Image(
+                                            bitmap = iconBitmap!!,
+                                            contentDescription = null,
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .clip(CircleShape),
+                                        )
+                                    } else {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = scheme.surface,
+                                            modifier = Modifier.size(32.dp),
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.ic_apps),
+                                                    contentDescription = null,
+                                                    tint = scheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Text(
+                                        text = app.displayName,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = if (app.isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = scheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = if (app.isSelected) scheme.primary else scheme.surface,
+                                        modifier = Modifier.size(24.dp),
+                                    ) {
+                                        if (app.isSelected) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.ic_check),
+                                                    contentDescription = null,
+                                                    tint = scheme.onPrimary,
+                                                    modifier = Modifier.size(15.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Button(
+                onClick = onSave,
+                shape = Radius400,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize(),
+            ) {
+                Text(stringResource(R.string.action_save))
             }
         }
     }

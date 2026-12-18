@@ -184,6 +184,7 @@ class MainActivity : ComponentActivity() {
                         preferences = preferences,
                         preferencesRepository = app.preferencesRepository,
                         installedAppsRepository = app.installedAppsRepository,
+                        dailyUsageStore = app.dailyUsageStore,
                         autoTriggerVpnStart = autoStartVpn,
                         onAutoTriggerConsumed = { pendingStartVpnFromTile.value = false },
                         updateState = updateState,

@@ -37,8 +37,11 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,6 +64,7 @@ import com.shehabgo.speedinternet.core.model.AppLanguage
 import com.shehabgo.speedinternet.ui.components.DsButton
 import com.shehabgo.speedinternet.ui.components.DsButtonSize
 import com.shehabgo.speedinternet.ui.components.DsButtonVariant
+import com.shehabgo.speedinternet.ui.components.LanguagePickerBottomSheet
 import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
 import com.shehabgo.speedinternet.ui.theme.accentForeground
@@ -86,7 +90,9 @@ fun OnboardingScreen(
     val scheme = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
     val shadowTint = scheme.cardShadowColor(lightAlpha = 0.08f, darkAlpha = 0.42f)
-    val isCurrentlyArabic = LocalLayoutDirection.current == LayoutDirection.Rtl
+    var showLanguagePicker by remember { mutableStateOf(false) }
+    val currentLocaleTag = androidx.compose.ui.platform.LocalConfiguration.current.locales.get(0)?.toLanguageTag()
+    val detectedLanguage = remember(currentLocaleTag) { AppLanguage.fromCode(currentLocaleTag) }
     val pages = remember {
         listOf(
             OnboardingPage(
@@ -130,17 +136,16 @@ fun OnboardingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Quick 1-tap language pill (switches directly between Arabic & English)
-                val targetLang = if (isCurrentlyArabic) AppLanguage.ENGLISH else AppLanguage.ARABIC
-                val toggleLabel = if (isCurrentlyArabic) {
+                // Language selector pill (opens full 12-language picker sheet)
+                val toggleLabel = if (detectedLanguage == AppLanguage.SYSTEM) {
                     stringResource(R.string.settings_lang_en)
                 } else {
-                    stringResource(R.string.settings_lang_ar)
+                    detectedLanguage.nativeName
                 }
                 val toggleDesc = stringResource(R.string.settings_language_title)
                 val langInteraction = remember { MutableInteractionSource() }
                 Surface(
-                    onClick = { onSelectLanguage(targetLang) },
+                    onClick = { showLanguagePicker = true },
                     interactionSource = langInteraction,
                     shape = CircleShape,
                     color = scheme.surface,
@@ -320,6 +325,14 @@ fun OnboardingScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+
+    if (showLanguagePicker) {
+        LanguagePickerBottomSheet(
+            selectedLanguage = detectedLanguage,
+            onSelectLanguage = onSelectLanguage,
+            onDismiss = { showLanguagePicker = false },
+        )
     }
 }
 

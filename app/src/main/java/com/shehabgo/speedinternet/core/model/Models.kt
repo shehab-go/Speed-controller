@@ -1,6 +1,7 @@
 ﻿package com.shehabgo.speedinternet.core.model
 
 import androidx.compose.runtime.Immutable
+import com.shehabgo.speedinternet.core.network.SmartScenario
 
 /**
  * Units supported when displaying and configuring bandwidth limits.
@@ -40,15 +41,57 @@ enum class SpeedUnit {
     }
 }
 
-enum class AppLanguage(val code: String) {
-    SYSTEM("system"),
-    ARABIC("ar"),
-    ENGLISH("en"),
+enum class AppLanguage(
+    val code: String,
+    val nativeName: String,
+    val englishName: String,
+) {
+    SYSTEM("system", "", "System Default"),
+    ARABIC("ar", "العربية", "Arabic"),
+    ENGLISH("en", "English", "English"),
+    SPANISH("es", "Español", "Spanish"),
+    PORTUGUESE_BR("pt-BR", "Português (Brasil)", "Portuguese"),
+    FRENCH("fr", "Français", "French"),
+    GERMAN("de", "Deutsch", "German"),
+    TURKISH("tr", "Türkçe", "Turkish"),
+    RUSSIAN("ru", "Русский", "Russian"),
+    HINDI("hi", "हिन्दी", "Hindi"),
+    INDONESIAN("id", "Bahasa Indonesia", "Indonesian"),
+    URDU("ur", "اردو", "Urdu"),
+    PERSIAN("fa", "فارسی", "Persian"),
+    BENGALI("bn", "বাংলা", "Bengali"),
+    ITALIAN("it", "Italiano", "Italian"),
+    VIETNAMESE("vi", "Tiếng Việt", "Vietnamese"),
+    FILIPINO("fil", "Filipino", "Filipino"),
+    MALAY("ms", "Bahasa Melayu", "Malay"),
+    THAI("th", "ไทย", "Thai"),
+    POLISH("pl", "Polski", "Polish"),
+    JAPANESE("ja", "日本語", "Japanese"),
+    KOREAN("ko", "한국어", "Korean"),
+    CHINESE_SIMPLIFIED("zh-CN", "简体中文", "Chinese (Simplified)"),
     ;
 
     companion object {
+        val selectableLanguages: List<AppLanguage> = entries.filter { it != SYSTEM }
+
         fun fromCode(code: String?): AppLanguage {
-            return entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: SYSTEM
+            if (code.isNullOrBlank()) return SYSTEM
+            val normalized = code.trim().replace('_', '-').lowercase(java.util.Locale.ROOT)
+            val mapped = when {
+                normalized == "in" || normalized.startsWith("in-") -> "id"
+                normalized == "tl" || normalized.startsWith("tl-") -> "fil"
+                normalized.startsWith("pt") -> "pt-br"
+                normalized.startsWith("zh") -> "zh-cn"
+                else -> normalized
+            }
+            return entries.firstOrNull { it.code.equals(mapped, ignoreCase = true) }
+                ?: entries.firstOrNull {
+                    it != SYSTEM && mapped.substringBefore('-').equals(
+                        it.code.substringBefore('-'),
+                        ignoreCase = true,
+                    )
+                }
+                ?: SYSTEM
         }
     }
 }
@@ -294,6 +337,16 @@ data class NetworkProfileRules(
 )
 
 @Immutable
+data class ScenarioCustomAppsConfig(
+    val dataSaverPackages: Set<String>? = null,
+    val gamingPackages: Set<String>? = null,
+    val nightPackages: Set<String>? = null,
+) {
+    val customizedCount: Int
+        get() = listOf(dataSaverPackages, gamingPackages, nightPackages).count { it != null }
+}
+
+@Immutable
 data class AppPreferences(
     val hasCompletedOnboarding: Boolean = false,
     val hasAcceptedVpnDisclosure: Boolean = false,
@@ -310,6 +363,11 @@ data class AppPreferences(
     val blockQuicUdp443: Boolean = true,
     val markVpnAsMetered: Boolean = true,
     val showStandbyNotification: Boolean = false,
+    val isQuickTileAdded: Boolean = false,
+    val dailyWifiBudgetMb: Int = 0,
+    val dailyCellularBudgetMb: Int = 0,
+    val scenarioCustomApps: ScenarioCustomAppsConfig = ScenarioCustomAppsConfig(),
+    val activeSmartScenario: SmartScenario? = null,
     val preferredUnit: SpeedUnit = SpeedUnit.MBPS,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,

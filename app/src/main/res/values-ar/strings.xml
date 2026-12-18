@@ -60,8 +60,8 @@
 
     <!-- Prominent VPN Disclosure -->
     <string name="disclosure_title">إفصاح الـ VPN المحلي</string>
-    <string name="disclosure_body">يستخدم التطبيق واجهة Android VpnService لإنشاء واجهة شبكة محلية بالكامل داخل جهازك للتحكم في سرعة الإنترنت. تتم معالجة الحزم وتقييد السرعة محلياً فقط، ولا يتم إرسال أي بيانات إلى خوادم خارجية أو أطراف ثالثة.</string>
-    <string name="disclosure_bullet_local">معالجة وتقييد محلي 100% على الجهاز (بدون خوادم خارجية)</string>
+    <string name="disclosure_body" formatted="false">يستخدم التطبيق واجهة Android VpnService لإنشاء واجهة شبكة محلية بالكامل داخل جهازك للتحكم في سرعة الإنترنت. تتم معالجة الحزم وتقييد السرعة محلياً فقط، ولا يتم إرسال أي بيانات إلى خوادم خارجية أو أطراف ثالثة.</string>
+    <string name="disclosure_bullet_local" formatted="false">معالجة وتقييد محلي 100% على الجهاز (بدون خوادم خارجية)</string>
     <string name="disclosure_bullet_privacy">لا يتم تسجيل أو جمع حركة تصفحك أو بياناتك الشخصية</string>
     <string name="disclosure_bullet_control">يعرض إشعاراً مستمراً أثناء التفعيل مع إمكانية الإيقاف الفوري</string>
     <string name="disclosure_system_hint">في الخطوة التالية، سيعرض نظام أندرويد نافذة أمان قياسية لإنشاء اتصال الـ VPN المحلي. يرجى الضغط على \"موافق\" (OK) لبدء تحديد السرعة بأمان.</string>
@@ -100,6 +100,8 @@
     <!-- Settings Screen -->
     <string name="settings_title">الإعدادات</string>
     <string name="settings_language_title">لغة التطبيق</string>
+    <string name="settings_language_picker_title">اختر لغة التطبيق</string>
+    <string name="settings_language_search_hint">ابحث عن لغة…</string>
     <string name="settings_language_desc">التبديل بين العربية والإنجليزية، أو مطابقة لغة النظام.</string>
     <string name="settings_language_system">افتراضي النظام</string>
     <string name="settings_language_ar">العربية</string>
@@ -227,14 +229,14 @@
     <string name="settings_lang_system">تلقائي</string>
     <string name="settings_video_saver_title">توفير بيانات الفيديو</string>
     <string name="settings_video_saver_desc">يخفض دقة يوتيوب وتيك توك تلقائياً لحفظ باقتك.</string>
-    <string name="settings_local_processing">معالجة محلية 100% على جهازك وبدون أي خوادم خارجية</string>
+    <string name="settings_local_processing" formatted="false">معالجة محلية 100% على جهازك وبدون أي خوادم خارجية</string>
     <string name="settings_view_details">عرض التفاصيل</string>
     <string name="settings_calibration_success">تم تطبيق الإعداد الموصى به (4 Mbps تنزيل / 2 Mbps رفع) مع تفعيل توفير بيانات الفيديو.</string>
 
     <!-- Google Play Policy & Privacy Compliance -->
     <string name="label_privacy_policy">سياسة الخصوصية</string>
     <string name="privacy_policy_title">سياسة الخصوصية وأمان البيانات</string>
-    <string name="privacy_policy_full_text">تم تصميم تطبيق المتحكم بالسرعة (من ShehabGo) ليضع خصوصيتك في المقام الأول:\n\n1. معالجة محلية 100% على جهازك:\nتتم جميع عمليات فحص الحزم وتحديد سرعات التحميل والرفع محلياً بالكامل على هاتفك عبر واجهة VpnService الافتراضية. لا يتم إرسال أو توجيه بياناتك إلى أي خوادم خارجية أو بروكسي إطلاقاً.\n\n2. عدم تسجيل أو جمع أي بيانات:\nنحن لا نجمع، ولا نسجل، ولا نراقب، ولا نشارك سجل تصفحك، أو المواقع التي تزورها، أو عناوين IP، أو استعلامات DNS، أو محتوى أي تطبيق.\n\n3. مؤشرات لحظية مؤقتة:\nيتم احتساب سرعات التنزيل والرفع بشكل فوري داخل ذاكرة الرام (RAM) المؤقتة فقط، ويتم مسحها بالكامل بمجرد إيقاف التحكم.\n\n4. بدون إعلانات وبدون أدوات تتبع:\nالتطبيق خالٍ تماماً من شبكات الإعلانات (No Ads) وخالٍ من مكتبات التتبع أو التحليلات الخارجية.\n\n5. الأذونات المستخدمة:\n• خدمة VPN: لتشكيل وتحديد السرعة محلياً.\n• الخدمة الأمامية: لإبقاء المحرك نشطاً مع إشعار حي.\n• الإشعارات: لإظهار السرعة الحالية والتحكم السريع.\n\nللتواصل: shehabadal9999@gmail.com</string>
+    <string name="privacy_policy_full_text" formatted="false">تم تصميم تطبيق المتحكم بالسرعة (من ShehabGo) ليضع خصوصيتك في المقام الأول:\n\n1. معالجة محلية 100% على جهازك:\nتتم جميع عمليات فحص الحزم وتحديد سرعات التحميل والرفع محلياً بالكامل على هاتفك عبر واجهة VpnService الافتراضية. لا يتم إرسال أو توجيه بياناتك إلى أي خوادم خارجية أو بروكسي إطلاقاً.\n\n2. عدم تسجيل أو جمع أي بيانات:\nنحن لا نجمع، ولا نسجل، ولا نراقب، ولا نشارك سجل تصفحك، أو المواقع التي تزورها، أو عناوين IP، أو استعلامات DNS، أو محتوى أي تطبيق.\n\n3. مؤشرات لحظية مؤقتة:\nيتم احتساب سرعات التنزيل والرفع بشكل فوري داخل ذاكرة الرام (RAM) المؤقتة فقط، ويتم مسحها بالكامل بمجرد إيقاف التحكم.\n\n4. بدون إعلانات وبدون أدوات تتبع:\nالتطبيق خالٍ تماماً من شبكات الإعلانات (No Ads) وخالٍ من مكتبات التتبع أو التحليلات الخارجية.\n\n5. الأذونات المستخدمة:\n• خدمة VPN: لتشكيل وتحديد السرعة محلياً.\n• الخدمة الأمامية: لإبقاء المحرك نشطاً مع إشعار حي.\n• الإشعارات: لإظهار السرعة الحالية والتحكم السريع.\n\nللتواصل: shehabadal9999@gmail.com</string>
 
     <!-- Onboarding -->
     <string name="onboarding_skip">تخطي</string>
@@ -242,7 +244,7 @@
     <string name="onboarding_get_started">ابدأ الآن</string>
     <string name="onboarding_page1_title">تحكّم بسرعة الإنترنت</string>
     <string name="onboarding_page1_desc">اختر السرعة المناسبة واضغط تشغيل لإيقاف استنزاف الباقة فوراً.</string>
-    <string name="onboarding_page2_title">محلي 100% بخصوصية تامة</string>
+    <string name="onboarding_page2_title" formatted="false">محلي 100% بخصوصية تامة</string>
     <string name="onboarding_page2_desc">يعمل بالكامل على جهازك — بدون خوادم خارجية، بدون سجلات، وبدون إعلانات.</string>
     <string name="onboarding_page3_title">سرعة لكل تطبيق ولكل شبكة</string>
     <string name="onboarding_page3_desc">حدّد سرعة مستقلة لكل تطبيق وبدّل تلقائياً بين Wi-Fi وبيانات الجوال.</string>
@@ -300,8 +302,8 @@
     <string name="settings_notif_perm_title">إذن الإشعارات غير مفعّل</string>
     <string name="settings_notif_perm_desc">فعّل الإشعارات لعرض السرعة الحية وأزرار الإيقاف السريع في شريط الحالة.</string>
     <string name="settings_enable">تفعيل</string>
-    <string name="settings_quick_tile_title">اختصار شريط الإشعارات السريع</string>
-    <string name="settings_quick_tile_desc">شغّل وأوقف التحكم بالسرعة مباشرة من لوحة الإعدادات السريعة في أندرويد.</string>
+    <string name="settings_quick_tile_title">زر الإعدادات السريعة</string>
+    <string name="settings_quick_tile_desc">أضف أيقونة تشغيل سريعة داخل شريط الإعدادات السريعة.</string>
     <string name="settings_add_tile_btn">إضافة الاختصار</string>
     <string name="settings_tile_added_msg">تمت إضافة الاختصار السريع بنجاح!</string>
     <string name="settings_tile_manual_hint">اسحب شريط الإشعارات للأسفل، اضغط تعديل، واسحب بلاطة \"تحديد السرعة\" للأعلى.</string>
@@ -326,7 +328,7 @@
     <string name="dashboard_auto_profiles_hint">التبديل التلقائي نشط · اضغط لإدارة الملفات</string>
     <string name="profiles_global_limit_title">الحد العام الموحّد نشط</string>
     <string name="apps_installed_eyebrow">%1$d تطبيق مثبّت</string>
-    <string name="settings_privacy_policy_desc">بدون تتبع أو خوادم خارجية — معالجة محلية 100%</string>
+    <string name="settings_privacy_policy_desc" formatted="false">بدون تتبع أو خوادم خارجية — معالجة محلية 100%</string>
 
     <!-- v1.1 Simplified UX Strings -->
     <string name="action_start_short">تشغيل</string>
@@ -447,4 +449,63 @@
     <string name="notif_standby_content_blocked">اضغط لتفعيل وضع قطع الاتصال (0)</string>
     <string name="notif_action_start_short">تشغيل</string>
     <string name="notif_action_hide_short">إيقاف التذكير</string>
+    <string name="tile_subtitle_blocked_active">مقطوع (0)</string>
+    <string name="tile_subtitle_connecting">جارٍ التشغيل…</string>
+    <string name="tile_subtitle_disconnecting">جارٍ الإيقاف…</string>
+    <string name="tile_subtitle_idle_fmt">متوقف · %1$s</string>
+    <string name="settings_quick_tile_added_desc">مُضاف للإعدادات السريعة · اضغط مطوّلاً لفتح التطبيق.</string>
+    <string name="settings_quick_tile_added_badge">مُضاف</string>
+    <string name="settings_quick_tile_msg_added">تمت إضافة زر الإعدادات السريعة</string>
+    <string name="settings_quick_tile_msg_already_added">الزر مُضاف بالفعل في الإعدادات السريعة</string>
+    <string name="settings_quick_tile_guide_title">إضافة زر الإعدادات السريعة</string>
+    <string name="settings_quick_tile_guide_body">1. اسحب شريط الإشعارات مرتين من أعلى الشاشة.\n2. اضغط على أيقونة التعديل (القلم).\n3. اسحب «تحديد السرعة» للأعلى داخل الأزرار النشطة.\n\nملاحظة: اضغط مطوّلاً على الزر في أي وقت لفتح التطبيق.</string>
+    <string name="smart_rec_cellular_fmt">سرعة خطك %1$s على بيانات الهاتف — حد 4 Mbps يوفر الباقة مع بث HD سلس.</string>
+    <string name="smart_rec_wifi_fmt">سرعة خطك %1$s على Wi-Fi — حد 8 Mbps يحافظ على استقرار الشبكة لبقية الأجهزة.</string>
+    <string name="smart_rec_slow_line_fmt">الخط بطيء حالياً (%1$s) — ننصح بوضع ∞ مفتوح لعدم تقييد الاتصال أكثر.</string>
+    <string name="smart_rec_apply_mbps_fmt">تطبيق %1$s</string>
+    <string name="smart_rec_apply_unlimited">التبديل إلى ∞ مفتوح</string>
+    <string name="smart_insight_badge_screen_off">استهلاك خفي والشاشة مطفأة</string>
+    <string name="smart_insight_badge_upload">رفع بيانات مكثّف</string>
+    <string name="smart_insight_badge_dominant">كاشف الاستهلاك الذكي</string>
+    <string name="smart_insight_badge_tip">توصية لبيانات الهاتف</string>
+    <string name="smart_insight_screen_off_body_fmt">سحب %1$s نحو %2$s أثناء إطفاء الشاشة.</string>
+    <string name="smart_insight_upload_body_fmt">رفع %1$s نحو %2$s خلال هذه الجلسة.</string>
+    <string name="smart_insight_dominant_body_fmt">يستحوذ %1$s على %2$d%% من استهلاك الجلسة (%3$s).</string>
+    <string name="smart_insight_cellular_body_fmt">استهلكت %1$s على بيانات الهاتف — فعّل «توفير بيانات الفيديو» لتقليل دقة البث تلقائياً.</string>
+    <string name="smart_insight_action_limit_fmt">تقييد إلى %1$s</string>
+    <string name="smart_insight_action_block">حظر</string>
+    <string name="smart_insight_action_enable_video_saver">تفعيل توفير الفيديو</string>
+    <string name="smart_insight_badge_anomaly">استهلاك غير معتاد اليوم</string>
+    <string name="smart_insight_anomaly_body_fmt">استهلك %1$s اليوم %2$s (%3$d أضعاف معدله اليومي).</string>
+    <string name="scenario_auto_personal">تلقائي</string>
+    <string name="scenario_auto_restored">تمت العودة للوضع التلقائي (تخصيصاتك)</string>
+    <string name="scenario_data_saver">توفير ذكي</string>
+    <string name="scenario_gaming">وضع الألعاب</string>
+    <string name="scenario_night">وضع النوم</string>
+    <string name="scenario_applied_fmt">تم تفعيل %1$s</string>
+    <string name="budget_guard_title">حارس باقة بيانات الهاتف</string>
+    <string name="budget_guard_wifi_title">حارس باقة Wi-Fi</string>
+    <string name="budget_guard_compact_title">حارس الباقة اليومية</string>
+    <string name="budget_guard_subtitle" formatted="false">يخفض السرعة تلقائياً لـ 1 Mbps عند 80% و300 Kbps عند 100%.</string>
+    <string name="budget_off">إيقاف</string>
+    <string name="budget_used_fmt">المستهلك اليوم: %1$s من %2$s</string>
+    <string name="budget_stage_normal">ضمن الميزانية اليومية</string>
+    <string name="budget_stage_warning" formatted="false">تم بلوغ 80% — خفض تلقائي إلى 1 Mbps</string>
+    <string name="budget_stage_exceeded" formatted="false">تم بلوغ 100% — خفض تلقائي إلى 300 Kbps (تبقى المكالمات شغالة)</string>
+    <string name="budget_eta_mins_fmt">بالمعدل الحالي: يكفي ~%1$d دقيقة</string>
+    <string name="weekly_top_apps_title">الأكثر استهلاكاً (آخر 7 أيام)</string>
+    <string name="settings_custom_scenarios_title">تخصيص الأوضاع الذكية</string>
+    <string name="settings_custom_scenarios_auto_desc">تلقائي حسب فئة كل تطبيق</string>
+    <string name="settings_custom_scenarios_count_fmt">مخصّص لـ %1$d وضع</string>
+    <string name="settings_custom_badge">مخصّص</string>
+    <string name="settings_auto_badge">تلقائي</string>
+    <string name="settings_scenario_hint_saver">تُقيّد التطبيقات المحددة (1–2 Mbps) مع ضبط السرعة العامة على 4 Mbps.</string>
+    <string name="settings_scenario_hint_gaming">تعمل التطبيقات المحددة بسرعة ∞ مفتوح بينما تُقيّد البقية على 300 Kbps لثبات الـ Ping.</string>
+    <string name="settings_scenario_hint_night">تُحظر التطبيقات المحددة ليلاً (0 مقطوع) بينما تبقى البقية على 300 Kbps.</string>
+    <string name="settings_scenario_selected_count_fmt">%1$d تطبيقات محددة</string>
+    <string name="settings_scenario_reset_auto">استعادة التلقائي</string>
+    <string name="settings_scenario_no_apps">لا توجد تطبيقات مطابقة</string>
+    <string name="settings_scenario_apps_saved">تم حفظ تطبيقات الوضع الذكي</string>
+    <string name="settings_scenario_reset_auto_msg">تمت استعادة الاختيار التلقائي للوضع</string>
+    <string name="action_save">حفظ</string>
 </resources>

@@ -1,0 +1,512 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hız Kontrolü</string>
+    <string name="tile_speed_control">Hız Sınırı</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">Kontrol</string>
+    <string name="nav_apps">Uygulamalar</string>
+    <string name="nav_profiles">Ağlar</string>
+    <string name="nav_settings">Ayarlar</string>
+
+    <!-- VPN Connection States -->
+    <string name="status_disconnected">Koruma Beklemede</string>
+    <string name="status_connecting">Yerel VPN Başlatılıyor…</string>
+    <string name="status_connected">Hız Kontrolü Aktif</string>
+    <string name="status_disconnecting">Yerel VPN Durduruluyor…</string>
+    <string name="status_error">VPN Hatası</string>
+    <string name="status_subtitle_idle">Harici sunucu olmadan yerel hız kontrolünü başlatmak için dokunun</string>
+    <string name="status_subtitle_connected">Trafik cihaz içinde yerel olarak yönlendiriliyor</string>
+
+    <!-- Actions -->
+    <string name="action_start_vpn">Hız Kontrolünü Başlat</string>
+    <string name="action_stop_vpn">Kontrolü Durdur</string>
+    <string name="action_retry">Tekrar Dene</string>
+    <string name="action_apply">Uygula</string>
+    <string name="action_cancel">İptal</string>
+    <string name="action_dismiss">Kapat</string>
+    <string name="action_clear_filter">Arama ve Filtreleri Temizle</string>
+    <string name="action_grant_and_continue">İzin Ver ve Devam Et</string>
+    <string name="action_custom_limit">Özel Hız</string>
+    <string name="action_reset_app_limit">Genel Sınırı Kullan</string>
+    <string name="action_enable_video_saver">Video Tasarrufunu Aç</string>
+    <string name="action_disable_video_saver">Kapat</string>
+
+    <!-- Contextual Smart Tips & Badges -->
+    <string name="smart_video_card_title">Akıllı Video Veri Tasarrufu</string>
+    <string name="smart_video_card_desc">YouTube ve TikTok, QUIC kullanarak hız sınırlarını aşabilir. Video çözünürlüğünü sınırınıza uyarlamak için video tasarrufunu açın.</string>
+    <string name="smart_video_card_active_title">Video Veri Tasarrufu Aktif</string>
+    <string name="smart_video_card_active_desc">Veri tasarrufu için YouTube ve TikTok video çözünürlüğü hız sınırınıza göre otomatik ayarlanır.</string>
+    <string name="badge_profile_wifi">Wi-Fi Profili Aktif</string>
+    <string name="badge_profile_cellular">Mobil Veri Profili Aktif</string>
+
+    <!-- Speed & Metrics -->
+    <string name="label_download">İndirme</string>
+    <string name="label_upload">Yükleme</string>
+    <string name="label_unlimited">Sınırsız</string>
+    <string name="label_live_traffic">Anlık Trafik</string>
+    <string name="label_session_total">Oturum Toplamı</string>
+    <string name="label_active_sessions">Aktif Akışlar</string>
+    <string name="label_quick_presets">Hızlı Hız Ön Ayarları</string>
+
+    <!-- Presets (Fast.com standard) -->
+    <string name="preset_unlimited">Sınırsız</string>
+    <string name="preset_ultra_saver_300k">300 Kbps · Ultra Tasarruf</string>
+    <string name="preset_ultra_light">Ultra Hafif (1 Mbps)</string>
+    <string name="preset_social_lite">Sosyal ve Web (2 Mbps)</string>
+    <string name="preset_data_saver">Veri Tasarrufu (4 Mbps)</string>
+    <string name="preset_sd_stream">SD Video (8 Mbps)</string>
+    <string name="preset_hd_cap">Hızlı / HD (15 Mbps)</string>
+    <string name="preset_custom">Özel</string>
+
+    <!-- Prominent VPN Disclosure -->
+    <string name="disclosure_title">Yerel VPN İzni Bilgilendirmesi</string>
+    <string name="disclosure_body" formatted="false">Hız Kontrolü, 100% yerel bir cihaz içi sanal ağ arayüzü oluşturmak için Android\'in VpnService özelliğini kullanır. Tüm trafik inceleme ve hız sınırlama işlemleri yalnızca telefonunuzda çalışır; hiçbir veri harici VPN sunucularına veya üçüncü taraflara gönderilmez.</string>
+    <string name="disclosure_bullet_local" formatted="false">100% cihaz içi paket kontrolü (harici sunucu yok)</string>
+    <string name="disclosure_bullet_privacy">Trafik kaydı veya kişisel veri toplama yok</string>
+    <string name="disclosure_bullet_control">Aktifken kalıcı bildirim gerektirir</string>
+    <string name="disclosure_system_hint">Ardından Android standart sistem güvenlik onayını gösterecektir. Trafiği güvenle yönetmek için \"Tamam\"a dokunun.</string>
+
+    <!-- Custom Speed Sheet -->
+    <string name="custom_speed_title">Özel Hız Sınırları</string>
+    <string name="custom_speed_dl_label">Maks. İndirme Hızı</string>
+    <string name="custom_speed_ul_label">Maks. Yükleme Hızı</string>
+    <string name="custom_speed_zero_hint">Sınırsız için 0 girin</string>
+    <string name="custom_speed_invalid">Lütfen geçerli ve negatif olmayan bir sayı girin</string>
+
+    <!-- Apps Screen -->
+    <string name="apps_search_hint">Yüklü uygulamalarda ara…</string>
+    <string name="apps_filter_all">Tümü</string>
+    <string name="apps_filter_only">Seçilenler</string>
+    <string name="apps_filter_exclude">Hariç Tut</string>
+    <string name="apps_empty_title">Eşleşen Uygulama Yok</string>
+    <string name="apps_empty_desc">Farklı bir anahtar kelime deneyin veya aktif filtreleri temizleyin.</string>
+    <string name="apps_error_title">Uygulamalar Yüklenemedi</string>
+    <string name="apps_per_app_supported">Hızını sınırlamak veya engellemek için bir uygulamaya dokunun</string>
+    <string name="apps_per_app_legacy_note">Uygulama bazlı özel hız sınırları Android 10+ gerektirir. Bu sürümde dahil etme/hariç tutma seçimini kullanın.</string>
+    <string name="apps_badge_custom">Özel Sınır</string>
+
+    <!-- Profiles Screen -->
+    <string name="profiles_title">Ağlar</string>
+    <string name="profiles_auto_toggle_title">Ağa Göre Otomatik Geçiş</string>
+    <string name="profiles_auto_toggle_desc">Wi-Fi ve Mobil Veri\'de otomatik olarak farklı hızlar kullanın.</string>
+    <string name="profiles_wifi_title">Wi-Fi Hızı</string>
+    <string name="profiles_cellular_title">Mobil Veri Hızı</string>
+    <string name="profiles_empty_note">Otomatik geçiş kapalı. Ana ekrandaki hız sınırı tüm ağlar için geçerlidir.</string>
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_cellular">Mobil Veri</string>
+    <string name="network_other">Diğer Ağ</string>
+    <string name="network_none">Çevrimdışı</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_language_title">Uygulama Dili</string>
+    <string name="settings_language_picker_title">Uygulama Dilini Seçin</string>
+    <string name="settings_language_search_hint">Dil ara…</string>
+    <string name="settings_language_desc">Uygulama dilini seçin veya sistem diliyle eşleştirin.</string>
+    <string name="settings_language_system">Sistem Varsayılanı</string>
+    <string name="settings_language_ar">العربية (Arapça)</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_theme_title">Tema Modu</string>
+    <string name="settings_theme_desc">Tercih ettiğiniz görünümü seçin veya sistem temasını kullanın.</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_light">Açık</string>
+    <string name="settings_theme_dark">Koyu</string>
+    <string name="settings_unit_title">Hız Birimi</string>
+    <string name="settings_block_quic_title">Web Video/Tarayıcılar için TCP Zorla (QUIC UDP:443 Engelle)</string>
+    <string name="settings_block_quic_desc">Chrome ve video uygulamalarının TCP\'ye dönmesini sağlar; böylece hız sınırları mobil veri israfı olmadan çalışır.</string>
+    <string name="settings_metered_title">Arka Plan Verisini Azalt</string>
+    <string name="settings_metered_desc">Uygulamalardan yoğun arka plan eşitlemelerini ve otomatik indirmeleri duraklatmasını ister.</string>
+    <string name="settings_engine_info_title">Veri Tasarrufu ve Bağlantı</string>
+    <string name="settings_engine_info_desc">Düşük yükle bant genişliği kontrolü için yerel lwIP TCP/IP yığını ve Token Bucket kullanır.</string>
+    <string name="settings_disclosure_review">VPN Gizlilik Bilgilendirmesini İncele</string>
+
+    <!-- Errors -->
+    <string name="error_permission_denied">VPN izni reddedildi. Hızı kontrol etmek için lütfen sistem VPN isteğine izin verin.</string>
+    <string name="error_revoked">VPN bağlantısı sistem tarafından iptal edildi veya başka bir VPN uygulaması tarafından devralındı.</string>
+    <string name="error_tun_failed">Yerel TUN ağ arayüzü oluşturulamadı.</string>
+    <string name="error_native_failed">Yerel trafik kontrol motorunda bir hata oluştu.</string>
+    <string name="error_foreground_not_allowed">Sistem, VPN ön plan hizmetinin arka plandan başlatılmasını engelledi.</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">Hız Kontrolü Durumu</string>
+    <string name="notif_channel_desc">VPN aktifken anlık hız sınırlarını ve hızlı durdurma düğmesini gösterir.</string>
+    <string name="notif_title_active">Hız Kontrolü Aktif</string>
+    <string name="notif_content_limits">İndirme: %1$s · Yükleme: %2$s</string>
+    <string name="notif_action_toggle_unlimited">Sınırsız Yap</string>
+    <string name="notif_action_resume_limit">Hız Sınırı Uygula</string>
+
+    <!-- Phase 1 UI/UX Evolution -->
+    <string name="label_magnetic_speed_slider">Akıllı Manyetik Hız Seçici</string>
+    <string name="label_speed_dial_limit">Sınır: %1$s</string>
+    <string name="label_balanced_upload">Otomatik Dengeli Yükleme (50%)</string>
+    <string name="label_advanced_manual_input">Manuel giriş</string>
+    <string name="speed_tier_300k_title">300 Kbps · Ultra Tasarruf</string>
+    <string name="speed_tier_300k_desc">Sohbet ve mesajlaşma için maks. tasarruf</string>
+    <string name="speed_tier_1mbps_title">1 Mbps · Hafif Gezinme</string>
+    <string name="speed_tier_1mbps_desc">Arama ve sohbet için veri tasarrufu</string>
+    <string name="speed_tier_2mbps_title">2 Mbps · Sosyal Lite</string>
+    <string name="speed_tier_2mbps_desc">Akıcı gezinme ve sosyal medya</string>
+    <string name="speed_tier_4mbps_title">4 Mbps · Veri Tasarrufu</string>
+    <string name="speed_tier_4mbps_desc">Dengeli web ve video</string>
+    <string name="speed_tier_8mbps_title">8 Mbps · Hızlı Yayın</string>
+    <string name="speed_tier_8mbps_desc">Akıcı 1080p ve hızlı web</string>
+    <string name="speed_tier_15mbps_title">15 Mbps · Turbo Hız</string>
+    <string name="speed_tier_15mbps_desc">Hızlı oyun ve indirmeler</string>
+    <string name="speed_tier_25mbps_title">25 Mbps · Ultra Turbo</string>
+    <string name="speed_tier_25mbps_desc">Çok hızlı büyük indirmeler</string>
+    <string name="speed_tier_unlimited_title">Sınırsız · Tam Hız</string>
+    <string name="speed_tier_unlimited_desc">Tam ağ hızı</string>
+    <string name="action_apply_speed">Hızı Şimdi Uygula</string>
+
+    <!-- Phase 2: App Center Overhaul -->
+    <string name="category_all">Tümü</string>
+    <string name="category_social">Sosyal</string>
+    <string name="category_media">Video &amp; Medya</string>
+    <string name="category_games">Oyunlar</string>
+    <string name="category_tools">Araçlar &amp; Web</string>
+    <string name="category_system">Sistem</string>
+    <string name="batch_action_title">Toplu Kontrol: %1$s</string>
+    <string name="batch_action_hint">Bu kategorideki tüm uygulamalar için tek dokunuşla hız sınırı belirleyin</string>
+    <string name="badge_app_global">Oto</string>
+    <string name="badge_app_unlimited">∞ Açık</string>
+    <string name="badge_app_blocked">Engelli</string>
+    <string name="quick_picker_title">Uygulama Hızı</string>
+    <string name="quick_picker_subtitle">Uygulama hızını kontrol et</string>
+    <string name="tier_blocked_title">Engelle</string>
+    <string name="tier_unlimited_title">Açık ∞</string>
+    <string name="tier_blocked_desc">Uygulamanın internet verisi kullanmasını tamamen engeller</string>
+    <string name="tier_default_title">Oto</string>
+    <string name="tier_default_desc">Ana ekranda seçilen genel hız sınırını izler</string>
+
+    <!-- UI Polish & Full Localization Strings -->
+    <string name="dashboard_header_title">Hız Kontrolü</string>
+    <string name="dashboard_header_subtitle">Harici sunucu olmadan cihaz içi yerel bant genişliği kontrolü</string>
+    <string name="network_status_connected_wifi">Wi-Fi ile Bağlı</string>
+    <string name="network_status_wifi">Wi-Fi Ağı</string>
+    <string name="network_status_connected_cellular">Mobil Veri ile Bağlı</string>
+    <string name="network_status_cellular">Mobil Veri</string>
+    <string name="network_status_connected_other">Ağa Bağlı</string>
+    <string name="network_status_other">Diğer Ağ</string>
+    <string name="network_status_offline">İnternet Bağlantısı Yok</string>
+    <string name="network_subtitle_active">Hız Kontrolü Aktif · %1$s</string>
+    <string name="network_subtitle_no_internet">Aktif internet bağlantısı yok</string>
+    <string name="network_subtitle_idle">Kontrol Beklemede · Varsayılan Hat Hızı</string>
+    <string name="badge_active_text">Aktif</string>
+    <string name="label_download_speed">İndirme Hızı</string>
+    <string name="label_upload_speed">Yükleme Hızı</string>
+    <string name="label_speed_limit_fmt">Sınır: %1$s</string>
+    <string name="label_tier_unlimited_symbol">∞ Sınırsız</string>
+
+    <string name="stepper_title">Hız Sınırı</string>
+    <string name="stepper_unlimited">Sınırsız</string>
+    <string name="stepper_open">Açık</string>
+    <string name="status_off">KAPALI</string>
+    <string name="cd_decrease_speed_limit">Hız sınırını azalt</string>
+    <string name="cd_increase_speed_limit">Hız sınırını artır</string>
+
+    <string name="profiles_auto_enabled_desc">Aktif: Hız profili aktif ağa göre otomatik uygulanır</string>
+    <string name="profiles_auto_disabled_desc">Kapalı: Tüm ağlar için aynı hız sınırı uygulanır</string>
+    <string name="profiles_wifi_subtitle">Ev ve ofiste hızlı indirme ve gezinme için</string>
+    <string name="profiles_cellular_subtitle">4G/5G mobil veri kotasını korumak ve israfı önlemek için</string>
+    <string name="profiles_connected_now">Şu An Bağlı</string>
+    <string name="profiles_current_speed_label">Mevcut Ayarlanan Hız:</string>
+    <string name="profiles_select_speed_title">Tek dokunuşla hız seçin:</string>
+    <string name="profiles_unlimited_speed">Sınırsız</string>
+    <string name="profiles_custom_speed">Özel…</string>
+    <string name="profiles_enable_auto_cta">Otomatik Geçişi Aç</string>
+    <string name="profiles_dl_ul_summary">İnd %1$s · Yük %2$s</string>
+
+    <string name="settings_header_desc">Tema, dil, veri tasarrufu ve gizlilik seçenekleri</string>
+    <string name="settings_done">Bitti</string>
+    <string name="settings_calibrator_title">Önerilen Veri Tasarrufu Ayarı</string>
+    <string name="settings_calibrator_desc">Tek dokunuşla dengeli 4 Mbps indirme / 2 Mbps yükleme sınırı uygular ve yerel video tasarrufunu açar.</string>
+    <string name="settings_calibrate_btn">Önerilen Ayarı Uygula (4 Mbps)</string>
+    <string name="settings_unit_title_fast">Birleşik Hız Ölçüm Birimi</string>
+    <string name="settings_unit_desc_fast">Tüm hızlar küresel Fast.com standardında birleştirilir (Mbps &amp; Kbps)</string>
+    <string name="settings_theme_header">Görünüm ve Dil</string>
+    <string name="settings_lang_ar">العربية</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_system">Oto</string>
+    <string name="settings_video_saver_title">Video Veri Tasarrufu</string>
+    <string name="settings_video_saver_desc">Veri tasarrufu için YouTube ve TikTok video kalitesini otomatik düşürür.</string>
+    <string name="settings_local_processing" formatted="false">Harici sunucu olmadan 100% cihaz içi yerel işleme</string>
+    <string name="settings_view_details">Detayları Gör</string>
+    <string name="settings_calibration_success">Önerilen ayar uygulandı! Veri Tasarrufu (4 Mbps İndirme / 2 Mbps Yükleme) ve video tasarrufu etkinleştirildi.</string>
+
+    <!-- Google Play Policy & Privacy Compliance -->
+    <string name="label_privacy_policy">Gizlilik Politikası</string>
+    <string name="privacy_policy_title">Gizlilik ve Veri Güvenliği</string>
+    <string name="privacy_policy_full_text" formatted="false">Hız Kontrolü (ShehabGo tarafından), dijital gizliliğinize saygı göstermek üzere sıfırdan tasarlanmıştır:\n\n1. 100% Cihaz İçi İşleme:\nTüm paket analizi, TCP/IP hız kontrolü ve bant genişliği sınırlama işlemleri Android\'in VpnService yerel döngüsü kullanılarak tamamen telefonunuzda çalışır. İnternet trafiğiniz hiçbir zaman harici VPN sunucularına veya proxy\'lere yönlendirilmez.\n\n2. Sıfır Veri Kaydı:\nGezinme geçmişinizi, ziyaret ettiğiniz siteleri, IP adreslerini, DNS sorgularını veya uygulama içeriklerini toplamaz, izlemez, saklamaz veya aktarmayız.\n\n3. Anlık Geçici Ölçümler:\nHız ölçümleri (indirme/yükleme trafiği) yalnızca kontrol aktifken RAM üzerinde hesaplanır ve VPN\'i durdurduğunuzda anında silinir.\n\n4. Sıfır Reklam ve Sıfır İzleyici:\nUygulama hiçbir reklam ağı veya üçüncü taraf analiz SDK\'sı içermez.\n\n5. Kullanılan İzinler:\n• BIND_VPN_SERVICE: Paketleri yerel olarak şekillendirmek için.\n• FOREGROUND_SERVICE: Canlı bildirimle trafik kontrolünü aktif tutmak için.\n• POST_NOTIFICATIONS: Anlık hızı göstermek için.\n\nİletişim: shehabadal9999@gmail.com</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Atla</string>
+    <string name="onboarding_next">İleri</string>
+    <string name="onboarding_get_started">Başla</string>
+    <string name="onboarding_page1_title">İnternet Hızınızı Kontrol Edin</string>
+    <string name="onboarding_page1_desc">Hız sınırınızı seçin, Başlat\'a dokunun ve mobil veri tükenmesini anında durdurun.</string>
+    <string name="onboarding_page2_title" formatted="false">100% Yerel ve Gizli</string>
+    <string name="onboarding_page2_desc">Tamamen telefonunuzda çalışır — harici sunucu yok, kayıt yok, reklam yok.</string>
+    <string name="onboarding_page3_title">Uygulama ve Wi-Fi / 5G Kuralları</string>
+    <string name="onboarding_page3_desc">Her uygulama için özel sınır belirleyin, Wi-Fi ve Mobil Veri arasında hızları otomatik değiştirin.</string>
+
+    <!-- Unified UX, Dashboard & Session Summary -->
+    <string name="mini_bar_active_fmt">Aktif · %1$s</string>
+    <string name="mini_bar_stop">Durdur</string>
+    <string name="snackbar_limit_applied_live">Hız sınırı %1$s olarak güncellendi</string>
+    <string name="snackbar_limit_saved_idle">Sınır kaydedildi (%1$s) — etkinleştirmek için Başlat\'a dokunun</string>
+    <string name="preset_ultra_turbo">Ultra Turbo (25 Mbps)</string>
+    <string name="stepper_custom_label">Özel Sınır</string>
+    <string name="sparkline_waiting_traffic">Ağ trafiği bekleniyor…</string>
+    <string name="last_session_title">Son Oturum Özeti</string>
+    <string name="last_session_duration_fmt">Süre: %1$s</string>
+    <string name="custom_upload_ratio_title">Hızlı Yükleme Oranı</string>
+    <string name="custom_upload_half">Dengeli (50%)</string>
+    <string name="custom_upload_equal">İndirmeyle Aynı</string>
+    <string name="custom_upload_unlimited">Sınırsız</string>
+    <string name="video_saver_compact_on">Video Veri Tasarrufu: Aktif</string>
+    <string name="video_saver_compact_off">Video Veri Tasarrufu: Kapalı</string>
+
+    <!-- Apps UX Overhaul -->
+    <string name="category_modified">Düzenlenen (%1$d)</string>
+    <string name="apps_batch_control_btn">Toplu Kontrol</string>
+    <string name="apps_reset_all_btn">Tümünü Sıfırla</string>
+    <string name="apps_reset_all_title">Tüm Uygulama Sınırları Sıfırlansın mı?</string>
+    <string name="apps_reset_all_desc">Tüm özel uygulama hız sınırları ve internet engelleri temizlenecek ve genel sınıra dönecektir.</string>
+    <string name="apps_batch_block_confirm_title">%1$d Uygulama Engellensin mi?</string>
+    <string name="apps_batch_block_confirm_desc">Hız Kontrolü aktifken \"%2$s\" kategorisindeki %1$d uygulamanın internete erişimi engellenecektir.</string>
+    <string name="action_confirm_block">Uygulamaları Engelle</string>
+    <string name="action_undo">Geri Al</string>
+    <string name="snackbar_batch_applied">%2$s içindeki %1$d uygulama güncellendi</string>
+    <string name="snackbar_apps_reset">Tüm uygulama sınırları sıfırlandı</string>
+    <string name="apps_pending_changes_fmt">Bekleyen yönlendirme değişiklikleri (%1$d)</string>
+    <string name="apps_apply_changes_btn">Şimdi Uygula</string>
+    <string name="apps_only_selected_empty_warning">Henüz uygulama seçilmedi. \"Yalnızca Seçilenler\" modunda en az bir uygulama seçmeden hiçbir trafik sınırlandırılmaz.</string>
+    <string name="badge_app_excluded">Hariç</string>
+    <string name="badge_app_not_targeted">Atlandı</string>
+
+    <!-- Live Notification & Pro Settings -->
+    <string name="notif_title_active_limit">Hız Kontrolü · %1$s</string>
+    <string name="notif_title_unlimited_temp">Hız Kontrolü · Sınırsız</string>
+    <string name="notif_content_live">↓ %1$s · ↑ %2$s · %3$s</string>
+    <string name="notif_action_unlock_short">Sınırsız</string>
+    <string name="notif_action_limit_short">Sınırla</string>
+    <string name="notif_action_stop_short">Durdur</string>
+    <string name="settings_reliability_header">Arka Plan Kararlılığı ve Sistem</string>
+    <string name="settings_battery_title">Pil Optimizasyonu</string>
+    <string name="settings_battery_exempt">Kısıtlanmamış — arka planda durdurulmaya karşı korumalı</string>
+    <string name="settings_battery_restricted">Optimize edilmiş — sistem VPN\'i arka planda durdurabilir</string>
+    <string name="settings_battery_action">Yapılandır</string>
+    <string name="settings_always_on_title">Otomatik Çalışmaya Devam Et</string>
+    <string name="settings_always_on_desc">Her Zaman Açık korumayı etkinleştirmek için Android VPN ayarlarını açın.</string>
+    <string name="settings_open_system">Aç</string>
+    <string name="settings_notif_perm_title">Bildirim İzni Kapalı</string>
+    <string name="settings_notif_perm_desc">Durum çubuğunda anlık hızı ve hızlı durdurma kontrollerini görmek için bildirimleri açın.</string>
+    <string name="settings_enable">Etkinleştir</string>
+    <string name="settings_quick_tile_title">Hızlı Ayarlar Kutucuğu</string>
+    <string name="settings_quick_tile_desc">Sistem Hızlı Ayarlar paneline açma/kapama kutucuğu ekleyin.</string>
+    <string name="settings_add_tile_btn">Kutucuk Ekle</string>
+    <string name="settings_tile_added_msg">Hızlı Ayarlar kutucuğu eklendi!</string>
+    <string name="settings_tile_manual_hint">Hızlı Ayarlar\'ı aşağı çekin, Düzenle\'ye dokunun ve \"Hız Sınırı\" kutucuğunu aktif alana sürükleyin.</string>
+    <string name="settings_about_header">Gelişmiş ve Gizlilik</string>
+    <string name="settings_open_source_title">Açık Kaynak Lisansları</string>
+    <string name="settings_open_source_desc">lwIP TCP/IP yığını (BSD 3-Clause) &amp; AndroidX kütüphaneleri</string>
+    <string name="settings_open_source_body">lwIP TCP/IP Stack (BSD 3-Clause License)\nCopyright (c) 2001-2004 Swedish Institute of Computer Science.\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.\n2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.\n3. The name of the author may not be used to endorse or promote products derived from this software without specific prior written permission.\n\nAndroidX Jetpack &amp; Kotlin Coroutines\nLicensed under the Apache License, Version 2.0.\n\nIBM Plex Sans Arabic &amp; Manrope Typefaces\nLicensed under the SIL Open Font License, Version 1.1.</string>
+    <string name="settings_contact_support_title">Desteğe Ulaşın</string>
+    <string name="settings_contact_support_desc">shehabadal9999@gmail.com adresine geri bildirim veya sorun bildirin</string>
+    <string name="settings_reset_defaults_title">Varsayılan Ayarlara Sıfırla</string>
+    <string name="settings_reset_defaults_desc">Varsayılan hız sınırlarını, uygulama kurallarını ve motor seçeneklerini geri yükler.</string>
+    <string name="settings_reset_confirm_title">Tüm Ayarlar Sıfırlansın mı?</string>
+    <string name="settings_reset_confirm_desc">Hız sınırları, uygulama kuralları, ağ profilleri, tema ve dil varsayılanlara döndürülür.</string>
+    <string name="action_reset">Sıfırla</string>
+    <string name="snackbar_settings_reset">Ayarlar varsayılanlara sıfırlandı</string>
+    <string name="settings_version_fmt">Sürüm %1$s (%2$d) · Cihaz İçi Motor</string>
+    <string name="action_open_vpn_settings">VPN Ayarları</string>
+
+    <!-- Deduplication & Streamlined UX Labels -->
+    <string name="dashboard_active_network_eyebrow">Aktif Ağ</string>
+    <string name="dashboard_manage_profiles_hint">Genel hız sınırı · Ağ profilleri için dokunun</string>
+    <string name="dashboard_auto_profiles_hint">Otomatik geçiş aktif · Profiller için dokunun</string>
+    <string name="profiles_global_limit_title">Tek Genel Sınır Aktif</string>
+    <string name="apps_installed_eyebrow">%1$d Yüklü</string>
+    <string name="settings_privacy_policy_desc" formatted="false">İzleme yok, harici sunucu yok — 100% cihaz içi</string>
+
+    <!-- v1.1 Simplified UX Strings -->
+    <string name="action_start_short">Başlat</string>
+    <string name="action_stop_short">Durdur</string>
+    <string name="action_start_now">Şimdi Başlat</string>
+    <string name="action_custom_short">Özel</string>
+    <string name="gauge_tap_to_start">Başlatmak İçin Dokun</string>
+    <string name="quick_preset_save">1M Tasarruf</string>
+    <string name="quick_preset_balanced">4M Dengeli</string>
+    <string name="quick_preset_open">∞ Açık</string>
+    <string name="dashboard_managed_by_wifi">Oto: Wi-Fi Hızı</string>
+    <string name="dashboard_managed_by_cellular">Oto: Mobil Hız</string>
+    <string name="apps_advanced_filters_title">Uygulama Seçimi</string>
+    <string name="apps_routing_mode_title">Seçim Modu</string>
+    <string name="apps_routing_mode_desc">Hız kontrolünün uygulamalara nasıl uygulanacağını seçin.</string>
+    <string name="apps_selection_badge_count_fmt">%1$d seçili</string>
+    <string name="apps_selection_badge_all">Tümü aktif</string>
+    <string name="apps_mode_hint_all">Hız kontrolü yüklü tüm uygulamalara uygulanır.</string>
+    <string name="apps_mode_hint_only">Yalnızca seçili uygulamaları kontrol eder · en düşük pil ve ısınma.</string>
+    <string name="apps_mode_hint_exclude">Seçtikleriniz dışındaki tüm uygulamaları kontrol eder.</string>
+    <string name="apps_selected_batch_speed_title_fmt">Seçili %1$d uygulama hızı</string>
+    <string name="apps_apply_speed_to_selected_fmt">%2$d uygulamaya %1$s uygula</string>
+    <string name="apps_quick_select_title">Kategoriye göre hızlı seç</string>
+    <string name="apps_quick_select_chip_fmt">%1$s (%2$d)</string>
+    <string name="apps_start_picking_cta">Listeden uygulama seç</string>
+    <string name="apps_clear_selection_full">Tüm seçimi temizle</string>
+    <string name="apps_scope_set_speed_fmt">Hız ayarla (%1$d)</string>
+    <string name="apps_scope_select_all_short">Tümünü seç</string>
+    <string name="apps_scope_deselect_all_short">Seçimi kaldır</string>
+    <string name="apps_batch_block_selected_desc">Hız Kontrolü aktifken seçili %1$d uygulamanın internete erişimi engellenecektir.</string>
+    <string name="snackbar_batch_selected_applied">Seçili %1$d uygulamaya hız kuralı uygulandı</string>
+    <string name="apps_show_offline_system_title">Çevrimdışı Sistem Uygulamalarını Göster</string>
+    <string name="apps_show_offline_system_desc">Saat, Kamera veya Hesap Makinesi gibi internet izni olmayan araçları dahil edin.</string>
+    <string name="apps_status_global">Genel sınırı izler</string>
+    <string name="apps_status_unlimited">Sınırsız internet</string>
+    <string name="apps_status_custom">Özel hız sınırı</string>
+    <string name="apps_status_blocked">İnternet engellendi</string>
+    <string name="apps_status_excluded">Hız sınırından hariç</string>
+    <string name="apps_status_not_targeted">Seçili uygulamalara dahil değil</string>
+    <string name="apps_active_mode_banner_only">Mod: Yalnızca Seçilenler · Değiştirmek için Filtre\'ye dokunun</string>
+    <string name="apps_active_mode_banner_exclude">Mod: Seçilenleri Hariç Tut · Değiştirmek için Filtre\'ye dokunun</string>
+    <string name="apps_selection_scope_only_fmt">Yalnızca seçili · %1$d uygulama</string>
+    <string name="apps_selection_scope_exclude_fmt">Hariç tutulan · %1$d uygulama</string>
+    <string name="apps_batch_select_all_fmt">Tümünü seç (%1$d)</string>
+    <string name="apps_batch_deselect_all_fmt">Seçimi kaldır (%1$d)</string>
+    <string name="apps_batch_select_category_fmt">Tüm %1$s seç (%2$d)</string>
+    <string name="apps_batch_deselect_category_fmt">%1$s seçimini kaldır</string>
+    <string name="apps_batch_select_results_fmt">Sonuçları seç (%1$d)</string>
+    <string name="apps_batch_deselect_results_fmt">Sonuçları kaldır (%1$d)</string>
+    <string name="apps_batch_clear_selection">Temizle</string>
+    <string name="speed_tier_10mbps_title">10 Mbps · Yüksek Hız</string>
+    <string name="speed_tier_10mbps_desc">Akıcı HD video ve hızlı indirmeler</string>
+    <string name="profiles_auto_hint_off">Otomatik geçişi açmak için aşağıdan bir hız seçin.</string>
+    <string name="cd_speed_scale_slider">300 Kbps ile 100 Mbps arası hız sınırı ölçeği</string>
+    <string name="action_apply_speed_fmt">%1$s Uygula</string>
+    <string name="quick_picker_custom_scale_title">Özel hız</string>
+    <string name="action_test_speed">Hızı Test Et</string>
+    <string name="action_stop_test">Testi Durdur</string>
+    <string name="action_test_again">Tekrar Test Et</string>
+    <string name="speed_test_pinging">Gecikme ölçülüyor…</string>
+    <string name="speed_test_downloading">İndirme test ediliyor…</string>
+    <string name="speed_test_uploading">Yükleme test ediliyor…</string>
+    <string name="speed_test_ping_fmt">Ping %1$d ms</string>
+    <string name="speed_test_via_vpn_fmt">Ping %1$d ms · Hız Kontrolü ile</string>
+    <string name="speed_test_line_speed_fmt">Ping %1$d ms · Ham Hat Hızı</string>
+    <string name="speed_test_error_no_internet">Hız testi için aktif internet bağlantısı yok.</string>
+    <string name="speed_test_error_timeout">Hız testi zaman aşımına uğradı. Lütfen tekrar deneyin.</string>
+    <string name="speed_test_error_server">Hız testi sunucusuna ulaşılamadı. Lütfen tekrar deneyin.</string>
+    <string name="live_active_apps_title">Şu an aktif uygulamalar</string>
+    <string name="live_active_apps_title_session">En çok veri kullananlar</string>
+    <string name="live_active_apps_title_download">En çok indirenler</string>
+    <string name="live_active_apps_title_upload">En çok yükleyenler</string>
+    <string name="live_active_apps_filter_live">Anlık</string>
+    <string name="live_active_apps_filter_session">Oturum</string>
+    <string name="live_active_apps_filter_download">İndirme</string>
+    <string name="live_active_apps_filter_upload">Yükleme</string>
+    <string name="live_active_apps_idle">Şu anda veri kullanan uygulama yok</string>
+    <string name="live_active_apps_empty_lens">Bu görünümde henüz trafik kaydı yok</string>
+    <string name="live_active_apps_view_session_fmt">Oturumu gör (%1$d)</string>
+    <string name="live_active_apps_show_more_fmt">Tümünü göster (+%1$d)</string>
+    <string name="live_active_apps_show_less">Daha az göster</string>
+    <string name="app_android_system">Android Sistemi</string>
+    <string name="label_blocked_short">Kes</string>
+    <string name="stepper_blocked">Kes</string>
+    <string name="speed_tier_blocked_title">0 · İnternet Yok</string>
+    <string name="speed_tier_blocked_desc">İnternet erişimi yok</string>
+    <string name="notif_title_blocked">İnternet kesildi (0)</string>
+    <string name="snackbar_limit_blocked_live">İnternet kesildi (0) — devam için + veya kaydırın</string>
+    <string name="snackbar_limit_blocked_idle">İnternet kesme (0) kaydedildi — Başlat\'a dokunun</string>
+    <string name="action_block_internet">İnterneti Engelle</string>
+    <string name="action_block_selected_fmt">%1$d uygulamayı engelle</string>
+    <string name="action_apply_open_selected_fmt">%1$d uygulamaya ∞ Açık uygula</string>
+    <string name="settings_check_updates_title">Güncellemeleri Denetle</string>
+    <string name="update_current_version_fmt">Sürüm %1$s</string>
+    <string name="update_status_checking">Google Play denetleniyor…</string>
+    <string name="update_status_up_to_date">En güncel sürümü kullanıyorsunuz</string>
+    <string name="update_status_available">Yeni bir sürüm mevcut</string>
+    <string name="update_status_downloading">Güncelleme indiriliyor…</string>
+    <string name="update_status_downloading_fmt">Güncelleme indiriliyor… %1$d%%</string>
+    <string name="update_status_downloaded_tap">Güncelleme hazır — yeniden başlatmak için dokunun</string>
+    <string name="update_status_blocked_short">Güncellemek için hızı 0\'ın üzerine çıkarın</string>
+    <string name="update_badge_new">Yeni</string>
+    <string name="update_ready_title">Güncelleme Hazır</string>
+    <string name="update_ready_message">Kurulum için uygulama kısa süreliğine yeniden başlatılacak. Hız kontrolü bir anlığına duraklayabilir.</string>
+    <string name="update_blocked_by_zero_speed">İnternet kesildi (0). Güncellemeyi indirmek için hızı artırın veya kontrolü duraklatın.</string>
+    <string name="update_not_supported_source">Uygulama içi güncellemeler yalnızca Google Play kurulumları için kullanılabilir.</string>
+    <string name="update_check_failed">Güncellemeler şu anda denetlenemedi.</string>
+    <string name="action_restart">Yeniden Başlat</string>
+    <string name="settings_rate_app_title">Uygulamayı Puanla</string>
+    <string name="settings_rate_app_desc">Google Play\'de yorumunuzu paylaşın</string>
+    <string name="settings_standby_notif_title">Hızlı Başlatma Bildirimi</string>
+    <string name="settings_standby_notif_desc">Tek dokunuşla başlatmak için pasifken sessiz bildirim tutun.</string>
+    <string name="settings_standby_notif_perm_required">Hızlı başlatma kısayolunu göstermek için bildirim iznini açın.</string>
+    <string name="notif_standby_channel_name">Hızlı Başlatma Kısayolu</string>
+    <string name="notif_standby_channel_desc">Hız Kontrolü pasifken tek dokunuşla başlatmak için isteğe bağlı sessiz bildirim.</string>
+    <string name="notif_standby_title">Hız Kontrolü Duraklatıldı</string>
+    <string name="notif_standby_content_fmt">Hızı %1$s ile sınırlamak için Başlat\'a dokunun</string>
+    <string name="notif_standby_content_blocked">Kes (0) modunu açmak için Başlat\'a dokunun</string>
+    <string name="notif_action_start_short">Başlat</string>
+    <string name="notif_action_hide_short">Gizle</string>
+    <string name="tile_subtitle_blocked_active">Kes (0)</string>
+    <string name="tile_subtitle_connecting">Başlatılıyor…</string>
+    <string name="tile_subtitle_disconnecting">Durduruluyor…</string>
+    <string name="tile_subtitle_idle_fmt">Kapalı · %1$s</string>
+    <string name="settings_quick_tile_added_desc">Hızlı Ayarlar\'a eklendi · Uygulamayı açmak için basılı tutun.</string>
+    <string name="settings_quick_tile_added_badge">Eklendi</string>
+    <string name="settings_quick_tile_msg_added">Hızlı Ayarlar kutucuğu eklendi</string>
+    <string name="settings_quick_tile_msg_already_added">Kutucuk zaten Hızlı Ayarlar\'da</string>
+    <string name="settings_quick_tile_guide_title">Hızlı Ayarlar Kutucuğu Ekle</string>
+    <string name="settings_quick_tile_guide_body">1. Ekranın üstünden iki kez aşağı kaydırın.\n2. Düzenle (kalem) simgesine dokunun.\n3. “Hız Sınırı” kutucuğunu aktif kutucuklara sürükleyin.\n\nİpucu: Uygulamayı açmak için kutucuğa istediğiniz zaman basılı tutun.</string>
+    <string name="smart_rec_cellular_fmt">Mobil veride hat hızı %1$s — 4 Mbps sınırı HD videoyu akıcı tutarken veri tasarrufu sağlar.</string>
+    <string name="smart_rec_wifi_fmt">Wi-Fi hat hızı %1$s — 8 Mbps sınırı diğer cihazlar için ağı akıcı tutar.</string>
+    <string name="smart_rec_slow_line_fmt">Hat hızı şu an düşük (%1$s) — ek yavaşlamayı önlemek için ∞ Açık moduna geçin.</string>
+    <string name="smart_rec_apply_mbps_fmt">%1$s Uygula</string>
+    <string name="smart_rec_apply_unlimited">∞ Açık Moduna Geç</string>
+    <string name="smart_insight_badge_screen_off">Ekran Kapalıyken Veri Tüketimi</string>
+    <string name="smart_insight_badge_upload">Yoğun Arka Plan Yüklemesi</string>
+    <string name="smart_insight_badge_dominant">Akıllı Tüketim Uyarısı</string>
+    <string name="smart_insight_badge_tip">Mobil Veri İpucu</string>
+    <string name="smart_insight_screen_off_body_fmt">%1$s ekranınız kapalıyken %2$s veri kullandı.</string>
+    <string name="smart_insight_upload_body_fmt">%1$s bu oturumda %2$s yükleme yaptı.</string>
+    <string name="smart_insight_dominant_body_fmt">%1$s bu oturumun %%%2$d kadarını (%3$s) oluşturuyor.</string>
+    <string name="smart_insight_cellular_body_fmt">Mobil veride %1$s kullandınız — video kalitesini otomatik düşürmek için Video Veri Tasarrufu\'nu açın.</string>
+    <string name="smart_insight_action_limit_fmt">%1$s ile Sınırla</string>
+    <string name="smart_insight_action_block">Engelle</string>
+    <string name="smart_insight_action_enable_video_saver">Video Veri Tasarrufunu Aç</string>
+    <string name="smart_insight_badge_anomaly">Bugün Olağandışı Artış</string>
+    <string name="smart_insight_anomaly_body_fmt">%1$s bugün %2$s kullandı (günlük ortalamasının %3$d× katı).</string>
+    <string name="scenario_auto_personal">Oto</string>
+    <string name="scenario_auto_restored">Kişisel uygulama kurallarınız geri yüklendi</string>
+    <string name="scenario_data_saver">Akıllı Tasarruf</string>
+    <string name="scenario_gaming">Oyun Pingi</string>
+    <string name="scenario_night">Gece Modu</string>
+    <string name="scenario_applied_fmt">%1$s modu uygulandı</string>
+    <string name="budget_guard_title">Günlük Mobil Veri Koruyucu</string>
+    <string name="budget_guard_wifi_title">Günlük Wi-Fi Veri Koruyucu</string>
+    <string name="budget_guard_compact_title">Günlük Veri Koruyucu</string>
+    <string name="budget_guard_subtitle" formatted="false">%80\'de otomatik 1 Mbps\'e, %100\'de 300 Kbps\'e düşürür.</string>
+    <string name="budget_off">Kapalı</string>
+    <string name="budget_used_fmt">Bugün %2$s sınırının %1$s kadarı kullanıldı</string>
+    <string name="budget_stage_normal">Günlük sınır içinde</string>
+    <string name="budget_stage_warning" formatted="false">80% sınırına ulaşıldı — otomatik 1 Mbps sınırı</string>
+    <string name="budget_stage_exceeded" formatted="false">100% sınırına ulaşıldı — otomatik 300 Kbps (aramalar aktif)</string>
+    <string name="budget_eta_mins_fmt">Mevcut hızda: yaklaşık %1$d dk kaldı</string>
+    <string name="weekly_top_apps_title">En Çok Kullananlar (Son 7 Gün)</string>
+    <string name="settings_custom_scenarios_title">Akıllı Modları Özelleştir</string>
+    <string name="settings_custom_scenarios_auto_desc">Uygulama kategorisine göre otomatik</string>
+    <string name="settings_custom_scenarios_count_fmt">%1$d mod için özelleştirildi</string>
+    <string name="settings_custom_badge">Özel</string>
+    <string name="settings_auto_badge">Oto</string>
+    <string name="settings_scenario_hint_saver">Seçili uygulamalar 1–2 Mbps ile sınırlanırken genel hız 4 Mbps olur.</string>
+    <string name="settings_scenario_hint_gaming">Stabil Ping için seçili uygulamalar ∞ Açık kalır, diğerleri 300 Kbps ile sınırlanır.</string>
+    <string name="settings_scenario_hint_night">Gece boyunca seçili uygulamalar engellenir (0), diğerleri 300 Kbps\'te kalır.</string>
+    <string name="settings_scenario_selected_count_fmt">%1$d seçili</string>
+    <string name="settings_scenario_reset_auto">Otomatiğe Sıfırla</string>
+    <string name="settings_scenario_no_apps">Eşleşen uygulama bulunamadı</string>
+    <string name="settings_scenario_apps_saved">Akıllı mod uygulamaları kaydedildi</string>
+    <string name="settings_scenario_reset_auto_msg">Mod otomatik algılamaya geri yüklendi</string>
+    <string name="action_save">Kaydet</string>
+</resources>

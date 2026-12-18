@@ -16,6 +16,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
+import com.shehabgo.speedinternet.core.model.AppCategory
 import com.shehabgo.speedinternet.core.model.AppInfo
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +29,7 @@ data class ResolvedUidApp(
     val packageName: String?,
     val displayName: String,
     val isSystemApp: Boolean,
+    val category: AppCategory = AppCategory.TOOLS,
 )
 
 class InstalledAppsRepository(
@@ -35,6 +37,7 @@ class InstalledAppsRepository(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val iconCache = LruCache<String, ImageBitmap>(MAX_CACHED_ICONS)
+    private val labelCache = ConcurrentHashMap<String, String>()
     private val uidCache = ConcurrentHashMap<Int, ResolvedUidApp>()
 
     suspend fun loadLaunchableApps(): Result<List<AppInfo>> = withContext(ioDispatcher) {
@@ -112,6 +115,7 @@ class InstalledAppsRepository(
                     packageName = null,
                     displayName = androidSystemLabel,
                     isSystemApp = true,
+                    category = AppCategory.SYSTEM,
                 )
             } else {
                 val pm = context.packageManager
@@ -126,11 +130,17 @@ class InstalledAppsRepository(
                         runCatching { pm.getApplicationLabel(it)?.toString() }.getOrNull()
                     }?.takeIf { it.isNotBlank() } ?: chosenPkg
                     val isSystem = appInfo != null && (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                    val sysCat = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && appInfo != null) {
+                        appInfo.category
+                    } else {
+                        -1
+                    }
                     ResolvedUidApp(
                         uid = uid,
                         packageName = chosenPkg,
                         displayName = label,
                         isSystemApp = isSystem,
+                        category = inferAppCategory(chosenPkg, isSystem, sysCat),
                     )
                 } else {
                     ResolvedUidApp(
@@ -138,11 +148,26 @@ class InstalledAppsRepository(
                         packageName = null,
                         displayName = androidSystemLabel,
                         isSystemApp = true,
+                        category = AppCategory.SYSTEM,
                     )
                 }
             }
             uidCache[uid] = resolved
             resolved
+        }
+    }
+
+    suspend fun loadAppLabel(packageName: String): String {
+        labelCache[packageName]?.let { return it }
+        return withContext(ioDispatcher) {
+            labelCache[packageName]?.let { return@withContext it }
+            val pm = context.packageManager
+            val label = runCatching {
+                val appInfo = pm.getApplicationInfo(packageName, 0)
+                pm.getApplicationLabel(appInfo)?.toString()?.takeIf { it.isNotBlank() }
+            }.getOrNull() ?: packageName.substringAfterLast('.')
+            labelCache[packageName] = label
+            label
         }
     }
 
@@ -155,6 +180,35 @@ class InstalledAppsRepository(
                 iconCache.put(packageName, bitmap)
                 bitmap
             }.getOrNull()
+        }
+    }
+
+    private fun inferAppCategory(packageName: String, isSystemApp: Boolean, systemCategory: Int): AppCategory {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            when (systemCategory) {
+                ApplicationInfo.CATEGORY_SOCIAL -> return AppCategory.SOCIAL
+                ApplicationInfo.CATEGORY_VIDEO,
+                ApplicationInfo.CATEGORY_AUDIO,
+                -> return AppCategory.MEDIA
+                ApplicationInfo.CATEGORY_GAME -> return AppCategory.GAMES
+                ApplicationInfo.CATEGORY_PRODUCTIVITY,
+                ApplicationInfo.CATEGORY_MAPS,
+                ApplicationInfo.CATEGORY_NEWS,
+                -> return AppCategory.TOOLS
+            }
+        }
+        val pkg = packageName.lowercase()
+        return when {
+            pkg.contains("youtube") || pkg.contains("netflix") || pkg.contains("shahid") ||
+                pkg.contains("spotify") || pkg.contains("twitch") || pkg.contains("tiktok") ||
+                pkg.contains("musically") || pkg.contains("primevideo") -> AppCategory.MEDIA
+            pkg.contains("whatsapp") || pkg.contains("telegram") || pkg.contains("instagram") ||
+                pkg.contains("facebook") || pkg.contains("snapchat") || pkg.contains("twitter") ||
+                pkg.contains("messenger") -> AppCategory.SOCIAL
+            pkg.contains("game") || pkg.contains("pubg") || pkg.contains("freefire") ||
+                pkg.contains("roblox") || pkg.contains("supercell") || pkg.contains("clash") -> AppCategory.GAMES
+            isSystemApp && !pkg.contains("chrome") -> AppCategory.SYSTEM
+            else -> AppCategory.TOOLS
         }
     }
 

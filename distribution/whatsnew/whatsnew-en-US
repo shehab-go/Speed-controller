@@ -1,3 +1,5 @@
-• Google Play In-App Updates: background flexible updates with an instant restart banner (immediate flow for critical releases), plus "Check for Updates" in Settings.
-• Smart, policy-compliant In-App Review after successful sessions, plus "Rate the App" and "Contact Support" rows in Settings.
-• Optional "Quick-Start Notification" in Settings: silent, zero-battery shortcut when paused for one-tap start, restored after reboot.
+• 22 global languages with a searchable language picker and automatic system locale detection.
+• On-device smart consumption analyzer (hidden screen-off drain, 7-day top apps, and post-speed-test tips).
+• One-tap Smart Modes (Auto · Smart Saver · Gaming Ping · Night Mode) with customizable per-mode apps in Settings.
+• Per-network Daily Data Guard embedded in Wi-Fi & Mobile Data cards with automatic stepdown at 80% & 100%.
+• Upgraded Quick Settings Tile with one-tap add from Settings.

@@ -19,9 +19,12 @@ import com.shehabgo.speedinternet.core.model.AppLanguage
 import com.shehabgo.speedinternet.core.model.AppPreferences
 import com.shehabgo.speedinternet.core.model.LimitPair
 import com.shehabgo.speedinternet.core.model.NetworkProfileRules
+import com.shehabgo.speedinternet.core.model.ScenarioCustomAppsConfig
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.model.ThemeMode
+import com.shehabgo.speedinternet.core.network.SmartScenario
+import com.shehabgo.speedinternet.core.network.SmartScenarioPlan
 import com.shehabgo.speedinternet.core.review.ReviewMetrics
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -53,6 +56,22 @@ class SpeedPreferencesRepository(private val context: Context) {
         val BLOCK_QUIC_UDP_443 = booleanPreferencesKey("block_quic_udp_443")
         val MARK_VPN_METERED = booleanPreferencesKey("mark_vpn_metered")
         val SHOW_STANDBY_NOTIFICATION = booleanPreferencesKey("show_standby_notification")
+        val IS_QUICK_TILE_ADDED = booleanPreferencesKey("is_quick_tile_added")
+        val DAILY_WIFI_BUDGET_MB = intPreferencesKey("daily_wifi_budget_mb")
+        val DAILY_CELLULAR_BUDGET_MB = intPreferencesKey("daily_cellular_budget_mb")
+        val SCENARIO_HAS_CUSTOM_DATA_SAVER = booleanPreferencesKey("scenario_has_custom_data_saver")
+        val SCENARIO_APPS_DATA_SAVER = stringSetPreferencesKey("scenario_apps_data_saver")
+        val SCENARIO_HAS_CUSTOM_GAMING = booleanPreferencesKey("scenario_has_custom_gaming")
+        val SCENARIO_APPS_GAMING = stringSetPreferencesKey("scenario_apps_gaming")
+        val SCENARIO_HAS_CUSTOM_NIGHT = booleanPreferencesKey("scenario_has_custom_night")
+        val SCENARIO_APPS_NIGHT = stringSetPreferencesKey("scenario_apps_night")
+        val ACTIVE_SMART_SCENARIO = stringPreferencesKey("active_smart_scenario")
+        val HAS_SCENARIO_BASELINE = booleanPreferencesKey("has_scenario_baseline")
+        val BASELINE_ACTIVE_DL_BPS = longPreferencesKey("baseline_active_dl_bps")
+        val BASELINE_ACTIVE_UL_BPS = longPreferencesKey("baseline_active_ul_bps")
+        val BASELINE_ACTIVE_PRESET_ID = stringPreferencesKey("baseline_active_preset_id")
+        val BASELINE_PER_APP_LIMITS = stringSetPreferencesKey("baseline_per_app_limits")
+        val BASELINE_BLOCK_QUIC = booleanPreferencesKey("baseline_block_quic")
         val PREFERRED_UNIT = stringPreferencesKey("preferred_unit")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -82,12 +101,9 @@ class SpeedPreferencesRepository(private val context: Context) {
         val localeManager = context.getSystemService(LocaleManager::class.java) ?: return null
         val appLocales = localeManager.applicationLocales
         if (appLocales.isEmpty) return null
-        val firstLang = appLocales[0]?.language?.lowercase(java.util.Locale.ROOT) ?: return null
-        return when (firstLang) {
-            "ar" -> AppLanguage.ARABIC
-            "en" -> AppLanguage.ENGLISH
-            else -> null
-        }
+        val firstTag = appLocales[0]?.toLanguageTag() ?: return null
+        val matched = AppLanguage.fromCode(firstTag)
+        return matched.takeIf { it != AppLanguage.SYSTEM }
     }
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
@@ -117,6 +133,7 @@ class SpeedPreferencesRepository(private val context: Context) {
             } else {
                 prefs.remove(Keys.ACTIVE_PRESET_ID)
             }
+            clearActiveScenarioLocked(prefs)
         }
     }
 
@@ -156,6 +173,7 @@ class SpeedPreferencesRepository(private val context: Context) {
                 map[packageName] = limit
             }
             prefs[Keys.PER_APP_LIMITS] = encodePerAppLimits(map)
+            clearActiveScenarioLocked(prefs)
         }
     }
 
@@ -174,6 +192,7 @@ class SpeedPreferencesRepository(private val context: Context) {
                 }
             }
             prefs[Keys.PER_APP_LIMITS] = encodePerAppLimits(map)
+            clearActiveScenarioLocked(prefs)
         }
     }
 
@@ -184,13 +203,101 @@ class SpeedPreferencesRepository(private val context: Context) {
             } else {
                 prefs[Keys.PER_APP_LIMITS] = encodePerAppLimits(limits)
             }
+            clearActiveScenarioLocked(prefs)
         }
     }
 
     suspend fun clearAllPerAppLimits() {
         context.speedPrefsDataStore.edit { prefs ->
             prefs.remove(Keys.PER_APP_LIMITS)
+            clearActiveScenarioLocked(prefs)
         }
+    }
+
+    /**
+     * Atomically activates a Smart Scenario while backing up the user's personal Auto rules
+     * (only when transitioning from Auto) so tapping "Auto" restores them even after app restart.
+     */
+    suspend fun applySmartScenario(plan: SmartScenarioPlan) {
+        val defaults = AppPreferences()
+        context.speedPrefsDataStore.edit { prefs ->
+            val wasInAuto = prefs[Keys.ACTIVE_SMART_SCENARIO] == null
+            if (wasInAuto) {
+                prefs[Keys.HAS_SCENARIO_BASELINE] = true
+                prefs[Keys.BASELINE_ACTIVE_DL_BPS] =
+                    prefs[Keys.ACTIVE_DL_BPS] ?: defaults.activeLimit.downloadBytesPerSec
+                prefs[Keys.BASELINE_ACTIVE_UL_BPS] =
+                    prefs[Keys.ACTIVE_UL_BPS] ?: defaults.activeLimit.uploadBytesPerSec
+                val curPreset = prefs[Keys.ACTIVE_PRESET_ID] ?: defaults.activeLimit.presetId
+                if (curPreset != null) {
+                    prefs[Keys.BASELINE_ACTIVE_PRESET_ID] = curPreset
+                } else {
+                    prefs.remove(Keys.BASELINE_ACTIVE_PRESET_ID)
+                }
+                prefs[Keys.BASELINE_PER_APP_LIMITS] = prefs[Keys.PER_APP_LIMITS] ?: emptySet()
+                prefs[Keys.BASELINE_BLOCK_QUIC] =
+                    prefs[Keys.BLOCK_QUIC_UDP_443] ?: defaults.blockQuicUdp443
+            }
+
+            // Build scenario rules on top of the user's personal baseline (not a previous scenario's overrides)
+            val basePerApp = decodePerAppLimits(prefs[Keys.BASELINE_PER_APP_LIMITS]).toMutableMap()
+            for ((pkg, limit) in plan.perAppUpdates) {
+                basePerApp[pkg] = limit
+            }
+            prefs[Keys.ACTIVE_DL_BPS] = plan.activeLimit.downloadBytesPerSec.coerceAtLeast(0L)
+            prefs[Keys.ACTIVE_UL_BPS] = plan.activeLimit.uploadBytesPerSec.coerceAtLeast(0L)
+            if (plan.activeLimit.presetId != null) {
+                prefs[Keys.ACTIVE_PRESET_ID] = plan.activeLimit.presetId
+            } else {
+                prefs.remove(Keys.ACTIVE_PRESET_ID)
+            }
+            if (basePerApp.isEmpty()) {
+                prefs.remove(Keys.PER_APP_LIMITS)
+            } else {
+                prefs[Keys.PER_APP_LIMITS] = encodePerAppLimits(basePerApp)
+            }
+            if (plan.enableVideoSaver) {
+                prefs[Keys.BLOCK_QUIC_UDP_443] = true
+            }
+            prefs[Keys.ACTIVE_SMART_SCENARIO] = plan.scenario.name
+        }
+    }
+
+    /**
+     * Restores the user's personal Auto rules (global speed + per-app rules from AppsScreen + video saver)
+     * that were backed up before activating a Smart Scenario.
+     */
+    suspend fun restoreAutoPersonalMode() {
+        context.speedPrefsDataStore.edit { prefs ->
+            if (prefs[Keys.HAS_SCENARIO_BASELINE] == true) {
+                prefs[Keys.BASELINE_ACTIVE_DL_BPS]?.let { prefs[Keys.ACTIVE_DL_BPS] = it }
+                prefs[Keys.BASELINE_ACTIVE_UL_BPS]?.let { prefs[Keys.ACTIVE_UL_BPS] = it }
+                val basePreset = prefs[Keys.BASELINE_ACTIVE_PRESET_ID]
+                if (basePreset != null) {
+                    prefs[Keys.ACTIVE_PRESET_ID] = basePreset
+                } else {
+                    prefs.remove(Keys.ACTIVE_PRESET_ID)
+                }
+                val basePerApp = prefs[Keys.BASELINE_PER_APP_LIMITS]
+                if (basePerApp.isNullOrEmpty()) {
+                    prefs.remove(Keys.PER_APP_LIMITS)
+                } else {
+                    prefs[Keys.PER_APP_LIMITS] = basePerApp
+                }
+                prefs[Keys.BASELINE_BLOCK_QUIC]?.let { prefs[Keys.BLOCK_QUIC_UDP_443] = it }
+            }
+            clearActiveScenarioLocked(prefs)
+        }
+    }
+
+    private fun clearActiveScenarioLocked(prefs: androidx.datastore.preferences.core.MutablePreferences) {
+        prefs.remove(Keys.ACTIVE_SMART_SCENARIO)
+        prefs.remove(Keys.HAS_SCENARIO_BASELINE)
+        prefs.remove(Keys.BASELINE_ACTIVE_DL_BPS)
+        prefs.remove(Keys.BASELINE_ACTIVE_UL_BPS)
+        prefs.remove(Keys.BASELINE_ACTIVE_PRESET_ID)
+        prefs.remove(Keys.BASELINE_PER_APP_LIMITS)
+        prefs.remove(Keys.BASELINE_BLOCK_QUIC)
     }
 
     suspend fun updateNetworkProfiles(rules: NetworkProfileRules) {
@@ -221,6 +328,41 @@ class SpeedPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun setQuickTileAdded(added: Boolean) {
+        context.speedPrefsDataStore.edit { prefs ->
+            prefs[Keys.IS_QUICK_TILE_ADDED] = added
+        }
+    }
+
+    suspend fun setDailyWifiBudgetMb(budgetMb: Int) {
+        context.speedPrefsDataStore.edit { prefs ->
+            prefs[Keys.DAILY_WIFI_BUDGET_MB] = budgetMb.coerceAtLeast(0)
+        }
+    }
+
+    suspend fun setDailyCellularBudgetMb(budgetMb: Int) {
+        context.speedPrefsDataStore.edit { prefs ->
+            prefs[Keys.DAILY_CELLULAR_BUDGET_MB] = budgetMb.coerceAtLeast(0)
+        }
+    }
+
+    suspend fun setCustomScenarioApps(scenario: SmartScenario, packages: Set<String>?) {
+        val (hasKey, appsKey) = when (scenario) {
+            SmartScenario.DATA_SAVER -> Keys.SCENARIO_HAS_CUSTOM_DATA_SAVER to Keys.SCENARIO_APPS_DATA_SAVER
+            SmartScenario.GAMING_PING -> Keys.SCENARIO_HAS_CUSTOM_GAMING to Keys.SCENARIO_APPS_GAMING
+            SmartScenario.NIGHT_SLEEP -> Keys.SCENARIO_HAS_CUSTOM_NIGHT to Keys.SCENARIO_APPS_NIGHT
+        }
+        context.speedPrefsDataStore.edit { prefs ->
+            if (packages == null) {
+                prefs.remove(hasKey)
+                prefs.remove(appsKey)
+            } else {
+                prefs[hasKey] = true
+                prefs[appsKey] = packages
+            }
+        }
+    }
+
     suspend fun setPreferredUnit(unit: SpeedUnit) {
         context.speedPrefsDataStore.edit { prefs ->
             prefs[Keys.PREFERRED_UNIT] = unit.name
@@ -234,10 +376,10 @@ class SpeedPreferencesRepository(private val context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val localeManager = context.getSystemService(LocaleManager::class.java)
             if (localeManager != null) {
-                val targetList = when (language) {
-                    AppLanguage.SYSTEM -> LocaleList.getEmptyLocaleList()
-                    AppLanguage.ARABIC -> LocaleList.forLanguageTags("ar")
-                    AppLanguage.ENGLISH -> LocaleList.forLanguageTags("en")
+                val targetList = if (language == AppLanguage.SYSTEM) {
+                    LocaleList.getEmptyLocaleList()
+                } else {
+                    LocaleList.forLanguageTags(language.code)
                 }
                 if (localeManager.applicationLocales != targetList) {
                     localeManager.applicationLocales = targetList
@@ -334,12 +476,14 @@ class SpeedPreferencesRepository(private val context: Context) {
             val reviewFirstSeen = prefs[Keys.REVIEW_FIRST_SEEN_MS]
             val reviewLastPrompt = prefs[Keys.REVIEW_LAST_PROMPT_MS]
             val reviewPromptCount = prefs[Keys.REVIEW_PROMPT_COUNT]
+            val quickTileAdded = prefs[Keys.IS_QUICK_TILE_ADDED]
             prefs.clear()
             prefs[Keys.ACCEPTED_DISCLOSURE] = acceptedDisclosure
             prefs[Keys.COMPLETED_ONBOARDING] = completedOnboarding
             if (reviewFirstSeen != null) prefs[Keys.REVIEW_FIRST_SEEN_MS] = reviewFirstSeen
             if (reviewLastPrompt != null) prefs[Keys.REVIEW_LAST_PROMPT_MS] = reviewLastPrompt
             if (reviewPromptCount != null) prefs[Keys.REVIEW_PROMPT_COUNT] = reviewPromptCount
+            if (quickTileAdded != null) prefs[Keys.IS_QUICK_TILE_ADDED] = quickTileAdded
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val localeManager = context.getSystemService(LocaleManager::class.java)
@@ -421,6 +565,32 @@ class SpeedPreferencesRepository(private val context: Context) {
                 markVpnAsMetered = prefs[Keys.MARK_VPN_METERED] ?: defaults.markVpnAsMetered,
                 showStandbyNotification = prefs[Keys.SHOW_STANDBY_NOTIFICATION]
                     ?: defaults.showStandbyNotification,
+                isQuickTileAdded = prefs[Keys.IS_QUICK_TILE_ADDED]
+                    ?: defaults.isQuickTileAdded,
+                dailyWifiBudgetMb = (prefs[Keys.DAILY_WIFI_BUDGET_MB]
+                    ?: defaults.dailyWifiBudgetMb).coerceAtLeast(0),
+                dailyCellularBudgetMb = (prefs[Keys.DAILY_CELLULAR_BUDGET_MB]
+                    ?: defaults.dailyCellularBudgetMb).coerceAtLeast(0),
+                scenarioCustomApps = ScenarioCustomAppsConfig(
+                    dataSaverPackages = if (prefs[Keys.SCENARIO_HAS_CUSTOM_DATA_SAVER] == true) {
+                        prefs[Keys.SCENARIO_APPS_DATA_SAVER] ?: emptySet()
+                    } else {
+                        null
+                    },
+                    gamingPackages = if (prefs[Keys.SCENARIO_HAS_CUSTOM_GAMING] == true) {
+                        prefs[Keys.SCENARIO_APPS_GAMING] ?: emptySet()
+                    } else {
+                        null
+                    },
+                    nightPackages = if (prefs[Keys.SCENARIO_HAS_CUSTOM_NIGHT] == true) {
+                        prefs[Keys.SCENARIO_APPS_NIGHT] ?: emptySet()
+                    } else {
+                        null
+                    },
+                ),
+                activeSmartScenario = prefs[Keys.ACTIVE_SMART_SCENARIO]?.let { raw ->
+                    SmartScenario.entries.firstOrNull { it.name == raw }
+                },
                 preferredUnit = preferredUnit,
                 appLanguage = resolveStoredLanguage(prefs[Keys.APP_LANGUAGE], systemPerAppLanguage),
                 themeMode = ThemeMode.fromCode(prefs[Keys.THEME_MODE]),

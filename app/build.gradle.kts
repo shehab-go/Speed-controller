@@ -95,7 +95,10 @@ android {
         buildConfig = true
     }
     androidResources {
-        localeFilters += listOf("en", "ar")
+        localeFilters += listOf(
+            "en", "ar", "es", "pt-rBR", "fr", "de", "tr", "ru", "hi", "in", "id", "ur",
+            "fa", "bn", "it", "vi", "b+fil", "fil", "tl", "ms", "th", "pl", "ja", "ko", "zh-rCN",
+        )
     }
     bundle {
         language {

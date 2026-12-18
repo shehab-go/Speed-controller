@@ -27,10 +27,9 @@ class LocaleHelperTest {
     @Test
     fun multiLanguageListWithUnsupportedFirstFallsBackToArabic() {
         val cases = listOf(
-            "fr-MA,ar-MA",
             "ku-IQ,ar-IQ",
-            "tr-TR,ar-SY",
-            "de-DE,fr-FR,ar-SA",
+            "sv-SE,ar-SA",
+            "nb-NO,fi-FI,ar-EG",
         )
         for (tagList in cases) {
             val resolved = resolveBestSupportedLocale(LocaleListCompat.forLanguageTags(tagList))
@@ -40,14 +39,44 @@ class LocaleHelperTest {
 
     @Test
     fun unsupportedOnlyLocaleListFallsBackToEnglish() {
-        val resolved = resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("de-DE,es-ES"))
+        val resolved = resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("sv-SE,fi-FI"))
         assertEquals("en", resolved.language)
+    }
+
+    @Test
+    fun globalSupportedLanguagesResolveNatively() {
+        assertEquals("es", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("es-MX")).language)
+        assertEquals("pt", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("pt-PT")).language)
+        assertEquals("fr", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("fr-MA,ar-MA")).language)
+        assertEquals("de", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("de-DE")).language)
+        assertEquals("tr", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("tr-TR")).language)
+        assertEquals("ru", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("ru-RU")).language)
+        assertEquals("hi", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("hi-IN")).language)
+        assertEquals("ur", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("ur-PK")).language)
+        assertEquals("fa", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("fa-IR")).language)
+        assertEquals("bn", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("bn-BD")).language)
+        assertEquals("it", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("it-IT")).language)
+        assertEquals("vi", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("vi-VN")).language)
+        assertEquals("fil", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("tl-PH")).language)
+        assertEquals("ms", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("ms-MY")).language)
+        assertEquals("th", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("th-TH")).language)
+        assertEquals("pl", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("pl-PL")).language)
+        assertEquals("ja", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("ja-JP")).language)
+        assertEquals("ko", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("ko-KR")).language)
+        assertEquals("zh", resolveBestSupportedLocale(LocaleListCompat.forLanguageTags("zh-CN")).language)
+        assertEquals(AppLanguage.INDONESIAN, AppLanguage.fromCode("in"))
+        assertEquals(AppLanguage.INDONESIAN, AppLanguage.fromCode("id-ID"))
+        assertEquals(AppLanguage.FILIPINO, AppLanguage.fromCode("tl-PH"))
+        assertEquals(AppLanguage.PORTUGUESE_BR, AppLanguage.fromCode("pt_PT"))
+        assertEquals(AppLanguage.CHINESE_SIMPLIFIED, AppLanguage.fromCode("zh-CN"))
     }
 
     @Test
     fun explicitAppLanguageOverridesSystemLocale() {
         assertEquals("ar", resolveAppLocale(AppLanguage.ARABIC).language)
         assertEquals("en", resolveAppLocale(AppLanguage.ENGLISH).language)
+        assertEquals("de", resolveAppLocale(AppLanguage.GERMAN).language)
+        assertEquals("ur", resolveAppLocale(AppLanguage.URDU).language)
     }
 
     @Test
