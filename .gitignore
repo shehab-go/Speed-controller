@@ -30,3 +30,11 @@ log trafic live
 /agents.md
 /Design-System-app/
 *.mp4
+
+# Keep rendered Play Store PNGs for the 20 additional locales local in store_assets/
+# (GitHub Actions renders all 22 locales cleanly from play_store/raw_captures/ + play_store/listings/)
+/store_assets/*
+!/store_assets/ar/
+!/store_assets/en/
+!/store_assets/icon_play_store_512.png
+!/store_assets/preview_gallery.html
