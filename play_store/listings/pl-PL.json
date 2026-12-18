@@ -1,0 +1,92 @@
+{
+  "locale": "pl-PL",
+  "appLocale": "pl",
+  "dir": "ltr",
+  "title": "Kontroler Prędkości: Limit",
+  "shortDescription": "Ograniczaj prędkość aplikacji 0–∞, oszczędzaj dane i stabilizuj ping w grach.",
+  "fullDescription": "Przejmij pełną kontrolę nad internetem w Androidzie z Kontrolerem Prędkości — inteligentnym limiterem transferu działającym w 100% lokalnie na telefonie, bez roota i bez zdalnych serwerów.\n\n⚡ KONTROLA PRĘDKOŚCI (0 DO ∞) I WBUDOWANY SPEEDTEST\n• Ustawiaj prędkość pobierania i wysyłania od 0 (blokada) do ∞ (bez limitu) za pomocą wskaźnika na żywo i szybkich progów (300 Kbps, 1, 2, 4, 8, 15 Mbps lub własny limit).\n• Mierz ping, pobieranie i wysyłanie wbudowanym testem prędkości — z aktywnym limitem lub jako pełną prędkość łącza.\n\n🎯 TRYBY SMART JEDNYM KLIKNIĘCIEM\n• Auto: natychmiast przywraca Twoje własne reguły aplikacji.\n• Smart Oszcz.: ogranicza zasobożerne aplikacje (1–2 Mbps) przy globalnym limicie 4 Mbps.\n• Ping w grach: zostawia gry jako ∞ Otwarte, a resztę ogranicza do 300 Kbps dla stabilnego pingu.\n• Tryb nocny: blokuje wybrane aplikacje (0) na noc, zachowując kontakt w ważnych komunikatorach.\n• Swobodnie dostosuj listę aplikacji przypisanych do każdego trybu.\n\n📱 LIMITY DLA APLIKACJI I KATEGORII\n• Ustaw osobny limit, całkowitą blokadę (0) lub brak limitu (∞) dla każdej aplikacji.\n• Zarządzaj całymi kategoriami (wideo, social media, gry, komunikatory) jednym ruchem.\n\n📶 WI-FI, DANE MOBILNE I DZIENNY LIMIT DANYCH\n• Oddzielne prędkości i automatyczne przełączanie między Wi-Fi a danymi mobilnymi.\n• Wbudowany Dzienny limit danych: automatycznie zwalnia do 1 Mbps przy 80% oraz do 300 Kbps przy 100%, chroniąc pakiet przy zachowaniu połączeń i czatów.\n\n📊 MONITOR NA ŻYWO I UKRYTE ZUŻYCIE\n• Sprawdzaj aktywne aplikacje i ruch sieciowy w czasie rzeczywistym.\n• Zobacz TOP aplikacji z ostatnich 7 dni i wykrywaj ukryte zużycie przy wyłączonym ekranie.\n\n🎬 OSZCZĘDZANIE WIDEO, SZYBKI KAFELEK I KOMFORT\n• Inteligentne oszczędzanie wideo: dopasowuje jakość YouTube i TikToka do Twojego limitu (kontrola QUIC/TCP).\n• Kafelek Szybkich ustawień do błyskawicznego włączania i wyłączania limitu.\n• Obsługa 22 języków i spokojny tryb ciemny.\n\n🔒 100% LOKALNA PRYWATNOŚĆ (VPNSERVICE)\nKontroler Prędkości używa Android VpnService wyłącznie do utworzenia lokalnego interfejsu na urządzeniu. Brak zewnętrznych serwerów VPN, brak przesyłania ruchu i zero zbierania danych.",
+  "whatsNew": "• Konfigurowalne tryby Smart: Auto, Smart Oszcz., Ping w grach i Tryb nocny\n• Wbudowany test prędkości mierzący ping, pobieranie i wysyłanie na żywo\n• Dzienny limit danych w zakładce Sieci: automatycznie 80% → 1 Mbps i 100% → 300 Kbps\n• Monitor aktywnych aplikacji, TOP 7 dni oraz wykrywanie zużycia przy wyłączonym ekranie\n• Ulepszone oszczędzanie wideo, szybki kafelek, spokojny tryb ciemny i 22 języki",
+  "featureGraphic": {
+    "badge": "100% LOKALNIE · BEZ ROOTA",
+    "headlineLine1": "Kontroluj każdy Mbps",
+    "headlineLine2": "w każdej aplikacji",
+    "pills": [
+      "Limit 0 do ∞",
+      "Stabilny ping",
+      "Dzienny limit"
+    ]
+  },
+  "slides": [
+    {
+      "id": "01_hero_live_gauge",
+      "badge": "LICZNIK NA ŻYWO",
+      "titleLine1": "Ustaw prędkość",
+      "titleLine2": "od 0 do ∞",
+      "subtitle": "Ograniczaj pobieranie i wysyłanie jednym ruchem i sprawdzaj łącze wbudowanym speedtestem.",
+      "calloutTitle": "Limit i test",
+      "calloutValue": "0 → ∞ Mbps",
+      "calloutSub": "Szybkie progi + test prędkości",
+      "cta": "Włącz jednym kliknięciem"
+    },
+    {
+      "id": "02_smart_modes",
+      "badge": "TRYBY SMART",
+      "titleLine1": "Jeden klik,",
+      "titleLine2": "idealny tryb",
+      "subtitle": "Auto, Smart Oszcz., Ping w grach lub Tryb nocny — z własnym wyborem aplikacji w każdym trybie.",
+      "calloutTitle": "Ping w grach",
+      "calloutValue": "∞ Otwarte",
+      "calloutSub": "Gry bez limitu · Reszta 300 Kbps"
+    },
+    {
+      "id": "03_per_app_control",
+      "badge": "KONTROLA APLIKACJI",
+      "titleLine1": "Ogranicz lub",
+      "titleLine2": "zablokuj aplikację",
+      "subtitle": "Ustaw dokładny limit, blokadę (0) lub ∞ dla pojedynczej aplikacji albo całej kategorii.",
+      "calloutTitle": "Reguły zbiorcze",
+      "calloutValue": "0 · Limit · ∞",
+      "calloutSub": "Aplikacje i całe kategorie"
+    },
+    {
+      "id": "04_networks_budget",
+      "badge": "SIECI I BUDŻET",
+      "titleLine1": "Wi-Fi i dane",
+      "titleLine2": "pod ochroną",
+      "subtitle": "Osobne limity dla sieci i Dzienny limit danych chroniący przed wyczerpaniem pakietu.",
+      "calloutTitle": "Auto-ochrona",
+      "calloutValue": "80% → 1 Mbps",
+      "calloutSub": "100% → 300 Kbps · Rozmowy aktywne"
+    },
+    {
+      "id": "05_live_monitor",
+      "badge": "MONITOR NA ŻYWO",
+      "titleLine1": "Sprawdź, co",
+      "titleLine2": "zużywa pakiet",
+      "subtitle": "Ruch aktywnych aplikacji na żywo, TOP z 7 dni i wykrywanie zużycia przy wyłączonym ekranie.",
+      "calloutTitle": "Ukryty ruch",
+      "calloutValue": "TOP 7 dni",
+      "calloutSub": "Wykrywanie zużycia w tle"
+    },
+    {
+      "id": "06_settings_tile",
+      "badge": "WIDEO I KAFELEK",
+      "titleLine1": "Lżejsze wideo,",
+      "titleLine2": "szybki dostęp",
+      "subtitle": "Inteligentne oszczędzanie wideo dostosowuje YouTube i TikToka, a kafelek steruje jednym kliknięciem.",
+      "calloutTitle": "Szybki dostęp",
+      "calloutValue": "Quick Tile",
+      "calloutSub": "Oszczędzanie wideo QUIC/TCP"
+    },
+    {
+      "id": "07_global_dark_privacy",
+      "badge": "PRYWATNOŚĆ",
+      "titleLine1": "100% lokalnie,",
+      "titleLine2": "zero serwerów VPN",
+      "subtitle": "Przejrzysty lokalny VpnService bez zbierania danych, spokojny tryb ciemny i 22 języki.",
+      "calloutTitle": "Zero śledzenia",
+      "calloutValue": "22 języki",
+      "calloutSub": "Lokalny VpnService · Tryb ciemny"
+    }
+  ]
+}

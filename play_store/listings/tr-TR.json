@@ -1,0 +1,92 @@
+{
+  "locale": "tr-TR",
+  "appLocale": "tr",
+  "dir": "ltr",
+  "title": "Hız Kontrolü: İnternet Limiti",
+  "shortDescription": "Uygulama hızını 0–∞ arası sınırla, internetini koru ve oyun pingini sabitle.",
+  "fullDescription": "Android bağlantının tam kontrolünü eline al! Hız Kontrolü; root gerektirmeden, %100 cihaz içinde çalışan akıllı internet hız sınırlayıcı ve veri tasarrufu aracıdır.\n\n⚡ 0’DAN ∞’A HIZ KONTROLÜ VE DAHİLİ HIZ TESTİ\n• Canlı hız kadranı ve hızlı ön ayarlarla (300 Kbps, 1, 2, 4, 8, 15 Mbps veya özel hız) indirme ve yükleme hızını 0 (engelli) ile ∞ (sınırsız) arasında anında ayarla.\n• Dahili hız testi ile ping, indirme ve yükleme değerlerini ister sınır aktifken ister ham hat hızında ölç.\n\n🎯 TEK DOKUNUŞLA AKILLI MODLAR\n• Oto: Kişisel uygulama kurallarını tek dokunuşla geri yükler.\n• Akıllı Tasarruf: Yüksek veri harcayan uygulamaları 1–2 Mbps ile sınırlar, genel hızı 4 Mbps’te dengeler.\n• Oyun Pingi: Oyunları ∞ Açık bırakır, arka plan uygulamalarını 300 Kbps’e çekerek ping dalgalanmasını önler.\n• Gece Modu: Seçili uygulamaları gece boyu engeller (0), temel iletişimi açık tutar.\n• Her modda hangi uygulamaların yer alacağını dilediğin gibi özelleştir.\n\n📱 UYGULAMA VE KATEGORİ BAZLI KONTROL\n• Her uygulama için ayrı hız sınırı koy, internetini tamamen kes (0) veya sınırsız bırak (∞).\n• Video, sosyal medya, oyun ve mesajlaşma kategorilerini toplu olarak tek seferde yönet.\n\n📶 WI-FI, MOBİL VERİ VE GÜNLÜK VERİ KORUYUCU\n• Wi-Fi ve Mobil Veri için ayrı hız profilleri ve otomatik ağ geçişi.\n• Dahili Günlük Veri Koruyucu: Günlük kotanın %80’inde hızı otomatik 1 Mbps’e, %100’ünde 300 Kbps’e düşürür; aramalar ve mesajlar kesilmeden paketin korunur.\n\n📊 CANLI TRAFİK VE GİZLİ TÜKETİM TESPİTİ\n• Şu an internet kullanan uygulamaları canlı izle.\n• Son 7 günün en çok veri harcayan uygulamalarını gör ve ekran kapalıyken oluşan gizli veri sızıntılarını yakala.\n\n🎬 AKILLI VİDEO TASARRUFU, HIZLI KARE VE KONFOR\n• Akıllı Video Veri Tasarrufu: YouTube ve TikTok video kalitesini belirlediğin hıza uyumlu hale getirir (QUIC/TCP kontrolü).\n• Hızlı Ayarlar karesi ile tek kaydırmada hız sınırını aç/kapat.\n• 22 küresel dil desteği ve göz yormayan koyu tema.\n\n🔒 %100 CİHAZ İÇİ GİZLİLİK (YEREL VPNSERVICE)\nHız Kontrolü, yalnızca telefonunda yerel bir ağ arayüzü oluşturmak için Android VpnService altyapısını kullanır. Uzak VPN sunucusu yoktur, trafiğin dışarı yönlendirilmez ve hiçbir kişisel veri toplanmaz.",
+  "whatsNew": "• Özelleştirilebilir Akıllı Modlar: Oto, Akıllı Tasarruf, Oyun Pingi ve Gece Modu\n• Uygulama içi canlı hız testi ile anlık ping, indirme ve yükleme ölçümü\n• Ağlar sekmesinde Günlük Veri Koruyucu: %80 → 1 Mbps, %100 → 300 Kbps otomatik\n• Canlı aktif uygulama trafiği, 7 günlük en çok harcayanlar ve ekran kapalı gizli tüketim tespiti\n• Gelişmiş Akıllı Video Veri Tasarrufu, Hızlı Ayarlar karesi, koyu tema ve 22 dil",
+  "featureGraphic": {
+    "badge": "%100 YEREL · ROOT YOK",
+    "headlineLine1": "Her Mbps senin",
+    "headlineLine2": "kontrolünde olsun",
+    "pills": [
+      "0–∞ Hız Sınırı",
+      "Stabil Ping",
+      "Veri Koruyucu"
+    ]
+  },
+  "slides": [
+    {
+      "id": "01_hero_live_gauge",
+      "badge": "CANLI KADRAN",
+      "titleLine1": "Hızı 0’dan ∞’a",
+      "titleLine2": "anında yönet",
+      "subtitle": "İndirme ve yükleme sınırını tek dokunuşla belirle, dahili hız testiyle bağlantını anında ölç.",
+      "calloutTitle": "Kontrol & Test",
+      "calloutValue": "0 → ∞ Mbps",
+      "calloutSub": "Hızlı ön ayarlar + canlı hız testi",
+      "cta": "Tek dokunuşla başla"
+    },
+    {
+      "id": "02_smart_modes",
+      "badge": "AKILLI MODLAR",
+      "titleLine1": "Her an için",
+      "titleLine2": "akıllı mod seç",
+      "subtitle": "Oto, Akıllı Tasarruf, Oyun Pingi veya Gece Modu; üstelik her modun uygulamalarını özelleştir.",
+      "calloutTitle": "Oyun Pingi",
+      "calloutValue": "∞ Açık",
+      "calloutSub": "Oyunlar öncelikli · Diğerleri 300 Kbps"
+    },
+    {
+      "id": "03_per_app_control",
+      "badge": "UYGULAMA BAZLI",
+      "titleLine1": "Uygulamaları sınırla",
+      "titleLine2": "veya engelle",
+      "subtitle": "Tek tek hız limiti, engel (0) ya da ∞ ata; kategori bazlı toplu kontrolle zaman kazan.",
+      "calloutTitle": "Toplu Yönetim",
+      "calloutValue": "0 · Sınır · ∞",
+      "calloutSub": "Uygulama ve kategori kuralları"
+    },
+    {
+      "id": "04_networks_budget",
+      "badge": "AĞLAR VE KOTA",
+      "titleLine1": "Wi-Fi ve Mobil",
+      "titleLine2": "tam koruma altında",
+      "subtitle": "Ağ bazlı hız profilleri ve dahili Günlük Veri Koruyucu ile paket aşımına son ver.",
+      "calloutTitle": "Otomatik Koruma",
+      "calloutValue": "%80 → 1 Mbps",
+      "calloutSub": "%100 → 300 Kbps · Aramalar aktif"
+    },
+    {
+      "id": "05_live_monitor",
+      "badge": "CANLI İZLEME",
+      "titleLine1": "İnterneti kim",
+      "titleLine2": "harcıyor gör",
+      "subtitle": "Anlık aktif uygulama trafiği, 7 günlük sıralama ve ekran kapalıyken gizli tüketim tespiti.",
+      "calloutTitle": "Gizli Tüketim",
+      "calloutValue": "Son 7 Gün",
+      "calloutSub": "Ekran kapalı sızıntıları yakala"
+    },
+    {
+      "id": "06_settings_tile",
+      "badge": "VİDEO VE KARE",
+      "titleLine1": "Video tasarrufu",
+      "titleLine2": "ve hızlı erişim",
+      "subtitle": "Akıllı Video Tasarrufu YouTube ile TikTok’u dengeler, Hızlı Ayarlar karesi anında kontrol sunar.",
+      "calloutTitle": "Hızlı Erişim",
+      "calloutValue": "Hızlı Kare",
+      "calloutSub": "QUIC/TCP video tasarrufu dahil"
+    },
+    {
+      "id": "07_global_dark_privacy",
+      "badge": "YEREL GİZLİLİK",
+      "titleLine1": "%100 cihaz içi,",
+      "titleLine2": "sıfır VPN sunucusu",
+      "subtitle": "Veri toplamayan şeffaf yerel VpnService, sakin koyu tema ve 22 dil desteği.",
+      "calloutTitle": "Sıfır Veri Toplama",
+      "calloutValue": "22 Dil",
+      "calloutSub": "Yerel VpnService · Koyu Tema"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "locale": "es-ES",
+  "appLocale": "es",
+  "dir": "ltr",
+  "title": "Controlador de velocidad: Red",
+  "shortDescription": "Limita la velocidad por app, ahorra datos móviles, baja el ping y mide tu red.",
+  "fullDescription": "Toma el control total de tu velocidad de internet y datos móviles directo en tu teléfono.\n\nControlador de velocidad es un limitador de banda, ahorrador de datos y monitor en vivo para Android. Fija cualquier límite de 0 (bloqueo) a ∞ (ilimitada), protege tu tarifa diaria, estabiliza el ping al jugar y frena el consumo oculto—sin servidores externos ni rastreo.\n\n⚡ CONTROL DE 0 A ∞ Y PRUEBA DE VELOCIDAD\n• Ajusta límites exactos de descarga y subida de 0 (bloqueo) a ∞ (libre), o usa atajos (300 Kbps, 1, 2, 4, 8 y 15 Mbps).\n• Mide tu red en cualquier momento con el Test de Velocidad integrado (Descarga, Subida y Ping): línea real vs. límite activo.\n\n🎯 MODOS INTELIGENTES EN 1 TOQUE (PERSONALIZABLES)\n• Auto: Restaura tus reglas personales al instante.\n• Ahorro smart: Limita apps pesadas a 1–2 Mbps y la red global a 4 Mbps.\n• Ping juegos: Deja tus juegos en ∞ libre y limita el resto a 300 Kbps para un ping estable.\n• Modo noche: Bloquea (0) las apps elegidas de noche y deja el resto a 300 Kbps.\n• Personaliza libremente las apps de cada modo inteligente.\n\n📱 CONTROL POR APP Y CATEGORÍAS EN LOTE\n• Configura cada app: velocidad personalizada, bloqueo (0) o ∞ ilimitada.\n• Limita categorías completas (Video, Redes, Juegos, Mensajería) en un toque.\n\n📶 WI-FI / DATOS MÓVILES + CONTROL DIARIO DE DATOS\n• Perfiles separados para Wi-Fi y Datos móviles con cambio automático.\n• Control diario de datos integrado: baja automáticamente a 1 Mbps al 80% y a 300 Kbps al 100% (llamadas y chats siguen activos).\n\n📊 MONITOR EN VIVO Y CONSUMO OCULTO\n• Mira apps activas en tiempo real y el top de consumo de 7 días.\n• Detecta consumo oculto con pantalla apagada, picos inusuales y subidas pesadas—limita o bloquea en un toque.\n\n🎬 AHORRO DE VIDEO Y ACCESO RÁPIDO\n• Adapta la resolución de YouTube, TikTok y apps QUIC a tu límite de velocidad.\n• Activa o pausa desde el acceso rápido de Android (Quick Settings Tile).\n\n🌍 22 IDIOMAS, MODO OSCURO Y PRIVACIDAD LOCAL\n• 22 idiomas globales y un modo oscuro sereno.\n• Aviso de privacidad: usa Android VpnService solo como interfaz 100% local en tu equipo para regular el tráfico. Sin servidores VPN remotos, sin anuncios y cero recopilación de datos.",
+  "whatsNew": "v1.2.1-alpha.6:\n• Modos inteligentes en un toque (Auto, Ahorro smart, Ping juegos, Modo noche) con apps personalizables\n• Control diario de datos integrado: baja auto a 1 Mbps al 80% y 300 Kbps al 100%\n• Monitor en vivo mejorado: apps activas, top 7 días y alertas de consumo con pantalla apagada\n• Prueba de velocidad integrada para comparar línea real frente al límite activo\n• Ahorro de video QUIC, acceso rápido en ajustes, 22 idiomas y modo oscuro renovado",
+  "featureGraphic": {
+    "badge": "LIMITADOR 100% EN EL EQUIPO",
+    "headlineLine1": "Controla Cada Mbps.",
+    "headlineLine2": "Ahorra Cada GB.",
+    "pills": [
+      "Límite 0 a ∞",
+      "Control por App",
+      "Sin VPN Remota"
+    ]
+  },
+  "slides": [
+    {
+      "id": "01_hero_live_gauge",
+      "badge": "CONTROL DE VELOCIDAD VIVO",
+      "titleLine1": "Ajusta Tu Red de",
+      "titleLine2": "0 a ∞ al Instante",
+      "subtitle": "Limita descarga y subida en un toque o mide tu velocidad real sin salir de la app.",
+      "calloutTitle": "Límite Activo",
+      "calloutValue": "0 → ∞ Mbps",
+      "calloutSub": "Medidor + Test real",
+      "cta": "Toca Iniciar para Controlar"
+    },
+    {
+      "id": "02_smart_modes",
+      "badge": "MODOS INTELIGENTES",
+      "titleLine1": "Modos Smart para",
+      "titleLine2": "Ahorrar y Jugar",
+      "subtitle": "Alterna entre Auto, Ahorro smart, Ping juegos y Modo noche con listas personalizables.",
+      "calloutTitle": "Ping Juegos",
+      "calloutValue": "∞ Juegos · 300K Resto",
+      "calloutSub": "Latencia estable"
+    },
+    {
+      "id": "03_per_app_control",
+      "badge": "PRECISIÓN POR APP",
+      "titleLine1": "Limita, Bloquea o",
+      "titleLine2": "Libera Cada App",
+      "subtitle": "Asigna límites por app o controla categorías completas como Video y Redes en un toque.",
+      "calloutTitle": "Reglas en Lote",
+      "calloutValue": "Límite · 0 · ∞",
+      "calloutSub": "Por app o categoría"
+    },
+    {
+      "id": "04_networks_budget",
+      "badge": "REDES Y CONTROL DIARIO",
+      "titleLine1": "Wi-Fi, 5G y",
+      "titleLine2": "Tope Diario Auto",
+      "subtitle": "Perfiles separados por red y bajada automática para que tus datos lleguen a fin de mes.",
+      "calloutTitle": "Control Diario",
+      "calloutValue": "80%→1M · 100%→300K",
+      "calloutSub": "Llamadas siempre activas"
+    },
+    {
+      "id": "05_live_monitor",
+      "badge": "MONITOR EN TIEMPO REAL",
+      "titleLine1": "Detecta Consumo",
+      "titleLine2": "con Pantalla Apagada",
+      "subtitle": "Mira las apps activas en vivo, el top de 7 días y frena drenajes ocultos en un toque.",
+      "calloutTitle": "Detector Vivo",
+      "calloutValue": "En vivo + 7 días",
+      "calloutSub": "Detecta y limita ya"
+    },
+    {
+      "id": "06_settings_tile",
+      "badge": "VIDEO Y ACCESO RÁPIDO",
+      "titleLine1": "Ahorra en Video",
+      "titleLine2": "Desde Ajustes Rápidos",
+      "subtitle": "Adapta la resolución de YouTube y TikTok automáticamente y controla todo desde el panel.",
+      "calloutTitle": "Ahorro Video",
+      "calloutValue": "QUIC Adaptativo",
+      "calloutSub": "Acceso rápido listo"
+    },
+    {
+      "id": "07_global_dark_privacy",
+      "badge": "PRIVACIDAD LOCAL 100%",
+      "titleLine1": "22 Idiomas.",
+      "titleLine2": "Cero Servidores VPN.",
+      "subtitle": "Modo oscuro relajado y VpnService local en tu Android: tus datos nunca salen del teléfono.",
+      "calloutTitle": "Solo Local",
+      "calloutValue": "0 Datos Recogidos",
+      "calloutSub": "Sin servidores externos"
+    }
+  ]
+}

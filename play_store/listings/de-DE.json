@@ -1,0 +1,92 @@
+{
+  "locale": "de-DE",
+  "appLocale": "de",
+  "dir": "ltr",
+  "title": "Speed Controller: Daten-Limit",
+  "shortDescription": "Drossle Apps von 0 bis ∞, spare Datenvolumen und halte Gaming-Ping stabil.",
+  "fullDescription": "Übernimm die volle Kontrolle über deine Internetgeschwindigkeit auf Android: Speed Controller drosselt, schützt und misst deinen Datenverkehr zu 100 % lokal auf dem Gerät – ganz ohne Root und ohne externe Server.\n\n⚡ PRÄZISE SPEED-STEUERUNG (0 BIS ∞) & SPEEDTEST\n• Steuere Download und Upload stufenlos von 0 (blockiert) bis ∞ (unbegrenzt) per Live-Tacho oder Schnellstufen (300 Kbps, 1, 2, 4, 8, 15 Mbps oder eigenes Limit).\n• Miss Ping, Download und Upload direkt mit dem integrierten Speedtest – mit aktivem Limit oder als reine Leitungsgeschwindigkeit.\n\n🎯 SMART-MODI PER FINGERTIPP\n• Auto: stellt sofort deine persönlichen App-Regeln wieder her.\n• Smart-Spar: bremst datenhungrige Apps (1–2 Mbps) bei 4 Mbps Gesamtlimit.\n• Gaming-Ping: hält deine Spiele auf ∞ Offen und begrenzt Hintergrund-Apps auf 300 Kbps.\n• Nachtmodus: blockiert gewählte Apps (0) über Nacht, während Wichtiges erreichbar bleibt.\n• Passe für jeden Modus individuell an, welche Apps enthalten sind.\n\n📱 PRO-APP-LIMITS & KATEGORIE-STEUERUNG\n• Vergib pro App ein eigenes Tempo, blockiere sie komplett (0) oder gib sie frei (∞).\n• Steuere ganze Kategorien wie Video, Social Media oder Downloads in einem Schritt.\n\n📶 WI-FI, MOBILFUNK & TÄGL. DATEN-LIMIT\n• Automatischer Profilwechsel mit getrennten Limits für Wi-Fi und Mobilfunk.\n• Integriertes Tägl. Daten-Limit: drosselt automatisch auf 1 Mbps bei 80 % und auf 300 Kbps bei 100 % – Anrufe und Chats bleiben stabil.\n\n📊 LIVE-MONITOR & VERSTECKTER VERBRAUCH\n• Sieh aktive Apps und aktuellen Datenfluss in Echtzeit.\n• Entdecke Top-Apps der letzten 7 Tage sowie versteckten Verbrauch bei ausgeschaltetem Display.\n\n🎬 VIDEO-DATENSPARER, SCHNELLKACHEL & KOMFORT\n• Smarter Video-Datensparer: passt YouTube und TikTok sauber an dein Limit an (QUIC/TCP-Steuerung).\n• Schnelleinstellungen-Kachel zum blitzschnellen Ein- und Ausschalten.\n• 22 Sprachen und augenschonender Dark Mode.\n\n🔒 100 % LOKALER DATENSCHUTZ (VPNSERVICE)\nSpeed Controller nutzt Androids VpnService ausschließlich für eine lokale Netzwerkschnittstelle auf deinem Smartphone. Keine externen VPN-Server, keine Traffic-Protokolle, null Datensammlung.",
+  "whatsNew": "• Anpassbare Smart-Modi: Auto, Smart-Spar, Gaming-Ping und Nachtmodus\n• Integrierter Speedtest für Ping, Download und Upload direkt in der App\n• Tägl. Daten-Limit unter Netze: 80 % → 1 Mbps und 100 % → 300 Kbps automatisch\n• Live-Traffic aktiver Apps, 7-Tage-Top-Apps und Erkennung von Standby-Verbrauch\n• Smarter Video-Datensparer, Schnelleinstellungen-Kachel, Dark Mode & 22 Sprachen",
+  "featureGraphic": {
+    "badge": "100 % LOKAL · OHNE ROOT",
+    "headlineLine1": "Volle Kontrolle über",
+    "headlineLine2": "jedes Megabit",
+    "pills": [
+      "Limit 0 bis ∞",
+      "Stabiler Ping",
+      "Tages-Budget"
+    ]
+  },
+  "slides": [
+    {
+      "id": "01_hero_live_gauge",
+      "badge": "LIVE-TACHO",
+      "titleLine1": "Speed steuern",
+      "titleLine2": "von 0 bis ∞",
+      "subtitle": "Setze Download- und Upload-Limits präzise und prüfe deine Leitung im integrierten Speedtest.",
+      "calloutTitle": "Limit & Test",
+      "calloutValue": "0 → ∞ Mbps",
+      "calloutSub": "Schnellstufen + Live-Speedtest",
+      "cta": "Jetzt lokal starten"
+    },
+    {
+      "id": "02_smart_modes",
+      "badge": "SMART-MODI",
+      "titleLine1": "Ein Tipp für",
+      "titleLine2": "jeden Einsatz",
+      "subtitle": "Auto, Smart-Spar, Gaming-Ping oder Nachtmodus – mit frei wählbaren Apps pro Modus.",
+      "calloutTitle": "Gaming-Ping",
+      "calloutValue": "∞ Offen",
+      "calloutSub": "Spiele priorisiert · Rest 300 Kbps"
+    },
+    {
+      "id": "03_per_app_control",
+      "badge": "PRO-APP-REGELN",
+      "titleLine1": "Apps drosseln",
+      "titleLine2": "oder blockieren",
+      "subtitle": "Vergib individuelle Speed-Limits, Block (0) oder ∞ – einzeln oder direkt pro Kategorie.",
+      "calloutTitle": "Kategorie-Steuerung",
+      "calloutValue": "0 · Cap · ∞",
+      "calloutSub": "Einzel- & Sammelregeln"
+    },
+    {
+      "id": "04_networks_budget",
+      "badge": "NETZE & BUDGET",
+      "titleLine1": "Wi-Fi & Mobil",
+      "titleLine2": "smart geschützt",
+      "subtitle": "Eigene Limits je Netz plus Tägl. Daten-Limit gegen teure Datenfresser im Alltag.",
+      "calloutTitle": "Auto-Schutz",
+      "calloutValue": "80 % → 1 Mbps",
+      "calloutSub": "100 % → 300 Kbps · Anrufe aktiv"
+    },
+    {
+      "id": "05_live_monitor",
+      "badge": "LIVE-MONITOR",
+      "titleLine1": "Daten-Fresser",
+      "titleLine2": "sofort erkennen",
+      "subtitle": "Aktive Apps in Echtzeit, 7-Tage-Ranking und Warnung bei Verbrauch mit dunklem Display.",
+      "calloutTitle": "Standby-Check",
+      "calloutValue": "Top 7 Tage",
+      "calloutSub": "Versteckten Traffic aufdecken"
+    },
+    {
+      "id": "06_settings_tile",
+      "badge": "VIDEO & KACHEL",
+      "titleLine1": "Video-Sparer &",
+      "titleLine2": "Schnellkachel",
+      "subtitle": "Zähmt YouTube und TikTok sauber per Video-Datensparer und steuert per Schnellkachel.",
+      "calloutTitle": "Sofort-Zugriff",
+      "calloutValue": "Quick-Tile",
+      "calloutSub": "Smarter Video-Sparer (QUIC/TCP)"
+    },
+    {
+      "id": "07_global_dark_privacy",
+      "badge": "DATENSCHUTZ",
+      "titleLine1": "100 % lokal,",
+      "titleLine2": "keine VPN-Server",
+      "subtitle": "Transparenter lokaler VpnService ohne Datensammlung, ruhiger Dark Mode und 22 Sprachen.",
+      "calloutTitle": "Null Tracking",
+      "calloutValue": "22 Sprachen",
+      "calloutSub": "Lokaler VpnService · Dark Mode"
+    }
+  ]
+}

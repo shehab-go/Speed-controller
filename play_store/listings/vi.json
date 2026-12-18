@@ -1,0 +1,92 @@
+{
+  "locale": "vi",
+  "appLocale": "vi",
+  "dir": "ltr",
+  "title": "Kiểm Soát Tốc Độ Mạng & Data",
+  "shortDescription": "Giới hạn 0–∞, kiểm soát từng app, bảo vệ data ngày & VPN 100% cục bộ.",
+  "fullDescription": "Kiểm Soát Tốc Độ giúp bạn làm chủ hoàn toàn tốc độ internet và dung lượng 4G/5G trên Android — không cần root và không qua máy chủ VPN bên ngoài. Ngăn ứng dụng chạy ngầm ngốn data, tiết kiệm lưu lượng khi xem YouTube & TikTok và giữ Ping ổn định khi chơi game.\n\n⚡ Giới Hạn Tốc Độ 0 đến ∞ & Đo Tốc Độ Tích Hợp\n• Tùy chỉnh tốc độ tức thì từ 0 (Ngắt mạng), 300 Kbps, 1 Mbps, 4 Mbps đến 100 Mbps hoặc ∞ Không giới hạn.\n• Đo Ping, Tải xuống và Tải lên ngay trong ứng dụng và nhận gợi ý mức giới hạn thông minh theo đường truyền.\n\n🎯 Chế Độ Thông Minh 1 Chạm (Tùy Chỉnh Ứng Dụng)\n• Tự động: Khôi phục ngay các quy tắc tốc độ cá nhân của bạn.\n• Tiết kiệm: Giới hạn ứng dụng video và mạng xã hội ở 1–2 Mbps với mức chung 4 Mbps.\n• Ping Game: Giữ game đã chọn ở ∞ Mở trong khi bóp mọi ứng dụng khác xuống 300 Kbps để giữ Ping ổn định.\n• Ban đêm: Chặn (0) ứng dụng đã chọn qua đêm và giữ các ứng dụng khác ở 300 Kbps.\n• Tự chọn danh sách ứng dụng áp dụng cho từng Chế độ Thông minh.\n\n📱 Giới Hạn Từng Ứng Dụng & Điều Khiển Hàng Loạt\n• Đặt tốc độ riêng, chặn mạng (0) hoặc mở ∞ Không giới hạn cho từng ứng dụng độc lập.\n• Chọn nhanh theo danh mục để áp dụng hàng loạt cho nhiều ứng dụng chỉ trong một chạm.\n\n📶 Tốc Độ Riêng Wi-Fi / Di Động & Bảo Vệ Dữ Liệu Ngày\n• Tự động chuyển đổi tốc độ khác nhau giữa Wi-Fi và Dữ liệu di động.\n• Bảo vệ dữ liệu ngày tích hợp: tự hạ xuống 1 Mbps khi dùng hết 80% hạn mức ngày và xuống 300 Kbps ở mức 100% (vẫn giữ kết nối gọi điện và nhắn tin).\n\n📊 Theo Dõi Lưu Lượng Trực Tiếp & Phát Hiện Hao Hụt Ngầm\n• Xem ứng dụng đang dùng mạng theo thời gian thực và bảng xếp hạng Ứng dụng dùng nhiều nhất (7 ngày qua).\n• Phát hiện hao hụt ngầm khi tắt màn hình và mức tăng đột biến bất thường để giới hạn ngay.\n\n🎬 Tiết Kiệm Dữ Liệu Video & Ô Cài Đặt Nhanh\n• Tiết kiệm Dữ liệu Video Thông minh (chặn QUIC) giúp YouTube và TikTok tự giảm độ phân giải mượt mà.\n• Thêm Ô Cài Đặt Nhanh lên thanh thông báo để bật/tắt giới hạn tốc độ mọi lúc.\n\n🌍 22 Ngôn Ngữ Toàn Cầu & Giao Diện Tối Dịu Mắt\n• Hỗ trợ đầy đủ 22 ngôn ngữ gồm Tiếng Việt với chế độ Sáng và Giao diện Tối dễ chịu.\n\n🔒 Riêng Tư 100% Trên Thiết Bị (Thông Báo VpnService Cục Bộ)\n• Kiểm Soát Tốc Độ sử dụng VpnService của Android để điều tiết gói tin 100% cục bộ ngay trên máy.\n• Không có máy chủ VPN từ xa, không ghi nhật ký lưu lượng và tuyệt đối không thu thập dữ liệu cá nhân.",
+  "whatsNew": "Cập nhật v1.2.1-alpha.6:\n• Chế độ Thông minh 1 chạm (Tự động, Tiết kiệm, Ping Game, Ban đêm) + tùy chỉnh ứng dụng\n• Bảo vệ dữ liệu ngày trong tab Mạng (80% → 1 Mbps, 100% → 300 Kbps)\n• Thống kê top ứng dụng 7 ngày & phát hiện hao hụt ngầm khi tắt màn hình\n• Nâng cấp Ô Cài Đặt Nhanh và công cụ Đo tốc độ tích hợp\n• Hỗ trợ 22 ngôn ngữ toàn cầu và tối ưu Giao diện Tối",
+  "featureGraphic": {
+    "badge": "100% XỬ LÝ CỤC BỘ TRÊN MÁY",
+    "headlineLine1": "Làm Chủ Tốc Độ",
+    "headlineLine2": "& Tiết Kiệm Data",
+    "pills": [
+      "Giới hạn 0 đến ∞",
+      "Bảo vệ data ngày",
+      "Tùy chỉnh từng app"
+    ]
+  },
+  "slides": [
+    {
+      "id": "01_hero_live_gauge",
+      "badge": "ĐỒNG HỒ TỐC ĐỘ TRỰC TIẾP",
+      "titleLine1": "Kiểm Soát Tốc Độ",
+      "titleLine2": "Từ 0 Đến ∞ Tức Thì",
+      "subtitle": "Chỉnh tốc độ tải xuống & tải lên chính xác, kèm công cụ đo Ping và đường truyền tích hợp.",
+      "calloutTitle": "Giới Hạn Đang Bật",
+      "calloutValue": "4 Mbps · ∞ Mở",
+      "calloutSub": "Hoạt động mượt không cần root hay máy chủ ngoài",
+      "cta": "Bắt Đầu 1 Chạm"
+    },
+    {
+      "id": "02_smart_modes",
+      "badge": "CHẾ ĐỘ THÔNG MINH 1 CHẠM",
+      "titleLine1": "Ping Game, Tiết Kiệm",
+      "titleLine2": "& Ban Đêm Nhanh",
+      "subtitle": "Chuyển nhanh giữa Tự động, Tiết kiệm, Ping Game và Ban đêm — tùy chọn ứng dụng theo ý bạn.",
+      "calloutTitle": "Chế Độ Ping Game",
+      "calloutValue": "Game ∞ · Khác 300K",
+      "calloutSub": "Giữ Ping ổn định, không lo ứng dụng nền chiếm mạng"
+    },
+    {
+      "id": "03_per_app_control",
+      "badge": "KIỂM SOÁT TỪNG ỨNG DỤNG",
+      "titleLine1": "Giới Hạn Hoặc Chặn",
+      "titleLine2": "Riêng Từng App",
+      "subtitle": "Đặt giới hạn riêng, chặn mạng (0) hoặc ∞ Mở, kèm điều khiển hàng loạt theo danh mục.",
+      "calloutTitle": "Điều Khiển Hàng Loạt",
+      "calloutValue": "Giới hạn · Chặn · ∞",
+      "calloutSub": "Áp dụng cùng lúc cho cả nhóm ứng dụng"
+    },
+    {
+      "id": "04_networks_budget",
+      "badge": "MẠNG & BẢO VỆ DỮ LIỆU",
+      "titleLine1": "Hồ Sơ Wi-Fi & Bảo Vệ",
+      "titleLine2": "Hạn Mức Data Ngày",
+      "subtitle": "Tự chuyển tốc độ Wi-Fi / 4G và tự động giảm tốc trước khi cạn dung lượng hàng ngày.",
+      "calloutTitle": "Bảo Vệ Data Ngày",
+      "calloutValue": "80% → 1M · 100% → 300K",
+      "calloutSub": "Chống hết data đột ngột, vẫn giữ cuộc gọi ổn định"
+    },
+    {
+      "id": "05_live_monitor",
+      "badge": "GIÁM SÁT TRỰC TIẾP & 7 NGÀY",
+      "titleLine1": "Phát Hiện App Ngốn",
+      "titleLine2": "Data Ngầm Ngay",
+      "subtitle": "Xem lưu lượng trực tiếp, top ứng dụng 7 ngày và cảnh báo tiêu thụ khi tắt màn hình.",
+      "calloutTitle": "Cảnh Báo Tắt Màn Hình",
+      "calloutValue": "Trực tiếp & 7 ngày",
+      "calloutSub": "Giới hạn hoặc chặn app tốn data chỉ với 1 chạm"
+    },
+    {
+      "id": "06_settings_tile",
+      "badge": "TIẾT KIỆM VIDEO & Ô NHANH",
+      "titleLine1": "Tiết Kiệm Video &",
+      "titleLine2": "Ô Cài Đặt Nhanh",
+      "subtitle": "Ép YouTube & TikTok giảm độ phân giải thông minh và bật/tắt ngay trên thanh trạng thái.",
+      "calloutTitle": "Tiết Kiệm Dữ Liệu Video",
+      "calloutValue": "Chặn QUIC Đang Bật",
+      "calloutSub": "Bật tắt tức thì từ Ô Cài Đặt Nhanh của Android"
+    },
+    {
+      "id": "07_global_dark_privacy",
+      "badge": "RIÊNG TƯ 100% TRÊN MÁY",
+      "titleLine1": "22 Ngôn Ngữ, Giao Diện",
+      "titleLine2": "Tối & Không Theo Dõi",
+      "subtitle": "VpnService cục bộ xử lý hoàn toàn trên điện thoại — không máy chủ ngoài, không thu thập dữ liệu.",
+      "calloutTitle": "Cam Kết Riêng Tư",
+      "calloutValue": "0 Máy Chủ · 100% Cục Bộ",
+      "calloutSub": "22 ngôn ngữ toàn cầu và giao diện tối dịu mắt"
+    }
+  ]
+}

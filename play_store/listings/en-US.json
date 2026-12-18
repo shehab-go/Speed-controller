@@ -1,0 +1,92 @@
+{
+  "locale": "en-US",
+  "appLocale": "en",
+  "dir": "ltr",
+  "title": "Speed Controller: Net Limiter",
+  "shortDescription": "Cap speed per app, save mobile data, lower gaming ping & monitor live traffic.",
+  "fullDescription": "Take total command of your internet speed and mobile data—right on your phone.\n\nSpeed Controller is a precision bandwidth limiter, data saver, and live network monitor for Android. Set any speed from 0 (blocked) to ∞ (unlimited), guard your daily data plan, lock in stable gaming ping, and catch hidden background drain—with zero external servers and zero tracking.\n\n⚡ 0 TO ∞ SPEED CONTROL & BUILT-IN SPEED TEST\n• Set exact download and upload limits from 0 (blocked) to ∞ (unlimited), or tap quick presets (300 Kbps, 1, 2, 4, 8, 15 Mbps).\n• Verify real throughput anytime with the built-in Speed Test (Download, Upload & Ping)—comparing raw line speed vs. active limited speed.\n\n🎯 ONE-TAP SMART MODES (CUSTOMIZABLE)\n• Auto: Instantly restores your personal rules.\n• Smart Saver: Caps heavy apps at 1–2 Mbps and global speed at 4 Mbps.\n• Gaming Ping: Keeps chosen games at ∞ unlimited while capping other apps at 300 Kbps for stable ping.\n• Night Mode: Blocks selected apps (0) overnight and holds everything else at 300 Kbps.\n• Customize which apps belong to each Smart Mode anytime.\n\n📱 PER-APP CONTROL & BATCH CATEGORIES\n• Set per-app rules: custom speed cap, full block (0), or ∞ unlimited.\n• Throttle entire categories (Video, Social, Games, Messaging) in one tap.\n\n📶 WI-FI & MOBILE PROFILES + DAILY DATA GUARD\n• Separate speed profiles for Wi-Fi and Mobile Data switch automatically.\n• Embedded Daily Data Budget Guard steps speed down to 1 Mbps at 80% and 300 Kbps at 100%—protecting your plan while calls and chats stay connected.\n\n📊 LIVE TRAFFIC MONITOR & HIDDEN DRAIN ALERTS\n• Track live active apps and 7-day top data consumers.\n• Spot hidden screen-off drain, unusual spikes, and heavy uploads—then cap or block in one tap.\n\n🎬 VIDEO DATA SAVER & QUICK SETTINGS TILE\n• Force YouTube, TikTok, and QUIC video apps to adapt resolution cleanly to your limit.\n• Toggle speed control straight from Android's Quick Settings Tile.\n\n🌍 22 LANGUAGES, DARK MODE & 100% LOCAL PRIVACY\n• 22 global languages and a calm Dark Mode.\n• Transparent VpnService Disclosure: Uses Android's VpnService strictly as a 100% on-device local loopback to pace traffic. NO remote VPN servers, NO ads, and ZERO personal data collection.",
+  "whatsNew": "v1.2.1-alpha.6:\n• One-tap Smart Modes (Auto, Smart Saver, Gaming Ping, Night Mode) with customizable app lists\n• Embedded Daily Data Budget Guard: auto-steps to 1 Mbps at 80% and 300 Kbps at 100%\n• Live Monitor upgrades: active apps feed, 7-day top apps & hidden screen-off drain alerts\n• Built-in Speed Test comparing raw line speed vs. active speed limit\n• Video Data Saver for QUIC apps, Quick Settings Tile, 22 languages & calmer Dark Mode",
+  "featureGraphic": {
+    "badge": "100% ON-DEVICE SPEED LIMITER",
+    "headlineLine1": "Control Every Mbps.",
+    "headlineLine2": "Save Every GB.",
+    "pills": [
+      "0 to ∞ Speed Cap",
+      "Per-App Control",
+      "Zero Remote VPN"
+    ]
+  },
+  "slides": [
+    {
+      "id": "01_hero_live_gauge",
+      "badge": "LIVE SPEED CONTROL",
+      "titleLine1": "Dial Speed From",
+      "titleLine2": "0 to ∞ Instantly",
+      "subtitle": "Cap download & upload in one tap, or test your real line speed right inside the app.",
+      "calloutTitle": "Active Limit",
+      "calloutValue": "0 → ∞ Mbps",
+      "calloutSub": "Live gauge + Speed Test",
+      "cta": "Tap Start to Shape Traffic"
+    },
+    {
+      "id": "02_smart_modes",
+      "badge": "ONE-TAP SMART MODES",
+      "titleLine1": "Smart Modes for",
+      "titleLine2": "Saving & Gaming",
+      "subtitle": "Switch between Auto, Smart Saver, Gaming Ping, and Night Mode—with customizable app lists.",
+      "calloutTitle": "Gaming Ping",
+      "calloutValue": "∞ Games · 300K Rest",
+      "calloutSub": "Stable low latency"
+    },
+    {
+      "id": "03_per_app_control",
+      "badge": "PER-APP PRECISION",
+      "titleLine1": "Limit, Block or",
+      "titleLine2": "Unlimit Any App",
+      "subtitle": "Set custom speeds per app or throttle entire categories like Video & Social in one tap.",
+      "calloutTitle": "Batch Rules",
+      "calloutValue": "Cap · Block · ∞",
+      "calloutSub": "By app or category"
+    },
+    {
+      "id": "04_networks_budget",
+      "badge": "NETWORKS & BUDGET GUARD",
+      "titleLine1": "Auto Wi-Fi, 5G &",
+      "titleLine2": "Daily Data Guard",
+      "subtitle": "Separate Wi-Fi and Mobile limits plus automatic step-down so your plan lasts all month.",
+      "calloutTitle": "Budget Guard",
+      "calloutValue": "80%→1M · 100%→300K",
+      "calloutSub": "Calls stay connected"
+    },
+    {
+      "id": "05_live_monitor",
+      "badge": "LIVE TRAFFIC MONITOR",
+      "titleLine1": "Catch Hidden",
+      "titleLine2": "Screen-Off Drain",
+      "subtitle": "See live active apps, 7-day top data users, and instant alerts when apps drain in the background.",
+      "calloutTitle": "Drain Detector",
+      "calloutValue": "Live + 7-Day",
+      "calloutSub": "Spot & cap in 1 tap"
+    },
+    {
+      "id": "06_settings_tile",
+      "badge": "VIDEO SAVER & TILE",
+      "titleLine1": "Tame Video Data",
+      "titleLine2": "From Quick Settings",
+      "subtitle": "Force YouTube & TikTok to adapt resolution cleanly and toggle limits from the shade.",
+      "calloutTitle": "Video Saver",
+      "calloutValue": "QUIC Adaptive",
+      "calloutSub": "Quick Tile ready"
+    },
+    {
+      "id": "07_global_dark_privacy",
+      "badge": "PRIVATE BY DESIGN",
+      "titleLine1": "22 Languages.",
+      "titleLine2": "Zero Remote Servers.",
+      "subtitle": "Calm Dark Mode and 100% local Android VpnService processing—your traffic never leaves your phone.",
+      "calloutTitle": "Local Only",
+      "calloutValue": "0 Data Collected",
+      "calloutSub": "No external VPN"
+    }
+  ]
+}

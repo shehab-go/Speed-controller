@@ -1,0 +1,92 @@
+{
+  "locale": "fil",
+  "appLocale": "fil",
+  "dir": "ltr",
+  "title": "Speed Controller: Tipid Data",
+  "shortDescription": "Kontrol ng bilis 0–∞, limit bawat app, bantay sa data & 100% lokal na VPN.",
+  "fullDescription": "Binibigyan ka ng Speed Controller ng buong kontrol sa bilis ng internet at mobile data—walang root at walang panlabas na VPN server. Pigilan ang matakaw na background apps, magtipid ng data sa YouTube at TikTok, at panatilihing mababa ang ping habang naglalaro.\n\n⚡ Kontrol ng Bilis 0–∞ + Built-in Speed Test\n• Magtakda ng limit mula 0 (Putol), 300 Kbps, 1 Mbps, 4 Mbps hanggang 100 Mbps o ∞ Walang Limit sa isang tap.\n• Sukatin ang Ping, Download, at Upload gamit ang built-in Speed Test na may matalinong rekomendasyon.\n\n🎯 Isang-Tap na Smart Modes (Nako-customize)\n• Auto: Ibinabalik ang iyong personal na mga panuntunan sa app.\n• Smart Tipid: Nililimitahan ang video at social apps sa 1–2 Mbps habang 4 Mbps ang global limit.\n• Gaming Ping: Nananatiling ∞ Bukas ang mga piling laro habang 300 Kbps ang ibang app para sa matatag na ping.\n• Night Mode: Bina-block (0) ang napiling app sa gabi habang 300 Kbps ang iba.\n• I-customize kung aling mga app ang kasama sa bawat Smart Mode.\n\n📱 Limit Bawat App at Batch Control ayon sa Kategorya\n• Magtakda ng custom speed, mag-block (0), o ∞ Walang Limit para sa bawat app.\n• Gumamit ng batch control ayon sa kategorya upang sabay-sabay na kontrolin ang maraming app.\n\n📶 Hiwalay na Bilis sa Wi-Fi at Mobile Data + Bantay sa Arawang Data\n• Kusang lumilipat ng bilis sa Wi-Fi at Mobile Data.\n• Bantay sa Arawang Data: kusang bumababa sa 1 Mbps sa 80% ng arawang budget at 300 Kbps sa 100% habang tuloy ang tawag.\n\n📊 Live na Trapiko at Nakatagong Konsumo Habang Naka-off\n• Tingnan nang live ang aktibong apps at Pinakagamit na App (Huling 7 Araw).\n• Tuklasin ang nakatagong konsumo habang naka-off ang screen at limitahan ito sa isang tap.\n\n🎬 Smart Video Data Saver at Quick Settings Tile\n• Pinipilit ng Video Data Saver (QUIC block) ang YouTube at TikTok na ibaba ang kalidad ng video.\n• Magdagdag ng Quick Settings Tile para sa mabilisang kontrol sa status bar.\n\n🌍 22 Pandaigdigang Wika at Kalmadong Dark Mode\n• May suporta sa 22 wika kabilang ang Filipino at komportableng Light at Dark Mode.\n\n🔒 100% Lokal na Privacy sa Device (VpnService)\n• Gumagamit ng Android VpnService para sa 100% lokal na pagkontrol ng trapiko sa iyong telepono.\n• Walang remote VPN server, walang log ng trapiko, at zero na pangongolekta ng personal na data.",
+  "whatsNew": "Update sa v1.2.1-alpha.6:\n• Isang-tap na Smart Modes (Auto, Smart Tipid, Gaming Ping, Night Mode) + custom na app\n• Bantay sa Arawang Data sa Mga Network (80% → 1 Mbps, 100% → 300 Kbps)\n• Pinakagamit na app (7 araw) at pagtuklas sa nakatagong konsumo habang naka-off\n• Pinahusay na Quick Settings Tile at built-in na Speed Test\n• Suporta sa 22 wika at mas maayos na Dark Mode",
+  "featureGraphic": {
+    "badge": "100% LOKAL NA KONTROL SA DEVICE",
+    "headlineLine1": "Kontrolin ang Bilis",
+    "headlineLine2": "at Magtipid ng Data",
+    "pills": [
+      "Limit 0 hanggang ∞",
+      "Bantay sa Data",
+      "Kontrol Bawat App"
+    ]
+  },
+  "slides": [
+    {
+      "id": "01_hero_live_gauge",
+      "badge": "LIVE NA METRO NG BILIS",
+      "titleLine1": "Kontrolin ang Bilis",
+      "titleLine2": "Mula 0 Hanggang ∞",
+      "subtitle": "Itakda nang eksakto ang download at upload, at subukan ang Ping gamit ang built-in speed test.",
+      "calloutTitle": "Aktibong Limit",
+      "calloutValue": "4 Mbps · ∞ Bukas",
+      "calloutSub": "Gumagana nang lokal nang walang root o server",
+      "cta": "Simulan sa 1 Tap"
+    },
+    {
+      "id": "02_smart_modes",
+      "badge": "ISANG-TAP NA SMART MODES",
+      "titleLine1": "Gaming Ping, Tipid at",
+      "titleLine2": "Night Mode Agad",
+      "subtitle": "Lumipat sa Auto, Smart Tipid, Gaming Ping, o Night Mode at i-customize ang iyong mga app.",
+      "calloutTitle": "Gaming Ping Mode",
+      "calloutValue": "Laro ∞ · Iba 300K",
+      "calloutSub": "Matatag na ping nang walang sagabal sa background"
+    },
+    {
+      "id": "03_per_app_control",
+      "badge": "KONTROL BAWAT APP",
+      "titleLine1": "Limitahan o I-block",
+      "titleLine2": "ang Bawat App",
+      "subtitle": "Magtakda ng custom speed, mag-block (0), o ∞ Bukas, at gumamit ng batch control bawat kategorya.",
+      "calloutTitle": "Batch na Kontrol",
+      "calloutValue": "Limit · Block · ∞",
+      "calloutSub": "Sabay-sabay na kontrolin ang buong kategorya"
+    },
+    {
+      "id": "04_networks_budget",
+      "badge": "NETWORK AT BANTAY SA DATA",
+      "titleLine1": "Profile sa Wi-Fi at",
+      "titleLine2": "Arawang Budget Guard",
+      "subtitle": "Hiwalay na bilis sa Wi-Fi at Mobile Data na may awtomatikong bantay sa arawang data.",
+      "calloutTitle": "Bantay sa Arawang Data",
+      "calloutValue": "80% → 1M · 100% → 300K",
+      "calloutSub": "Kusang nagtitipid habang tuloy pa rin ang tawag"
+    },
+    {
+      "id": "05_live_monitor",
+      "badge": "LIVE MONITOR AT 7 ARAW",
+      "titleLine1": "Hulihin ang Tagong",
+      "titleLine2": "Kain ng Data Agad",
+      "subtitle": "Bantayan ang live na trapiko, top apps sa 7 araw, at konsumo habang naka-off ang screen.",
+      "calloutTitle": "Alerto Habang Naka-off",
+      "calloutValue": "Live at 7 Araw",
+      "calloutSub": "Limitahan ang matakaw na app sa isang tap lang"
+    },
+    {
+      "id": "06_settings_tile",
+      "badge": "VIDEO SAVER AT QUICK TILE",
+      "titleLine1": "Video Data Saver at",
+      "titleLine2": "Quick Settings Tile",
+      "subtitle": "Kusang ibinababa ang kalidad ng YouTube at TikTok at madaling i-toggle sa status bar.",
+      "calloutTitle": "Video Data Saver",
+      "calloutValue": "Aktibo ang QUIC Block",
+      "calloutSub": "Isang-tap na kontrol sa Quick Settings Tile"
+    },
+    {
+      "id": "07_global_dark_privacy",
+      "badge": "100% LOKAL NA PRIVACY",
+      "titleLine1": "22 Wika, Dark Mode at",
+      "titleLine2": "Zero Data Collection",
+      "subtitle": "Lokal na VpnService sa iyong telepono lamang—walang remote server at walang tracking.",
+      "calloutTitle": "Garantiya ng Privacy",
+      "calloutValue": "0 Server · 100% Lokal",
+      "calloutSub": "May 22 pandaigdigang wika at kalmadong Dark Mode"
+    }
+  ]
+}

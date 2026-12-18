@@ -1,0 +1,92 @@
+{
+  "locale": "it-IT",
+  "appLocale": "it",
+  "dir": "ltr",
+  "title": "Controllo Velocità: Risparmio",
+  "shortDescription": "Limita la velocità per app da 0 a ∞, risparmia dati e stabilizza il ping.",
+  "fullDescription": "Prendi il pieno controllo della tua connessione Android con Controllo Velocità: il limitatore di banda intelligente che lavora al 100% in locale sul telefono, senza root e senza server esterni.\n\n⚡ CONTROLLO VELOCITÀ (0 – ∞) E SPEED TEST INTEGRATO\n• Regola download e upload da 0 (bloccato) a ∞ (illimitato) con il tachimetro live e i preset rapidi (300 Kbps, 1, 2, 4, 8, 15 Mbps o valore personalizzato).\n• Esegui lo speed test integrato per misurare subito ping, download e upload, sia con limite attivo sia su linea libera.\n\n🎯 MODALITÀ SMART IN UN TOCCO\n• Auto: ripristina in un attimo le tue regole personali.\n• Risparmio Smart: limita le app più pesanti (1–2 Mbps) con tetto globale a 4 Mbps.\n• Ping Gaming: lascia i giochi su ∞ Libero e riduce le altre app a 300 Kbps per un ping stabile.\n• Notte: blocca le app scelte (0) durante la notte mantenendo attive le comunicazioni essenziali.\n• Personalizza liberamente le app incluse in ogni modalità.\n\n📱 CONTROLLO PER APP E PER CATEGORIA\n• Imposta un limite dedicato, blocca del tutto (0) o lascia illimitata (∞) ogni singola app.\n• Applica regole in blocco per intere categorie (video, social, giochi, messaggistica) con un solo tocco.\n\n📶 WI-FI, DATI MOBILI E GUARDIA GIORNALIERA\n• Profili separati con cambio automatico tra Wi-Fi e dati mobili.\n• Guardia Dati giornaliera integrata: riduce in automatico a 1 Mbps all’80% della soglia e a 300 Kbps al 100%, salvando i Giga senza interrompere chiamate e chat.\n\n📊 MONITOR LIVE E CONSUMI NASCOSTI\n• Controlla il traffico delle app attive in tempo reale.\n• Scopri la classifica Top App degli ultimi 7 giorni e individua il consumo nascosto a schermo spento.\n\n🎬 RISPARMIO VIDEO, RIQUADRO RAPIDO E COMFORT\n• Risparmio Dati Video Smart: adatta la qualità di YouTube e TikTok al tuo limite (gestione QUIC/TCP).\n• Riquadro Impostazioni rapide per attivare o mettere in pausa il limite ovunque.\n• 22 lingue supportate e modalità scura rilassante.\n\n🔒 PRIVACY TRASPARENTE (VPNSERVICE LOCALE)\nControllo Velocità utilizza Android VpnService esclusivamente per creare un’interfaccia locale sul dispositivo. Nessun server VPN remoto, nessun invio di traffico all’esterno e zero raccolta di dati personali.",
+  "whatsNew": "• Modalità Smart personalizzabili: Auto, Risparmio Smart, Ping Gaming e Notte\n• Speed test integrato con misura live di ping, download e upload\n• Guardia Dati giornaliera in Reti: 80% → 1 Mbps e 100% → 300 Kbps in automatico\n• Monitor live delle app attive, Top App 7 giorni e rilevamento consumi a schermo spento\n• Risparmio Video Smart migliorato, riquadro rapido, tema scuro e 22 lingue",
+  "featureGraphic": {
+    "badge": "100% LOCALE · NO ROOT",
+    "headlineLine1": "Gestisci ogni Mbps",
+    "headlineLine2": "su ogni tua app",
+    "pills": [
+      "Limite 0 a ∞",
+      "Ping Gaming",
+      "Guardia Dati"
+    ]
+  },
+  "slides": [
+    {
+      "id": "01_hero_live_gauge",
+      "badge": "TACHIMETRO LIVE",
+      "titleLine1": "Controlla la rete",
+      "titleLine2": "da 0 a ∞",
+      "subtitle": "Imposta limiti di download e upload in un attimo e verifica la linea con lo speed test integrato.",
+      "calloutTitle": "Controllo & Test",
+      "calloutValue": "0 → ∞ Mbps",
+      "calloutSub": "Preset rapidi + speed test live",
+      "cta": "Avvia in 1 tocco"
+    },
+    {
+      "id": "02_smart_modes",
+      "badge": "MODALITÀ SMART",
+      "titleLine1": "Un profilo smart",
+      "titleLine2": "per ogni momento",
+      "subtitle": "Auto, Risparmio Smart, Ping Gaming o Notte, con scelta personalizzata delle app incluse.",
+      "calloutTitle": "Ping Gaming",
+      "calloutValue": "∞ Libero",
+      "calloutSub": "Giochi prioritari · Resto 300 Kbps"
+    },
+    {
+      "id": "03_per_app_control",
+      "badge": "PER SINGOLA APP",
+      "titleLine1": "Limita o blocca",
+      "titleLine2": "ogni app",
+      "subtitle": "Scegli velocità esatta, blocco (0) o ∞ per singola app oppure gestisci intere categorie in blocco.",
+      "calloutTitle": "Regole rapide",
+      "calloutValue": "0 · Cap · ∞",
+      "calloutSub": "Singola app o intera categoria"
+    },
+    {
+      "id": "04_networks_budget",
+      "badge": "RETI E BUDGET",
+      "titleLine1": "Wi-Fi e Mobile",
+      "titleLine2": "sempre protetti",
+      "subtitle": "Velocità dedicate per rete e Guardia Dati giornaliera integrata contro gli sprechi di Giga.",
+      "calloutTitle": "Guardia auto",
+      "calloutValue": "80% → 1 Mbps",
+      "calloutSub": "100% → 300 Kbps · Chiamate attive"
+    },
+    {
+      "id": "05_live_monitor",
+      "badge": "MONITOR LIVE",
+      "titleLine1": "Scopri chi usa",
+      "titleLine2": "i tuoi Giga",
+      "subtitle": "Traffico attivo in tempo reale, Top App degli ultimi 7 giorni e avvisi sui consumi a schermo spento.",
+      "calloutTitle": "Schermo spento",
+      "calloutValue": "Top 7 giorni",
+      "calloutSub": "Rileva consumi nascosti"
+    },
+    {
+      "id": "06_settings_tile",
+      "badge": "VIDEO E ACCESSO",
+      "titleLine1": "Video leggeri,",
+      "titleLine2": "controllo istantaneo",
+      "subtitle": "Il Risparmio Video Smart adatta YouTube e TikTok e il riquadro rapido attiva tutto in un tocco.",
+      "calloutTitle": "Tocco rapido",
+      "calloutValue": "Quick Tile",
+      "calloutSub": "Risparmio Video QUIC/TCP incluso"
+    },
+    {
+      "id": "07_global_dark_privacy",
+      "badge": "PRIVACY LOCALE",
+      "titleLine1": "100% sul telefono,",
+      "titleLine2": "zero server VPN",
+      "subtitle": "VpnService locale trasparente senza raccolta dati, tema scuro riposante e 22 lingue.",
+      "calloutTitle": "Zero tracciamento",
+      "calloutValue": "22 lingue",
+      "calloutSub": "VpnService locale · Tema scuro"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "locale": "id",
+  "appLocale": "id",
+  "dir": "ltr",
+  "title": "Pengontrol Kecepatan & Kuota",
+  "shortDescription": "Atur kecepatan 0–∞, batasi per aplikasi, penjaga kuota harian & VPN 100% lokal.",
+  "fullDescription": "Pengontrol Kecepatan memberi Anda kendali penuh atas kecepatan internet dan kuota Android—tanpa root dan tanpa server VPN eksternal. Hentikan boros kuota di latar belakang, hemat data YouTube & TikTok, dan jaga ping tetap stabil saat bermain game.\n\n⚡ Kontrol Kecepatan 0–∞ & Tes Kecepatan Bawaan\n• Atur batas kecepatan dari 0 (Putus), 300 Kbps, 1 Mbps, 4 Mbps hingga 100 Mbps atau ∞ Tak Terbatas secara instan.\n• Ukur Ping, Unduh, dan Unggah lewat Tes Kecepatan bawaan dengan rekomendasi kecepatan pintar.\n\n🎯 Mode Pintar Sekali Ketuk (Bisa Disesuaikan)\n• Otomatis: Memulihkan aturan aplikasi pribadi Anda.\n• Hemat Pintar: Membatasi video & media sosial ke 1–2 Mbps dengan batas global 4 Mbps.\n• Ping Game: Game pilihan tetap ∞ Bebas, aplikasi lain dibatasi 300 Kbps agar ping stabil.\n• Mode Malam: Memblokir (0) aplikasi pilihan semalaman dan membatasi lainnya ke 300 Kbps.\n• Sesuaikan daftar aplikasi untuk setiap Mode Pintar sesuai kebutuhan.\n\n📱 Batas Per Aplikasi & Kontrol Massal Kategori\n• Tetapkan kecepatan kustom, blokir internet (0), atau ∞ Tak Terbatas per aplikasi.\n• Kontrol massal berdasarkan kategori untuk mengatur banyak aplikasi sekaligus.\n\n📶 Profil Wi-Fi & Data Seluler + Penjaga Data Harian\n• Beralih otomatis antara kecepatan Wi-Fi dan Data Seluler.\n• Penjaga Data Harian terintegrasi: otomatis turun ke 1 Mbps di 80% kuota harian dan 300 Kbps di 100% agar panggilan tetap aktif.\n\n📊 Monitor Langsung & Deteksi Konsumsi Tersembunyi\n• Pantau trafik aplikasi aktif real-time dan Aplikasi Teratas (7 Hari Terakhir).\n• Deteksi konsumsi tersembunyi saat layar mati lalu batasi atau blokir sekali ketuk.\n\n🎬 Penghemat Data Video & Ubin Setelan Cepat\n• Penghemat Data Video (blokir QUIC) menyesuaikan resolusi YouTube & TikTok agar hemat kuota.\n• Ubin Setelan Cepat di panel notifikasi untuk mengaktifkan batas kecepatan kapan saja.\n\n🌍 22 Bahasa Global & Mode Gelap Nyaman\n• Mendukung 22 bahasa termasuk Bahasa Indonesia serta tema Terang dan Mode Gelap yang tenang.\n\n🔒 Privasi 100% di Perangkat (VpnService Lokal)\n• Menggunakan VpnService Android untuk antarmuka virtual 100% lokal di perangkat Anda.\n• Tanpa server VPN jarak jauh, tanpa log lalu lintas, dan nol pengumpulan data pribadi.",
+  "whatsNew": "Pembaruan v1.2.1-alpha.6:\n• Mode Pintar sekali ketuk (Otomatis, Hemat Pintar, Ping Game, Mode Malam) + kustomisasi aplikasi\n• Penjaga Data Harian terintegrasi di Jaringan (80% → 1 Mbps, 100% → 300 Kbps)\n• Monitor aplikasi teratas 7 hari & deteksi konsumsi tersembunyi saat layar mati\n• Ubin Setelan Cepat yang disempurnakan & Tes Kecepatan bawaan\n• Dukungan 22 bahasa global dan penyempurnaan Mode Gelap",
+  "featureGraphic": {
+    "badge": "100% KONTROL LOKAL DI PERANGKAT",
+    "headlineLine1": "Kendalikan Kecepatan",
+    "headlineLine2": "& Hemat Kuota",
+    "pills": [
+      "Batas 0 hingga ∞",
+      "Penjaga Data Harian",
+      "Kontrol Per Aplikasi"
+    ]
+  },
+  "slides": [
+    {
+      "id": "01_hero_live_gauge",
+      "badge": "METER KECEPATAN LANGSUNG",
+      "titleLine1": "Atur Kecepatan dari",
+      "titleLine2": "0 hingga ∞ Instan",
+      "subtitle": "Kontrol unduh & unggah presisi serta uji Ping dan kecepatan jalur langsung di aplikasi.",
+      "calloutTitle": "Batas Aktif",
+      "calloutValue": "4 Mbps · ∞ Bebas",
+      "calloutSub": "Tanpa root dan tanpa server eksternal",
+      "cta": "Mulai Sekali Ketuk"
+    },
+    {
+      "id": "02_smart_modes",
+      "badge": "MODE PINTAR SEKALI KETUK",
+      "titleLine1": "Ping Game, Hemat &",
+      "titleLine2": "Mode Malam Instan",
+      "subtitle": "Beralih cepat antara Otomatis, Hemat Pintar, Ping Game, dan Mode Malam sesuai aktivitas.",
+      "calloutTitle": "Mode Ping Game",
+      "calloutValue": "Game ∞ · Lainnya 300K",
+      "calloutSub": "Sesuaikan daftar aplikasi di setiap mode"
+    },
+    {
+      "id": "03_per_app_control",
+      "badge": "KONTROL PER APLIKASI",
+      "titleLine1": "Batasi atau Blokir",
+      "titleLine2": "Tiap Aplikasi",
+      "subtitle": "Tetapkan kecepatan kustom, blokir akses (0), atau ∞ Bebas, plus kontrol massal per kategori.",
+      "calloutTitle": "Kontrol Massal",
+      "calloutValue": "Batas · Blokir · ∞",
+      "calloutSub": "Atur banyak aplikasi sekaligus dalam detik"
+    },
+    {
+      "id": "04_networks_budget",
+      "badge": "JARINGAN & PENJAGA DATA",
+      "titleLine1": "Profil Wi-Fi & Penjaga",
+      "titleLine2": "Kuota Harian",
+      "subtitle": "Kecepatan terpisah untuk Wi-Fi dan Data Seluler dengan batas anggaran harian otomatis.",
+      "calloutTitle": "Penjaga Data Harian",
+      "calloutValue": "80% → 1M · 100% → 300K",
+      "calloutSub": "Panggilan & pesan tetap aktif saat batas tercapai"
+    },
+    {
+      "id": "05_live_monitor",
+      "badge": "MONITOR LANGSUNG & 7 HARI",
+      "titleLine1": "Lacak Aplikasi Boros",
+      "titleLine2": "Secara Real-Time",
+      "subtitle": "Lihat trafik aplikasi aktif, peringkat 7 hari terakhir, dan konsumsi tersembunyi saat layar mati.",
+      "calloutTitle": "Deteksi Layar Mati",
+      "calloutValue": "Langsung & 7 Hari",
+      "calloutSub": "Batasi aplikasi boros langsung dari peringatan"
+    },
+    {
+      "id": "06_settings_tile",
+      "badge": "HEMAT VIDEO & UBIN CEPAT",
+      "titleLine1": "Hemat Data Video &",
+      "titleLine2": "Ubin Setelan Cepat",
+      "subtitle": "Sesuaikan resolusi YouTube & TikTok secara otomatis dan nyalakan batas dari panel notifikasi.",
+      "calloutTitle": "Penghemat Video",
+      "calloutValue": "Blokir QUIC Aktif",
+      "calloutSub": "Kontrol cepat langsung dari Ubin Setelan Cepat"
+    },
+    {
+      "id": "07_global_dark_privacy",
+      "badge": "PRIVASI 100% DI PERANGKAT",
+      "titleLine1": "22 Bahasa, Mode Gelap",
+      "titleLine2": "& Nol Pelacakan",
+      "subtitle": "VpnService lokal berjalan penuh di ponsel Anda—tanpa server jarak jauh dan tanpa log data.",
+      "calloutTitle": "Jaminan Privasi",
+      "calloutValue": "0 Server · 100% Lokal",
+      "calloutSub": "Mendukung 22 bahasa global & tema gelap tenang"
+    }
+  ]
+}

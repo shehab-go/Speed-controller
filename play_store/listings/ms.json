@@ -1,0 +1,92 @@
+{
+  "locale": "ms",
+  "appLocale": "ms",
+  "dir": "ltr",
+  "title": "Pengawal Kelajuan & Had Data",
+  "shortDescription": "Kawal kelajuan 0–∞, had ikut apl, pengawal data harian & VPN 100% setempat.",
+  "fullDescription": "Pengawal Kelajuan memberi anda kawalan penuh terhadap kelajuan internet dan data mudah alih—tanpa root dan tanpa pelayan VPN luar. Hentikan pembaziran latar belakang, jimat data pada YouTube & TikTok, dan kekalkan ping stabil semasa bermain permainan.\n\n⚡ Kawalan Kelajuan 0–∞ & Ujian Kelajuan Terbina\n• Tetapkan had dari 0 (Putus), 300 Kbps, 1 Mbps, 4 Mbps hingga 100 Mbps atau ∞ Tanpa Had dengan serta-merta.\n• Ukur Ping, Muat Turun dan Muat Naik terus dalam apl dengan cadangan kelajuan pintar.\n\n🎯 Mod Pintar Satu Ketikan (Boleh Disesuaikan)\n• Auto: Memulihkan peraturan apl peribadi anda.\n• Jimat Pintar: Mengehadkan apl video & sosial ke 1–2 Mbps dengan had global 4 Mbps.\n• Ping Permainan: Permainan pilihan kekal ∞ Buka manakala apl lain dihadkan 300 Kbps untuk ping stabil.\n• Mod Malam: Menyekat (0) apl pilihan semalaman dan mengekalkan apl lain pada 300 Kbps.\n• Sesuaikan senarai apl bagi setiap Mod Pintar mengikut keperluan anda.\n\n📱 Kawalan Ikut Apl & Kawalan Berkelompok\n• Tetapkan had kelajuan tersuai, sekat internet (0), atau ∞ Tanpa Had bagi setiap apl.\n• Urus banyak apl serentak dengan kawalan berkelompok mengikut kategori.\n\n📶 Profil Wi-Fi & Data Mudah Alih + Pengawal Data Harian\n• Tukar automatik antara kelajuan Wi-Fi dan Data Mudah Alih.\n• Pengawal Data Harian terbina: turun automatik ke 1 Mbps pada 80% bajet harian dan 300 Kbps pada 100% sambil panggilan kekal aktif.\n\n📊 Pemantau Trafik Langsung & Pengesan Skrin Mati\n• Pantau apl aktif masa nyata serta Apl Tertinggi (7 Hari Lepas).\n• Kesan penggunaan tersembunyi semasa skrin mati dan hadkan dengan satu ketikan.\n\n🎬 Penjimat Data Video & Jubin Tetapan Pantas\n• Penjimat Data Video (sekat QUIC) melaraskan resolusi YouTube & TikTok agar data lebih jimat.\n• Jubin Tetapan Pantas untuk menghidupkan atau mematikan had terus dari bar status.\n\n🌍 22 Bahasa Global & Mod Gelap Tenang\n• Menyokong 22 bahasa termasuk Bahasa Melayu dengan mod Cerah dan Mod Gelap yang selesa.\n\n🔒 Privasi 100% Pada Peranti (VpnService Setempat)\n• Menggunakan VpnService Android untuk antara muka maya 100% setempat pada telefon anda.\n• Tiada pelayan VPN jauh, tiada log trafik, dan sifar pengumpulan data peribadi.",
+  "whatsNew": "Kemas kini v1.2.1-alpha.6:\n• Mod Pintar satu ketikan (Auto, Jimat Pintar, Ping Permainan, Mod Malam) + apl tersuai\n• Pengawal Data Harian dalam tab Rangkaian (80% → 1 Mbps, 100% → 300 Kbps)\n• Apl tertinggi 7 hari & pengesan penggunaan tersembunyi semasa skrin mati\n• Jubin Tetapan Pantas dipertingkat & Ujian Kelajuan terbina\n• Sokongan 22 bahasa global serta Mod Gelap lebih halus",
+  "featureGraphic": {
+    "badge": "100% KAWALAN SETEMPAT PERANTI",
+    "headlineLine1": "Kawal Kelajuan",
+    "headlineLine2": "& Jimat Data",
+    "pills": [
+      "Had 0 hingga ∞",
+      "Pengawal Data Harian",
+      "Kawalan Ikut Apl"
+    ]
+  },
+  "slides": [
+    {
+      "id": "01_hero_live_gauge",
+      "badge": "METER KELAJUAN LANGSUNG",
+      "titleLine1": "Kawalan Kelajuan dari",
+      "titleLine2": "0 hingga ∞ Pantas",
+      "subtitle": "Laraskan had muat turun & muat naik serta uji Ping dan kelajuan talian terus dalam apl.",
+      "calloutTitle": "Had Kelajuan Aktif",
+      "calloutValue": "4 Mbps · ∞ Buka",
+      "calloutSub": "Berfungsi setempat tanpa root atau pelayan luar",
+      "cta": "Mula Satu Ketikan"
+    },
+    {
+      "id": "02_smart_modes",
+      "badge": "MOD PINTAR SATU KETIKAN",
+      "titleLine1": "Ping Permainan, Jimat",
+      "titleLine2": "& Mod Malam Segera",
+      "subtitle": "Tukar pantas antara Auto, Jimat Pintar, Ping Permainan dan Mod Malam dengan apl tersuai.",
+      "calloutTitle": "Mod Ping Permainan",
+      "calloutValue": "Permainan ∞ · Lain 300K",
+      "calloutSub": "Kekalkan ping rendah tanpa gangguan latar"
+    },
+    {
+      "id": "03_per_app_control",
+      "badge": "KAWALAN IKUT APL",
+      "titleLine1": "Hadkan atau Sekat",
+      "titleLine2": "Mana-mana Apl",
+      "subtitle": "Tetapkan had tersuai, sekat internet (0) atau ∞ Buka serta kawal berkelompok ikut kategori.",
+      "calloutTitle": "Kawalan Berkelompok",
+      "calloutValue": "Had · Sekat · ∞",
+      "calloutSub": "Urus seluruh kategori apl dalam satu ketikan"
+    },
+    {
+      "id": "04_networks_budget",
+      "badge": "RANGKAIAN & BAJET HARIAN",
+      "titleLine1": "Kelajuan Wi-Fi &",
+      "titleLine2": "Pengawal Data Harian",
+      "subtitle": "Profil automatik berbeza untuk Wi-Fi dan Data Mudah Alih bersama bajet data harian.",
+      "calloutTitle": "Pengawal Data Harian",
+      "calloutValue": "80% → 1M · 100% → 300K",
+      "calloutSub": "Menjimatkan data automatik sambil panggilan kekal aktif"
+    },
+    {
+      "id": "05_live_monitor",
+      "badge": "PEMANTAU LANGSUNG & 7 HARI",
+      "titleLine1": "Kesan Penggunaan Data",
+      "titleLine2": "Tersembunyi Segera",
+      "subtitle": "Pantau trafik apl langsung, apl tertinggi 7 hari dan penggunaan semasa skrin dimatikan.",
+      "calloutTitle": "Amaran Skrin Mati",
+      "calloutValue": "Langsung & 7 Hari",
+      "calloutSub": "Hadkan atau sekat apl boros dengan satu ketikan"
+    },
+    {
+      "id": "06_settings_tile",
+      "badge": "PENJIMAT VIDEO & JUBIN PANTAS",
+      "titleLine1": "Penjimat Data Video &",
+      "titleLine2": "Jubin Tetapan Pantas",
+      "subtitle": "Laraskan resolusi YouTube & TikTok secara automatik dan kawal terus dari panel pantas.",
+      "calloutTitle": "Penjimat Data Video",
+      "calloutValue": "Sekat QUIC Aktif",
+      "calloutSub": "Akses segera melalui Jubin Tetapan Pantas"
+    },
+    {
+      "id": "07_global_dark_privacy",
+      "badge": "PRIVASI 100% PADA PERANTI",
+      "titleLine1": "22 Bahasa, Mod Gelap",
+      "titleLine2": "& Sifar Pengumpulan",
+      "subtitle": "VpnService setempat berjalan sepenuhnya pada peranti—tiada pelayan jauh atau penjejakan.",
+      "calloutTitle": "Jaminan Privasi",
+      "calloutValue": "0 Pelayan · 100% Setempat",
+      "calloutSub": "22 bahasa global dengan Mod Gelap yang tenang"
+    }
+  ]
+}

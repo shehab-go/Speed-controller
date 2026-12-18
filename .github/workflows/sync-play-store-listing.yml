@@ -1,0 +1,95 @@
+name: Sync Google Play Store Listing (22 Languages)
+
+on:
+  workflow_dispatch:
+    inputs:
+      locales:
+        description: 'Comma-separated Play locales (leave empty for all 22 languages)'
+        type: string
+        required: false
+        default: ''
+      upload_images:
+        description: 'Render & upload 7 phone screenshots + feature graphic per language'
+        type: boolean
+        required: true
+        default: true
+      dry_run:
+        description: 'Dry-run validation only (do NOT commit to Google Play)'
+        type: boolean
+        required: true
+        default: false
+
+concurrency:
+  group: play-store-listing-sync
+  cancel-in-progress: false
+
+jobs:
+  sync_listing:
+    name: Render & Sync 22-Language Store Listings
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install international Noto fonts for crisp CJK/Indic/Thai/RTL rendering
+        if: inputs.upload_images
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            fonts-noto-core \
+            fonts-noto-cjk \
+            fonts-noto-ui-core
+
+      - name: Install Google Play API Python client
+        run: pip install --quiet google-api-python-client google-auth
+
+      - name: Render localized Store Screenshots (1080x1920) & Feature Graphics (1024x500)
+        if: inputs.upload_images
+        env:
+          INPUT_LOCALES: ${{ inputs.locales }}
+        run: |
+          ARGS=""
+          if [ -n "$INPUT_LOCALES" ]; then
+            ARGS="--locales=$INPUT_LOCALES"
+          fi
+          node scripts/play_store/render_store_assets.mjs $ARGS
+
+      - name: Sync Listings & Visual Assets to Google Play Console
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          INPUT_LOCALES: ${{ inputs.locales }}
+          INPUT_UPLOAD_IMAGES: ${{ inputs.upload_images }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          CMD="python scripts/play_store/sync_store_listing.py"
+          if [ -n "$INPUT_LOCALES" ]; then
+            CMD="$CMD --locales $INPUT_LOCALES"
+          fi
+          if [ "$INPUT_UPLOAD_IMAGES" = "true" ]; then
+            CMD="$CMD --upload-images"
+          fi
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            CMD="$CMD --dry-run"
+          fi
+          eval "$CMD"
+
+      - name: Upload rendered preview sample (ar & en-US) as artifact
+        if: inputs.upload_images && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: play-store-rendered-assets
+          path: |
+            build/play_store_assets/ar/
+            build/play_store_assets/en-US/
+          retention-days: 7

@@ -29,6 +29,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.shehabgo.speedinternet.core.model.AppLanguage
 import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.model.ThemeMode
 import com.shehabgo.speedinternet.core.model.VpnConnectionState
@@ -108,6 +109,7 @@ class MainActivity : ComponentActivity() {
             pendingStartVpnFromTile.value = true
             intent.removeExtra(EXTRA_START_VPN_ON_LAUNCH)
         }
+        handleDebugCaptureIntent(intent)
 
         enableEdgeToEdge()
         setContent {
@@ -251,6 +253,26 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(EXTRA_START_VPN_ON_LAUNCH, false)) {
             pendingStartVpnFromTile.value = true
             intent.removeExtra(EXTRA_START_VPN_ON_LAUNCH)
+        }
+        handleDebugCaptureIntent(intent)
+    }
+
+    private fun handleDebugCaptureIntent(intent: Intent?) {
+        if (!BuildConfig.DEBUG || intent == null) return
+        val app = application as? SpeedInternetApplication ?: return
+        val debugLocale = intent.getStringExtra("debug_locale")
+        val debugTheme = intent.getStringExtra("debug_theme")
+        if (debugLocale != null || debugTheme != null) {
+            intent.removeExtra("debug_locale")
+            intent.removeExtra("debug_theme")
+            lifecycleScope.launch {
+                if (debugLocale != null) {
+                    runCatching { app.preferencesRepository.setAppLanguage(AppLanguage.fromCode(debugLocale)) }
+                }
+                if (debugTheme != null) {
+                    runCatching { app.preferencesRepository.setThemeMode(ThemeMode.fromCode(debugTheme)) }
+                }
+            }
         }
     }
 

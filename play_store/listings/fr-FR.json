@@ -1,0 +1,92 @@
+{
+  "locale": "fr-FR",
+  "appLocale": "fr",
+  "dir": "ltr",
+  "title": "Contrôleur de débit · Limite",
+  "shortDescription": "Limitez le débit par appli, économisez vos données et stabilisez votre ping.",
+  "fullDescription": "Reprenez le contrôle total de votre connexion Android avec Contrôleur de débit : le limiteur de bande passante intelligent qui fonctionne 100 % en local sur votre appareil, sans root ni serveur externe.\n\n⚡ CONTRÔLE PRÉCIS DU DÉBIT (0 À ∞) & TEST INTÉGRÉ\n• Réglez votre débit global de 0 (bloqué) à ∞ (illimité) grâce à la jauge en temps réel et aux paliers rapides (300 Kbps, 1, 2, 4, 8, 15 Mbps ou personnalisé).\n• Lancez le test de débit intégré pour mesurer instantanément votre ping, votre téléchargement et votre envoi, avec ou sans limite active.\n\n🎯 MODES INTELLIGENTS EN 1 CLIC\n• Auto : applique automatiquement vos règles personnelles.\n• Éco. smart : plafonne les applis gourmandes (1–2 Mbps) pour prolonger votre forfait.\n• Ping Jeu : garde vos jeux en ∞ Libre et réduit le reste à 300 Kbps contre les pics de latence.\n• Mode Nuit : bloque les applis choisies (0) la nuit tout en gardant l’essentiel joignable.\n• Personnalisez librement les applis associées à chaque mode.\n\n📱 CONTRÔLE PAR APPLI & PAR CATÉGORIE\n• Définissez un débit dédié, bloquez totalement (0) ou laissez illimité (∞) pour chaque application.\n• Appliquez des règles en lot par catégorie (vidéo, réseaux sociaux, jeux, messagerie) en un geste.\n\n📶 WI-FI, DONNÉES MOBILES & GARDE-FOU QUOTIDIEN\n• Profils distincts avec bascule automatique entre Wi-Fi et données mobiles.\n• Garde-fou quotidien intégré : passage automatique à 1 Mbps dès 80 % du budget consommé, puis à 300 Kbps à 100 % pour éviter le hors-forfait tout en conservant appels et messages.\n\n📊 MONITEUR EN DIRECT & CONSOMMATION CACHÉE\n• Suivez le trafic actif de chaque appli en temps réel.\n• Consultez le top des applis sur 7 jours et repérez la consommation cachée écran éteint.\n\n🎬 ÉCONOMISEUR VIDÉO, TUILE RAPIDE & CONFORT\n• Économiseur vidéo intelligent : adapte proprement la résolution sur YouTube et TikTok (gestion QUIC/TCP).\n• Tuile Paramètres rapides pour activer ou suspendre la limite depuis n’importe quel écran.\n• 22 langues prises en charge et mode sombre apaisant.\n\n🔒 CONFIDENTIALITÉ TRANSPARENTE (VPNSERVICE LOCAL)\nContrôleur de débit utilise l’API Android VpnService uniquement pour créer une interface locale 100 % sur votre téléphone. Aucun serveur VPN distant, aucun routage externe, aucune collecte ni journalisation de vos données.",
+  "whatsNew": "• Nouveaux Modes intelligents personnalisables : Auto, Éco. smart, Ping Jeu et Mode Nuit\n• Test de débit intégré avec mesure en direct du ping, du téléchargement et de l’envoi\n• Garde-fou quotidien dans l’onglet Réseaux : 80 % → 1 Mbps et 100 % → 300 Kbps auto\n• Détection de la consommation cachée écran éteint et classement des applis sur 7 jours\n• Économiseur vidéo intelligent amélioré, tuile rapide, mode sombre et 22 langues",
+  "featureGraphic": {
+    "badge": "100 % LOCAL · SANS ROOT",
+    "headlineLine1": "Maîtrisez chaque Mbps",
+    "headlineLine2": "sur chaque appli",
+    "pills": [
+      "Débit 0 à ∞",
+      "Ping Jeu stable",
+      "Garde-fou data"
+    ]
+  },
+  "slides": [
+    {
+      "id": "01_hero_live_gauge",
+      "badge": "JAUGE EN DIRECT",
+      "titleLine1": "Réglez le débit",
+      "titleLine2": "de 0 à ∞",
+      "subtitle": "Limitez téléchargement et envoi en un geste et vérifiez votre ligne avec le test intégré.",
+      "calloutTitle": "Test & contrôle",
+      "calloutValue": "0 → ∞ Mbps",
+      "calloutSub": "Paliers rapides + test intégré",
+      "cta": "Activer en 1 clic"
+    },
+    {
+      "id": "02_smart_modes",
+      "badge": "MODES INTELLIGENTS",
+      "titleLine1": "Un mode adapté",
+      "titleLine2": "à chaque instant",
+      "subtitle": "Auto, Éco. smart, Ping Jeu ou Mode Nuit, avec sélection personnalisée de vos applis.",
+      "calloutTitle": "Ping Jeu actif",
+      "calloutValue": "∞ Libre",
+      "calloutSub": "Jeux prioritaires · Arrière-plan 300 Kbps"
+    },
+    {
+      "id": "03_per_app_control",
+      "badge": "PAR APPLICATION",
+      "titleLine1": "Limitez ou bloquez",
+      "titleLine2": "chaque appli",
+      "subtitle": "Choisissez une vitesse précise, 0 (bloqué) ou ∞, ou appliquez une règle à toute une catégorie.",
+      "calloutTitle": "Contrôle en lot",
+      "calloutValue": "0 · Cap · ∞",
+      "calloutSub": "Règles par appli et par catégorie"
+    },
+    {
+      "id": "04_networks_budget",
+      "badge": "RÉSEAUX & BUDGET",
+      "titleLine1": "Wi-Fi & Mobile",
+      "titleLine2": "sous protection",
+      "subtitle": "Vitesses dédiées par réseau et Garde-fou quotidien intégré pour ne plus jamais exploser votre forfait.",
+      "calloutTitle": "Garde-fou auto",
+      "calloutValue": "80 % → 1 Mbps",
+      "calloutSub": "100 % → 300 Kbps · Appels maintenus"
+    },
+    {
+      "id": "05_live_monitor",
+      "badge": "MONITEUR EN DIRECT",
+      "titleLine1": "Repérez qui vide",
+      "titleLine2": "votre forfait",
+      "subtitle": "Trafic actif en temps réel, top applis sur 7 jours et alerte de consommation écran éteint.",
+      "calloutTitle": "Écran éteint",
+      "calloutValue": "Top 7 jours",
+      "calloutSub": "Détection des fuites cachées"
+    },
+    {
+      "id": "06_settings_tile",
+      "badge": "ÉCO VIDÉO & TUILE",
+      "titleLine1": "Vidéo optimisée",
+      "titleLine2": "accès instantané",
+      "subtitle": "L’Économiseur vidéo adapte YouTube et TikTok et la tuile rapide contrôle tout en 1 appui.",
+      "calloutTitle": "Accès express",
+      "calloutValue": "Tuile rapide",
+      "calloutSub": "Économiseur vidéo QUIC/TCP inclus"
+    },
+    {
+      "id": "07_global_dark_privacy",
+      "badge": "CONFIDENTIALITÉ",
+      "titleLine1": "100 % sur l’appareil",
+      "titleLine2": "zéro serveur VPN",
+      "subtitle": "VpnService local transparent sans collecte de données, mode sombre apaisant et 22 langues.",
+      "calloutTitle": "Zéro collecte",
+      "calloutValue": "22 langues",
+      "calloutSub": "VpnService local · Mode sombre"
+    }
+  ]
+}
