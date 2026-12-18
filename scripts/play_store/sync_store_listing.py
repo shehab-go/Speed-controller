@@ -192,9 +192,22 @@ def main() -> None:
 
             print(f"[{idx:02d}/{len(listings):02d}] Synced {loc} (images={args.upload_images})", flush=True)
 
-        # Validate & Commit Edit
-        service.edits().validate(packageName=PACKAGE_NAME, editId=edit_id).execute()
-        result = service.edits().commit(packageName=PACKAGE_NAME, editId=edit_id).execute()
+        # Commit Edit (automatically falls back to changesNotSentForReview=True if Managed Publishing / review state requires it)
+        from googleapiclient.errors import HttpError
+
+        try:
+            result = service.edits().commit(packageName=PACKAGE_NAME, editId=edit_id).execute()
+        except HttpError as commit_err:
+            err_text = str(commit_err)
+            if "changesNotSentForReview" in err_text or commit_err.resp.status == 400:
+                print("Retrying commit with changesNotSentForReview=True...")
+                result = service.edits().commit(
+                    packageName=PACKAGE_NAME,
+                    editId=edit_id,
+                    changesNotSentForReview=True,
+                ).execute()
+            else:
+                raise
         print(f"SUCCESS! Committed Google Play Edit {result.get('id')} across {len(listings)} locales.")
     except Exception:
         print(f"Error occurred; deleting uncommitted edit {edit_id}...", file=sys.stderr)
