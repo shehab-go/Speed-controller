@@ -5,6 +5,16 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ---
 
+## [1.2.1-alpha.5] - 2026-12-18
+
+### Added (In-App Updates, Smart In-App Review & Quick-Start Notification)
+- **Google Play In-App Updates (`app-update-ktx:2.1.0`, `UpdateDecisionPolicy`, `InAppUpdateController`, `SettingsScreen`, `release.yml`):** Hybrid priority/staleness policy (`4–5` Immediate, `2–3` Flexible with 24h dismissal cooldown reset on newer `versionCode`, `0–1` quiet until 3 days with 72h cooldown) using the modern `ActivityResultLauncher<IntentSenderRequest>` API. Protects users during `Onboarding`, Quick Settings Tile launches, and `0 (Cut)` mode; fails silently on sideloaded builds; integrates top-floating `AppTopAlertHost` restart banner; adds manual **Check for Updates** row in Settings; exposes `in_app_update_priority` (`0..5`, default `2`) in `.github/workflows/release.yml` via `r0adkll/upload-google-play@v1`. Upgraded transitive `androidx.fragment` from `1.1.0` to `1.8.8` for `ActivityResult` lint compliance.
+- **Smart In-App Review (`review-ktx:2.0.2`, `ReviewEligibilityPolicy`, `InAppReviewController`, `SpeedAppScaffold`, `DashboardViewModel`, `SettingsScreen`):** Policy-compliant native review prompt (zero review gating) triggered after natural happy moments (successful VPN session `>= 60s` or `>= 256 KB`, or completed speed test) with `1.5–2s` delay. Requires `>= 2` days install age, `>= 3` launches, `>= 2` successful VPN sessions (or `1` session + `1` speed test), `>= 7` days since last VPN error, and `60`-day cooldown (max `3` prompts, preserved across settings reset). Added independent **Rate the App** (`market://` with web fallback) and **Contact Support** (`shehabadal9999@gmail.com`) rows in Settings.
+- **Optional Quick-Start Standby Notification (`StandbyNotificationManager`, `StandbyNotificationReceiver`, `SpeedControlVpnService`, `SpeedInternetApplication`, `SettingsScreen`):** Opt-in (default OFF) silent `IMPORTANCE_LOW` notification (`ID 1002`, dedicated channel `speed_control_standby_shortcut`) shown only while Speed Control is inactive — zero background `ForegroundService` and zero idle battery drain. Displays the saved speed limit in the app's language, offers trampoline-free one-tap **Start** (direct `getForegroundService` when VPN consent is already granted; falls back to `MainActivity` otherwise) and **Hide** action, swaps cleanly with the active VPN notification (`ID 1001`) with no duplicates, requests `POST_NOTIFICATIONS` on Android 13+, and restores after reboot/update via `RECEIVE_BOOT_COMPLETED`.
+- **Unit Tests:** Added `UpdateDecisionPolicyTest` (9 tests), `ReviewEligibilityPolicyTest` (10 tests), and `StandbyNotificationPolicyTest` (2 tests) — 62/62 unit tests passing.
+
+---
+
 ## [1.2.1-alpha.4] - 2026-12-17
 
 ### Fixed (First-Launch System Language & Multi-Locale Support)

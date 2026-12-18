@@ -32,6 +32,7 @@ sealed interface SettingsUiState {
         val preferredUnit: SpeedUnit,
         val blockQuicUdp443: Boolean,
         val markVpnAsMetered: Boolean,
+        val showStandbyNotification: Boolean = false,
         val meteredOptionSupported: Boolean,
         val isDisclosureSheetOpen: Boolean,
         val isResetConfirmOpen: Boolean,
@@ -46,6 +47,7 @@ sealed interface SettingsEvent {
     data class OnSelectUnit(val unit: SpeedUnit) : SettingsEvent
     data class OnToggleBlockQuic(val enabled: Boolean) : SettingsEvent
     data class OnToggleMetered(val enabled: Boolean) : SettingsEvent
+    data class OnToggleStandbyNotification(val enabled: Boolean) : SettingsEvent
     data object OnOpenDisclosure : SettingsEvent
     data object OnDismissDisclosure : SettingsEvent
     data object OnOpenResetConfirm : SettingsEvent
@@ -86,6 +88,7 @@ class SettingsViewModel(
             preferredUnit = prefs.preferredUnit,
             blockQuicUdp443 = prefs.blockQuicUdp443,
             markVpnAsMetered = prefs.markVpnAsMetered,
+            showStandbyNotification = prefs.showStandbyNotification,
             meteredOptionSupported = meteredSupported,
             isDisclosureSheetOpen = disclosureOpen,
             isResetConfirmOpen = resetOpen,
@@ -105,6 +108,9 @@ class SettingsViewModel(
             is SettingsEvent.OnSelectUnit -> persist { preferencesRepository.setPreferredUnit(event.unit) }
             is SettingsEvent.OnToggleBlockQuic -> persist { preferencesRepository.setBlockQuicUdp443(event.enabled) }
             is SettingsEvent.OnToggleMetered -> persist { preferencesRepository.setMarkVpnAsMetered(event.enabled) }
+            is SettingsEvent.OnToggleStandbyNotification -> persist {
+                preferencesRepository.setShowStandbyNotification(event.enabled)
+            }
             SettingsEvent.OnOpenDisclosure -> isDisclosureOpen.value = true
             SettingsEvent.OnDismissDisclosure -> isDisclosureOpen.value = false
             SettingsEvent.OnOpenResetConfirm -> isResetConfirmOpen.value = true

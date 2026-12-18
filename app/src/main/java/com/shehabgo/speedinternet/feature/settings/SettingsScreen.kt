@@ -1,7 +1,14 @@
 ﻿package com.shehabgo.speedinternet.feature.settings
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +32,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +41,8 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -43,6 +53,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,10 +77,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shehabgo.speedinternet.BuildConfig
 import com.shehabgo.speedinternet.R
 import com.shehabgo.speedinternet.core.model.AppLanguage
 import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.model.ThemeMode
+import com.shehabgo.speedinternet.core.update.InAppUpdateState
 import com.shehabgo.speedinternet.ui.components.DsAlertVariant
 import com.shehabgo.speedinternet.ui.components.DsSegmentedPillRow
 import com.shehabgo.speedinternet.ui.components.PocketHairlineDivider
@@ -80,6 +93,7 @@ import com.shehabgo.speedinternet.ui.components.ShimmerListPlaceholder
 import com.shehabgo.speedinternet.ui.components.SpeedGaugeTopHeader
 import com.shehabgo.speedinternet.ui.components.VpnDisclosureDialog
 import com.shehabgo.speedinternet.ui.components.showTopAlert
+import com.shehabgo.speedinternet.ui.theme.Radius200
 import com.shehabgo.speedinternet.ui.theme.Radius400
 import com.shehabgo.speedinternet.ui.theme.Radius500
 import com.shehabgo.speedinternet.ui.theme.Radius600
@@ -87,6 +101,7 @@ import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
 import com.shehabgo.speedinternet.ui.theme.accentForeground
 import com.shehabgo.speedinternet.ui.theme.cardShadowColor
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsRoute(
@@ -94,8 +109,13 @@ fun SettingsRoute(
     snackbarHostState: SnackbarHostState,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    updateState: InAppUpdateState = InAppUpdateState.Idle,
+    onCheckForUpdates: () -> Unit = {},
+    onCompleteUpdate: () -> Unit = {},
 ) {
+    val context = LocalContext.current
     val resources by rememberUpdatedState(LocalResources.current)
+    val coroutineScope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {
@@ -144,6 +164,33 @@ fun SettingsRoute(
         onEvent = viewModel::onEvent,
         contentPadding = contentPadding,
         modifier = modifier,
+        updateState = updateState,
+        onCheckForUpdates = onCheckForUpdates,
+        onCompleteUpdate = onCompleteUpdate,
+        onNotificationPermissionDenied = {
+            coroutineScope.launch {
+                val result = snackbarHostState.showTopAlert(
+                    message = resources.getString(R.string.settings_standby_notif_perm_required),
+                    variant = DsAlertVariant.Warning,
+                    actionLabel = resources.getString(R.string.nav_settings),
+                    withDismissAction = true,
+                    duration = SnackbarDuration.Long,
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                            putExtra(Settings.EXTRA_APP_PACKAGE, BuildConfig.APPLICATION_ID)
+                        }
+                    } else {
+                        Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            "package:${BuildConfig.APPLICATION_ID}".toUri(),
+                        )
+                    }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { context.startActivity(intent) }
+                }
+            }
+        },
     )
 }
 
@@ -156,6 +203,10 @@ fun SettingsScreen(
     onEvent: (SettingsEvent) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    updateState: InAppUpdateState = InAppUpdateState.Idle,
+    onCheckForUpdates: () -> Unit = {},
+    onCompleteUpdate: () -> Unit = {},
+    onNotificationPermissionDenied: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -309,7 +360,7 @@ fun SettingsScreen(
                         iconRes = R.drawable.ic_video_saver,
                         title = stringResource(R.string.settings_video_saver_title),
                         caption = stringResource(R.string.settings_video_saver_desc),
-                        showDivider = uiState.meteredOptionSupported,
+                        showDivider = true,
                         onClick = { onEvent(SettingsEvent.OnToggleBlockQuic(!uiState.blockQuicUdp443)) },
                         modifier = Modifier.semantics {
                             role = Role.Switch
@@ -335,7 +386,7 @@ fun SettingsScreen(
                             iconRes = R.drawable.ic_metered,
                             title = stringResource(R.string.settings_metered_title),
                             caption = stringResource(R.string.settings_metered_desc),
-                            showDivider = false,
+                            showDivider = true,
                             onClick = { onEvent(SettingsEvent.OnToggleMetered(!uiState.markVpnAsMetered)) },
                             modifier = Modifier.semantics {
                                 role = Role.Switch
@@ -356,12 +407,189 @@ fun SettingsScreen(
                             },
                         )
                     }
+
+                    val notifPermissionLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.RequestPermission(),
+                    ) { granted ->
+                        if (granted) {
+                            onEvent(SettingsEvent.OnToggleStandbyNotification(true))
+                        } else {
+                            onEvent(SettingsEvent.OnToggleStandbyNotification(false))
+                            onNotificationPermissionDenied()
+                        }
+                    }
+
+                    SettingsHairlineRow(
+                        iconRes = R.drawable.ic_notifications,
+                        title = stringResource(R.string.settings_standby_notif_title),
+                        caption = stringResource(R.string.settings_standby_notif_desc),
+                        showDivider = false,
+                        onClick = {
+                            if (uiState.showStandbyNotification) {
+                                onEvent(SettingsEvent.OnToggleStandbyNotification(false))
+                            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.POST_NOTIFICATIONS,
+                                ) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                onEvent(SettingsEvent.OnToggleStandbyNotification(true))
+                            }
+                        },
+                        modifier = Modifier.semantics {
+                            role = Role.Switch
+                            toggleableState = ToggleableState(uiState.showStandbyNotification)
+                        },
+                        trailing = {
+                            Switch(
+                                checked = uiState.showStandbyNotification,
+                                onCheckedChange = null,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = scheme.onPrimary,
+                                    checkedTrackColor = scheme.primary,
+                                    uncheckedThumbColor = scheme.onSurfaceVariant,
+                                    uncheckedTrackColor = scheme.surfaceContainer,
+                                    uncheckedBorderColor = Color.Transparent,
+                                ),
+                            )
+                        },
+                    )
                 }
 
                 // Group 3: Advanced, Privacy & Reset Hairline Rows
                 PocketSectionHeader(title = stringResource(R.string.settings_about_header))
 
                 Column(modifier = Modifier.fillMaxWidth()) {
+                    val updateCaption = when (updateState) {
+                        InAppUpdateState.Checking -> stringResource(R.string.update_status_checking)
+                        InAppUpdateState.UpToDate -> stringResource(R.string.update_status_up_to_date)
+                        is InAppUpdateState.Available -> stringResource(R.string.update_status_available)
+                        is InAppUpdateState.Downloading -> {
+                            val pct = updateState.progressFraction?.let { (it * 100f).toInt().coerceIn(0, 100) }
+                            if (pct != null) {
+                                stringResource(R.string.update_status_downloading_fmt, pct)
+                            } else {
+                                stringResource(R.string.update_status_downloading)
+                            }
+                        }
+                        InAppUpdateState.Downloaded -> stringResource(R.string.update_status_downloaded_tap)
+                        InAppUpdateState.BlockedByZeroSpeed -> stringResource(R.string.update_status_blocked_short)
+                        InAppUpdateState.Idle,
+                        InAppUpdateState.NotSupported,
+                        InAppUpdateState.Failed,
+                        -> stringResource(R.string.update_current_version_fmt, BuildConfig.VERSION_NAME)
+                    }
+                    val updateTrailing: (@Composable () -> Unit)? = when (updateState) {
+                        InAppUpdateState.Checking -> {
+                            {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = scheme.primary,
+                                )
+                            }
+                        }
+                        is InAppUpdateState.Downloading -> {
+                            val fraction = updateState.progressFraction
+                            {
+                                if (fraction != null) {
+                                    CircularProgressIndicator(
+                                        progress = { fraction },
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = scheme.primary,
+                                        trackColor = scheme.surfaceContainer,
+                                    )
+                                } else {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = scheme.primary,
+                                    )
+                                }
+                            }
+                        }
+                        is InAppUpdateState.Available -> {
+                            {
+                                Surface(
+                                    shape = Radius200,
+                                    color = scheme.primaryContainer,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.update_badge_new),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = scheme.accentForeground,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    )
+                                }
+                            }
+                        }
+                        InAppUpdateState.Downloaded -> {
+                            {
+                                Surface(
+                                    shape = Radius200,
+                                    color = scheme.tertiaryContainer,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.action_restart),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = scheme.onTertiaryContainer,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    )
+                                }
+                            }
+                        }
+                        else -> null
+                    }
+                    SettingsHairlineRow(
+                        iconRes = R.drawable.ic_update,
+                        title = stringResource(R.string.settings_check_updates_title),
+                        caption = updateCaption,
+                        trailing = updateTrailing,
+                        onClick = when (updateState) {
+                            InAppUpdateState.Checking,
+                            is InAppUpdateState.Downloading,
+                            -> null
+                            InAppUpdateState.Downloaded -> onCompleteUpdate
+                            else -> onCheckForUpdates
+                        },
+                    )
+                    SettingsHairlineRow(
+                        iconRes = R.drawable.ic_star,
+                        title = stringResource(R.string.settings_rate_app_title),
+                        caption = stringResource(R.string.settings_rate_app_desc),
+                        onClick = {
+                            val pkg = BuildConfig.APPLICATION_ID
+                            val marketIntent = Intent(
+                                Intent.ACTION_VIEW,
+                                "market://details?id=$pkg".toUri(),
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            runCatching { context.startActivity(marketIntent) }
+                                .onFailure {
+                                    val webIntent = Intent(
+                                        Intent.ACTION_VIEW,
+                                        "https://play.google.com/store/apps/details?id=$pkg".toUri(),
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    runCatching { context.startActivity(webIntent) }
+                                }
+                        },
+                    )
+                    SettingsHairlineRow(
+                        iconRes = R.drawable.ic_mail,
+                        title = stringResource(R.string.settings_contact_support_title),
+                        caption = stringResource(R.string.settings_contact_support_desc),
+                        onClick = {
+                            val emailIntent = Intent(
+                                Intent.ACTION_SENDTO,
+                                "mailto:shehabadal9999@gmail.com".toUri(),
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            runCatching { context.startActivity(emailIntent) }
+                        },
+                    )
                     SettingsHairlineRow(
                         iconRes = R.drawable.ic_engine,
                         title = stringResource(R.string.settings_always_on_title),

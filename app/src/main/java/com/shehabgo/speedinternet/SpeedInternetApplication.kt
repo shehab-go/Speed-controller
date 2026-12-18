@@ -6,12 +6,15 @@ import com.shehabgo.speedinternet.core.data.SpeedPreferencesRepository
 import com.shehabgo.speedinternet.core.diagnostics.CrashReporter
 import com.shehabgo.speedinternet.core.model.AppPreferences
 import com.shehabgo.speedinternet.core.network.NetworkMonitor
+import com.shehabgo.speedinternet.core.network.StandbyNotificationManager
 import com.shehabgo.speedinternet.core.network.VpnStateHolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -52,6 +55,36 @@ class SpeedInternetApplication : Application() {
             networkMonitor.physicalTransportFlow.collect { transport ->
                 VpnStateHolder.setPhysicalTransport(transport)
             }
+        }
+
+        // Keep the optional zero-battery standby notification in sync with prefs, VPN state, and transport
+        appScope.launch {
+            combine(
+                preferencesRepository.preferencesFlow,
+                VpnStateHolder.connectionState,
+                VpnStateHolder.physicalTransport,
+            ) { prefs, connState, transport ->
+                Triple(prefs, connState.isActive || connState.isTransitioning, transport)
+            }
+                .distinctUntilChanged { old, new ->
+                    old.second == new.second &&
+                        old.third == new.third &&
+                        old.first.showStandbyNotification == new.first.showStandbyNotification &&
+                        old.first.hasCompletedOnboarding == new.first.hasCompletedOnboarding &&
+                        old.first.hasAcceptedVpnDisclosure == new.first.hasAcceptedVpnDisclosure &&
+                        old.first.activeLimit == new.first.activeLimit &&
+                        old.first.networkProfiles == new.first.networkProfiles &&
+                        old.first.appLanguage == new.first.appLanguage &&
+                        old.first.preferredUnit == new.first.preferredUnit
+                }
+                .collect { (prefs, isActiveOrTransitioning, transport) ->
+                    StandbyNotificationManager.sync(
+                        context = applicationContext,
+                        prefs = prefs,
+                        isVpnActiveOrTransitioning = isActiveOrTransitioning,
+                        transport = transport,
+                    )
+                }
         }
     }
 }

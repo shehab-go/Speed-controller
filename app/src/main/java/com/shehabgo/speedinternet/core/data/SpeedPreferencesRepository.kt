@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -21,8 +22,10 @@ import com.shehabgo.speedinternet.core.model.NetworkProfileRules
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.model.ThemeMode
+import com.shehabgo.speedinternet.core.review.ReviewMetrics
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
@@ -49,9 +52,19 @@ class SpeedPreferencesRepository(private val context: Context) {
         val CELL_UL_BPS = longPreferencesKey("cell_ul_bps")
         val BLOCK_QUIC_UDP_443 = booleanPreferencesKey("block_quic_udp_443")
         val MARK_VPN_METERED = booleanPreferencesKey("mark_vpn_metered")
+        val SHOW_STANDBY_NOTIFICATION = booleanPreferencesKey("show_standby_notification")
         val PREFERRED_UNIT = stringPreferencesKey("preferred_unit")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val UPDATE_DISMISSED_VERSION_CODE = intPreferencesKey("update_dismissed_version_code")
+        val UPDATE_DISMISSED_AT_MS = longPreferencesKey("update_dismissed_at_ms")
+        val REVIEW_FIRST_SEEN_MS = longPreferencesKey("review_first_seen_ms")
+        val REVIEW_LAUNCH_COUNT = intPreferencesKey("review_launch_count")
+        val REVIEW_SUCCESSFUL_SESSIONS = intPreferencesKey("review_successful_sessions")
+        val REVIEW_COMPLETED_SPEED_TESTS = intPreferencesKey("review_completed_speed_tests")
+        val REVIEW_LAST_ERROR_MS = longPreferencesKey("review_last_error_ms")
+        val REVIEW_LAST_PROMPT_MS = longPreferencesKey("review_last_prompt_ms")
+        val REVIEW_PROMPT_COUNT = intPreferencesKey("review_prompt_count")
     }
 
     val preferencesFlow: Flow<AppPreferences> = context.speedPrefsDataStore.data
@@ -202,6 +215,12 @@ class SpeedPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun setShowStandbyNotification(enabled: Boolean) {
+        context.speedPrefsDataStore.edit { prefs ->
+            prefs[Keys.SHOW_STANDBY_NOTIFICATION] = enabled
+        }
+    }
+
     suspend fun setPreferredUnit(unit: SpeedUnit) {
         context.speedPrefsDataStore.edit { prefs ->
             prefs[Keys.PREFERRED_UNIT] = unit.name
@@ -233,13 +252,94 @@ class SpeedPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun recordUpdatePromptDismissed(versionCode: Int, dismissedAtMs: Long) {
+        context.speedPrefsDataStore.edit { prefs ->
+            prefs[Keys.UPDATE_DISMISSED_VERSION_CODE] = versionCode
+            prefs[Keys.UPDATE_DISMISSED_AT_MS] = dismissedAtMs
+        }
+    }
+
+    suspend fun getUpdatePromptDismissal(): Pair<Int, Long>? {
+        val prefs = context.speedPrefsDataStore.data
+            .catch { error ->
+                if (error is IOException) emit(emptyPreferences()) else throw error
+            }
+            .first()
+        val versionCode = prefs[Keys.UPDATE_DISMISSED_VERSION_CODE] ?: return null
+        val dismissedAtMs = prefs[Keys.UPDATE_DISMISSED_AT_MS] ?: return null
+        return versionCode to dismissedAtMs
+    }
+
+    suspend fun recordAppLaunchForReview(nowMs: Long = System.currentTimeMillis()) {
+        context.speedPrefsDataStore.edit { prefs ->
+            if (prefs[Keys.REVIEW_FIRST_SEEN_MS] == null) {
+                prefs[Keys.REVIEW_FIRST_SEEN_MS] = nowMs
+            }
+            prefs[Keys.REVIEW_LAUNCH_COUNT] = (prefs[Keys.REVIEW_LAUNCH_COUNT] ?: 0) + 1
+        }
+    }
+
+    suspend fun recordSuccessfulVpnSession(nowMs: Long = System.currentTimeMillis()) {
+        context.speedPrefsDataStore.edit { prefs ->
+            if (prefs[Keys.REVIEW_FIRST_SEEN_MS] == null) {
+                prefs[Keys.REVIEW_FIRST_SEEN_MS] = nowMs
+            }
+            prefs[Keys.REVIEW_SUCCESSFUL_SESSIONS] = (prefs[Keys.REVIEW_SUCCESSFUL_SESSIONS] ?: 0) + 1
+        }
+    }
+
+    suspend fun recordCompletedSpeedTest(nowMs: Long = System.currentTimeMillis()) {
+        context.speedPrefsDataStore.edit { prefs ->
+            if (prefs[Keys.REVIEW_FIRST_SEEN_MS] == null) {
+                prefs[Keys.REVIEW_FIRST_SEEN_MS] = nowMs
+            }
+            prefs[Keys.REVIEW_COMPLETED_SPEED_TESTS] = (prefs[Keys.REVIEW_COMPLETED_SPEED_TESTS] ?: 0) + 1
+        }
+    }
+
+    suspend fun recordVpnErrorForReview(nowMs: Long = System.currentTimeMillis()) {
+        context.speedPrefsDataStore.edit { prefs ->
+            prefs[Keys.REVIEW_LAST_ERROR_MS] = nowMs
+        }
+    }
+
+    suspend fun recordReviewPrompted(nowMs: Long = System.currentTimeMillis()) {
+        context.speedPrefsDataStore.edit { prefs ->
+            prefs[Keys.REVIEW_LAST_PROMPT_MS] = nowMs
+            prefs[Keys.REVIEW_PROMPT_COUNT] = (prefs[Keys.REVIEW_PROMPT_COUNT] ?: 0) + 1
+        }
+    }
+
+    suspend fun getReviewMetrics(): ReviewMetrics {
+        val prefs = context.speedPrefsDataStore.data
+            .catch { error ->
+                if (error is IOException) emit(emptyPreferences()) else throw error
+            }
+            .first()
+        return ReviewMetrics(
+            firstSeenAtMs = prefs[Keys.REVIEW_FIRST_SEEN_MS],
+            launchCount = prefs[Keys.REVIEW_LAUNCH_COUNT] ?: 0,
+            successfulVpnSessions = prefs[Keys.REVIEW_SUCCESSFUL_SESSIONS] ?: 0,
+            completedSpeedTests = prefs[Keys.REVIEW_COMPLETED_SPEED_TESTS] ?: 0,
+            lastVpnErrorAtMs = prefs[Keys.REVIEW_LAST_ERROR_MS],
+            lastPromptAtMs = prefs[Keys.REVIEW_LAST_PROMPT_MS],
+            promptCount = prefs[Keys.REVIEW_PROMPT_COUNT] ?: 0,
+        )
+    }
+
     suspend fun resetAllSettingsToDefaults() {
         context.speedPrefsDataStore.edit { prefs ->
             val acceptedDisclosure = prefs[Keys.ACCEPTED_DISCLOSURE] ?: false
             val completedOnboarding = prefs[Keys.COMPLETED_ONBOARDING] ?: true
+            val reviewFirstSeen = prefs[Keys.REVIEW_FIRST_SEEN_MS]
+            val reviewLastPrompt = prefs[Keys.REVIEW_LAST_PROMPT_MS]
+            val reviewPromptCount = prefs[Keys.REVIEW_PROMPT_COUNT]
             prefs.clear()
             prefs[Keys.ACCEPTED_DISCLOSURE] = acceptedDisclosure
             prefs[Keys.COMPLETED_ONBOARDING] = completedOnboarding
+            if (reviewFirstSeen != null) prefs[Keys.REVIEW_FIRST_SEEN_MS] = reviewFirstSeen
+            if (reviewLastPrompt != null) prefs[Keys.REVIEW_LAST_PROMPT_MS] = reviewLastPrompt
+            if (reviewPromptCount != null) prefs[Keys.REVIEW_PROMPT_COUNT] = reviewPromptCount
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val localeManager = context.getSystemService(LocaleManager::class.java)
@@ -319,6 +419,8 @@ class SpeedPreferencesRepository(private val context: Context) {
                 ),
                 blockQuicUdp443 = prefs[Keys.BLOCK_QUIC_UDP_443] ?: defaults.blockQuicUdp443,
                 markVpnAsMetered = prefs[Keys.MARK_VPN_METERED] ?: defaults.markVpnAsMetered,
+                showStandbyNotification = prefs[Keys.SHOW_STANDBY_NOTIFICATION]
+                    ?: defaults.showStandbyNotification,
                 preferredUnit = preferredUnit,
                 appLanguage = resolveStoredLanguage(prefs[Keys.APP_LANGUAGE], systemPerAppLanguage),
                 themeMode = ThemeMode.fromCode(prefs[Keys.THEME_MODE]),

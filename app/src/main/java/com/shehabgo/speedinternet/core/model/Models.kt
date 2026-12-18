@@ -309,6 +309,7 @@ data class AppPreferences(
     val networkProfiles: NetworkProfileRules = NetworkProfileRules(),
     val blockQuicUdp443: Boolean = true,
     val markVpnAsMetered: Boolean = true,
+    val showStandbyNotification: Boolean = false,
     val preferredUnit: SpeedUnit = SpeedUnit.MBPS,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,

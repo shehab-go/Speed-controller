@@ -137,6 +137,7 @@ fun DashboardRoute(
     snackbarHostState: SnackbarHostState,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    onSpeedTestCompleted: (isDashboardSheetOpen: () -> Boolean) -> Unit = {},
 ) {
     val resources by rememberUpdatedState(LocalResources.current)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -227,6 +228,17 @@ fun DashboardRoute(
                     )
                     if (result == SnackbarResult.ActionPerformed) {
                         viewModel.onEvent(DashboardEvent.OnStartSpeedTest)
+                    }
+                }
+                DashboardEffect.SpeedTestCompleted -> {
+                    onSpeedTestCompleted {
+                        val content = viewModel.uiState.value as? DashboardUiState.Content
+                        content != null && (
+                            content.isCustomSheetOpen ||
+                                content.editingActiveApp != null ||
+                                content.isDisclosureDialogOpen ||
+                                content.speedTestState.isRunning
+                            )
                     }
                 }
             }

@@ -1,4 +1,3 @@
-• Major CPU, thermal & battery upgrade: adaptive epoll pacing (~95% fewer wakeups at high speeds), true deep idle sleep, and screen-off polling pause.
-• Fluid GPU-accelerated motion & micro-interactions across tabs, power orb, speed stepper, app rows, and onboarding with zero idle overhead.
-• Dual-script typography (IBM Plex Sans Arabic + Manrope), unified minimal headers, and a prominent "Test Speed" CTA.
-• Calmer tinted app selection rows and renamed to "Speed Controller".
+• Google Play In-App Updates: background flexible updates with an instant restart banner (immediate flow for critical releases), plus "Check for Updates" in Settings.
+• Smart, policy-compliant In-App Review after successful sessions, plus "Rate the App" and "Contact Support" rows in Settings.
+• Optional "Quick-Start Notification" in Settings: silent, zero-battery shortcut when paused for one-tap start, restored after reboot.

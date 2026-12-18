@@ -40,6 +40,18 @@ on:
         type: boolean
         required: true
         default: true
+      in_app_update_priority:
+        description: 'In-App Update priority (0-1: quiet, 2-3: flexible, 4-5: immediate)'
+        type: choice
+        required: true
+        default: '2'
+        options:
+          - '0'
+          - '1'
+          - '2'
+          - '3'
+          - '4'
+          - '5'
 
 permissions:
   contents: write
@@ -69,6 +81,7 @@ jobs:
           INPUT_VERSION_NAME: ${{ inputs.version_name }}
           INPUT_VERSION_CODE: ${{ inputs.version_code }}
           INPUT_DEPLOY_TO_PLAY: ${{ inputs.deploy_to_play }}
+          INPUT_UPDATE_PRIORITY: ${{ inputs.in_app_update_priority }}
         run: |
           if [ -n "$INPUT_VERSION_NAME" ]; then
             VERSION_NAME="$INPUT_VERSION_NAME"
@@ -93,6 +106,7 @@ jobs:
             TRACK="$INPUT_TRACK"
             STATUS="$INPUT_STATUS"
             DEPLOY_TO_PLAY="$INPUT_DEPLOY_TO_PLAY"
+            UPDATE_PRIORITY="${INPUT_UPDATE_PRIORITY:-2}"
           else
             if [[ "$REF_NAME" == *"-alpha"* ]]; then
               TRACK="alpha"
@@ -103,6 +117,7 @@ jobs:
             fi
             STATUS="completed"
             DEPLOY_TO_PLAY="true"
+            UPDATE_PRIORITY="2"
           fi
 
           RELEASE_NAME="${VERSION_NAME} (${VERSION_CODE})"
@@ -112,6 +127,7 @@ jobs:
           echo "track=${TRACK}" >> "$GITHUB_OUTPUT"
           echo "status=${STATUS}" >> "$GITHUB_OUTPUT"
           echo "deploy_to_play=${DEPLOY_TO_PLAY}" >> "$GITHUB_OUTPUT"
+          echo "in_app_update_priority=${UPDATE_PRIORITY}" >> "$GITHUB_OUTPUT"
           echo "release_name=${RELEASE_NAME}" >> "$GITHUB_OUTPUT"
 
           echo "Resolved release: versionName=${VERSION_NAME}, versionCode=${VERSION_CODE}, track=${TRACK}, status=${STATUS}, deploy_to_play=${DEPLOY_TO_PLAY}"
@@ -240,6 +256,7 @@ jobs:
           status: ${{ steps.meta.outputs.status }}
           releaseName: ${{ steps.meta.outputs.release_name }}
           whatsNewDirectory: distribution/whatsnew
+          inAppUpdatePriority: ${{ steps.meta.outputs.in_app_update_priority }}
 
       - name: Write pipeline summary
         if: always()
@@ -252,6 +269,7 @@ jobs:
             echo "| **Version Name** | \`${{ steps.meta.outputs.version_name }}\` |"
             echo "| **Version Code** | \`${{ steps.meta.outputs.version_code }}\` |"
             echo "| **Play Track** | \`${{ steps.meta.outputs.track }}\` |"
+            echo "| **Update Priority** | \`${{ steps.meta.outputs.in_app_update_priority }}\` |"
             echo "| **Release Status** | \`${{ steps.meta.outputs.status }}\` |"
             echo "| **Signed Build** | \`${{ steps.signing.outputs.signed }}\` |"
             echo "| **Crashlytics NDK Symbols** | \`${{ steps.crashlytics_ndk.outcome || 'skipped' }}\` |"

@@ -283,6 +283,15 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                     return@withLock
                 }
 
+                // If VPN permission was revoked while the app was dead and user tapped the standby
+                // notification's direct-start action, stop cleanly after startForeground() and
+                // refresh the standby notification so its next tap opens MainActivity for consent.
+                if (runCatching { VpnService.prepare(this@SpeedControlVpnService) != null }.getOrDefault(false)) {
+                    VpnStateHolder.setError(VpnErrorType.PERMISSION_DENIED)
+                    stopSelfGracefully()
+                    return@withLock
+                }
+
                 val pfd = establishTunInterface(prefs)
                 if (pfd == null) {
                     Log.e(TAG, "Failed to establish TUN interface")
@@ -832,6 +841,11 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
 
     private fun stopSelfGracefully() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        StandbyNotificationManager.sync(
+            context = this,
+            prefs = latestPrefs,
+            isVpnActiveOrTransitioning = false,
+        )
         stopSelf()
     }
 
@@ -860,6 +874,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 0
             }
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
+            StandbyNotificationManager.cancel(this)
             true
         } catch (_: Exception) {
             false

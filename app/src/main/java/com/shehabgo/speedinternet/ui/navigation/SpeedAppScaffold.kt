@@ -47,7 +47,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -57,6 +59,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +70,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -92,6 +97,10 @@ import com.shehabgo.speedinternet.core.model.VpnConnectionState
 import com.shehabgo.speedinternet.core.model.VpnErrorType
 import com.shehabgo.speedinternet.core.network.SpeedControlVpnService
 import com.shehabgo.speedinternet.core.network.VpnStateHolder
+import com.shehabgo.speedinternet.core.review.ReviewEligibilityPolicy
+import com.shehabgo.speedinternet.core.review.ReviewTrigger
+import com.shehabgo.speedinternet.core.update.InAppUpdateFeedback
+import com.shehabgo.speedinternet.core.update.InAppUpdateState
 import com.shehabgo.speedinternet.feature.apps.AppsRoute
 import com.shehabgo.speedinternet.feature.apps.AppsViewModel
 import com.shehabgo.speedinternet.feature.dashboard.DashboardRoute
@@ -103,12 +112,17 @@ import com.shehabgo.speedinternet.feature.settings.SettingsRoute
 import com.shehabgo.speedinternet.feature.settings.SettingsViewModel
 import com.shehabgo.speedinternet.ui.components.AppTopAlertHost
 import com.shehabgo.speedinternet.ui.components.ConcentricPowerOrb
+import com.shehabgo.speedinternet.ui.components.DsAlertVariant
 import com.shehabgo.speedinternet.ui.components.VpnDisclosureDialog
+import com.shehabgo.speedinternet.ui.components.showTopAlert
 import com.shehabgo.speedinternet.ui.theme.MotionTokens
 import com.shehabgo.speedinternet.ui.theme.Radius300
 import com.shehabgo.speedinternet.ui.theme.accentForeground
 import com.shehabgo.speedinternet.ui.theme.rememberIsReducedMotionEnabled
 import com.shehabgo.speedinternet.ui.theme.tactilePressScale
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
 enum class AppDestination(
@@ -130,6 +144,11 @@ fun SpeedAppScaffold(
     modifier: Modifier = Modifier,
     autoTriggerVpnStart: Boolean = false,
     onAutoTriggerConsumed: () -> Unit = {},
+    updateState: InAppUpdateState = InAppUpdateState.Idle,
+    updateFeedback: Flow<InAppUpdateFeedback> = emptyFlow(),
+    onCheckForUpdates: (Boolean) -> Unit = {},
+    onCompleteUpdate: () -> Unit = {},
+    onMaybeRequestReview: (ReviewTrigger, () -> Boolean) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -158,6 +177,7 @@ fun SpeedAppScaffold(
     val currentRoute = backStackEntry?.destination?.route ?: AppDestination.DASHBOARD.route
 
     val connectionState by VpnStateHolder.connectionState.collectAsStateWithLifecycle()
+    val lastSessionSummary by VpnStateHolder.lastSessionSummary.collectAsStateWithLifecycle()
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -222,6 +242,112 @@ fun SpeedAppScaffold(
             onAutoTriggerConsumed()
             if (!connectionState.isActive && !connectionState.isTransitioning) {
                 handleToggleVpn()
+            }
+        }
+    }
+
+    val resources by rememberUpdatedState(LocalResources.current)
+    val latestOnCheckForUpdates by rememberUpdatedState(onCheckForUpdates)
+    val latestOnCompleteUpdate by rememberUpdatedState(onCompleteUpdate)
+    val latestOnMaybeRequestReview by rememberUpdatedState(onMaybeRequestReview)
+    val latestShowDisclosure by rememberUpdatedState(showDisclosureDialog)
+    val latestConnectionState by rememberUpdatedState(connectionState)
+    val latestAutoTrigger by rememberUpdatedState(autoTriggerVpnStart)
+    var hasRunInitialUpdateCheck by rememberSaveable { mutableStateOf(false) }
+    var lastRecordedSessionEndedAtMs by rememberSaveable { mutableStateOf(-1L) }
+    var lastRecordedErrorType by remember { mutableStateOf<VpnErrorType?>(null) }
+
+    LaunchedEffect(lastSessionSummary, connectionState) {
+        val summary = lastSessionSummary ?: return@LaunchedEffect
+        if (connectionState is VpnConnectionState.Disconnected &&
+            summary.endedAtEpochMs != lastRecordedSessionEndedAtMs
+        ) {
+            lastRecordedSessionEndedAtMs = summary.endedAtEpochMs
+            val totalBytes = summary.totalDownloadedBytes + summary.totalUploadedBytes
+            if (ReviewEligibilityPolicy.isSuccessfulVpnSession(summary.durationMs, totalBytes)) {
+                runCatching { preferencesRepository.recordSuccessfulVpnSession() }
+                latestOnMaybeRequestReview(ReviewTrigger.VPN_SESSION_COMPLETED) {
+                    latestShowDisclosure || latestAutoTrigger || latestConnectionState.isTransitioning
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(connectionState) {
+        val error = (connectionState as? VpnConnectionState.Error)?.errorType
+        if (error != null && error != VpnErrorType.PERMISSION_DENIED && error != lastRecordedErrorType) {
+            lastRecordedErrorType = error
+            runCatching { preferencesRepository.recordVpnErrorForReview() }
+        } else if (error == null) {
+            lastRecordedErrorType = null
+        }
+    }
+
+    LaunchedEffect(autoTriggerVpnStart) {
+        if (autoTriggerVpnStart) {
+            // Skip auto-prompt on Quick Settings Tile launch so it never clashes with VPN dialog
+            hasRunInitialUpdateCheck = true
+        } else if (!hasRunInitialUpdateCheck) {
+            hasRunInitialUpdateCheck = true
+            latestOnCheckForUpdates(false)
+        }
+    }
+
+    LaunchedEffect(updateFeedback) {
+        updateFeedback.collectLatest { feedback ->
+            when (feedback) {
+                InAppUpdateFeedback.DownloadReady -> {
+                    val result = snackbarHostState.showTopAlert(
+                        title = resources.getString(R.string.update_ready_title),
+                        message = resources.getString(R.string.update_ready_message),
+                        variant = DsAlertVariant.Success,
+                        actionLabel = resources.getString(R.string.action_restart),
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Indefinite,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        latestOnCompleteUpdate()
+                    }
+                }
+
+                InAppUpdateFeedback.UpToDate -> {
+                    snackbarHostState.showTopAlert(
+                        message = resources.getString(R.string.update_status_up_to_date),
+                        variant = DsAlertVariant.Success,
+                        duration = SnackbarDuration.Short,
+                    )
+                }
+
+                InAppUpdateFeedback.BlockedByZeroSpeed -> {
+                    snackbarHostState.showTopAlert(
+                        message = resources.getString(R.string.update_blocked_by_zero_speed),
+                        variant = DsAlertVariant.Warning,
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Long,
+                    )
+                }
+
+                InAppUpdateFeedback.NotSupported -> {
+                    snackbarHostState.showTopAlert(
+                        message = resources.getString(R.string.update_not_supported_source),
+                        variant = DsAlertVariant.Info,
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Long,
+                    )
+                }
+
+                InAppUpdateFeedback.CheckFailed -> {
+                    val result = snackbarHostState.showTopAlert(
+                        message = resources.getString(R.string.update_check_failed),
+                        variant = DsAlertVariant.Error,
+                        actionLabel = resources.getString(R.string.action_retry),
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        latestOnCheckForUpdates(true)
+                    }
+                }
             }
         }
     }
@@ -340,6 +466,11 @@ fun SpeedAppScaffold(
                         },
                         snackbarHostState = snackbarHostState,
                         contentPadding = innerPadding,
+                        onSpeedTestCompleted = { isDashboardSheetOpen ->
+                            latestOnMaybeRequestReview(ReviewTrigger.SPEED_TEST_COMPLETED) {
+                                isDashboardSheetOpen() || latestShowDisclosure || latestAutoTrigger || latestConnectionState.isTransitioning
+                            }
+                        },
                     )
                 }
 
@@ -377,6 +508,9 @@ fun SpeedAppScaffold(
                         viewModel = vm,
                         snackbarHostState = snackbarHostState,
                         contentPadding = innerPadding,
+                        updateState = updateState,
+                        onCheckForUpdates = { latestOnCheckForUpdates(true) },
+                        onCompleteUpdate = latestOnCompleteUpdate,
                     )
                 }
             }

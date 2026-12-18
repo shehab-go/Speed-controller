@@ -250,6 +250,7 @@ sealed interface DashboardEffect {
         val isVpnActive: Boolean,
     ) : DashboardEffect
     data class ShowSpeedTestError(val error: SpeedTestError) : DashboardEffect
+    data object SpeedTestCompleted : DashboardEffect
 }
 
 class DashboardViewModel(
@@ -634,6 +635,10 @@ class DashboardViewModel(
             }
             // When VPN is active, hold the completed test result briefly (5s) then smoothly
             // hand the speedometer & metric cards back to real-time live device traffic.
+            if (speedTestState.value.phase == SpeedTestPhase.COMPLETED) {
+                runCatching { preferencesRepository.recordCompletedSpeedTest() }
+                _effects.tryEmit(DashboardEffect.SpeedTestCompleted)
+            }
             if (speedTestState.value.phase == SpeedTestPhase.COMPLETED &&
                 vpnStateHolder.connectionState.value.isActive
             ) {
