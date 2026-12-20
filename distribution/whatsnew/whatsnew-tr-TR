@@ -1,5 +1,5 @@
-• Özelleştirilebilir Akıllı Modlar: Oto, Akıllı Tasarruf, Oyun Pingi ve Gece Modu
-• Uygulama içi canlı hız testi ile anlık ping, indirme ve yükleme ölçümü
-• Ağlar sekmesinde Günlük Veri Koruyucu: %80 → 1 Mbps, %100 → 300 Kbps otomatik
-• Canlı aktif uygulama trafiği, 7 günlük en çok harcayanlar ve ekran kapalı gizli tüketim tespiti
-• Gelişmiş Akıllı Video Veri Tasarrufu, Hızlı Ayarlar karesi, koyu tema ve 22 dil
+v1.2.1-alpha.7:
+• Ağ bazlı uygulama hız kuralları (Tümü / Wi-Fi / Mobil Veri) ve toplu kontrol
+• Tam Akıllı Mod düzenleyici: genel ve uygulama hızları, 3 özel mod, zamanlama ve mobil veri oto-tetikleyici
+• Akıllı Veri Koruyucu: günlük/haftalık/aylık döngü, özel MB/GB, %100'de kesme, acil durum istisnaları, +100 MB ve arka plan uyarıları
+• Ayarlar ve Dil arayüzünde 1:1 bütünlük

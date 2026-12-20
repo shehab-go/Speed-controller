@@ -508,4 +508,65 @@
     <string name="settings_scenario_apps_saved">Apps do modo inteligente salvos</string>
     <string name="settings_scenario_reset_auto_msg">Modo restaurado para detecção automática</string>
     <string name="action_save">Salvar</string>
+    <string name="rule_scope_all">Todas</string>
+    <string name="rule_scope_wifi">Wi-Fi</string>
+    <string name="rule_scope_cellular">Móvel</string>
+    <string name="app_status_split_networks">Por rede</string>
+
+    <string name="smart_mode_custom_default_name">Modo próprio</string>
+    <string name="smart_mode_new_btn">+ Novo</string>
+    <string name="smart_mode_tab_rules">Regras</string>
+    <string name="smart_mode_tab_apps">Apps</string>
+    <string name="smart_mode_tab_auto">Auto</string>
+    <string name="smart_mode_save_count_fmt">Salvar (%1$d)</string>
+    <string name="smart_mode_summary_speed_fmt">%1$s · %2$s</string>
+    <string name="smart_mode_name_hint">Nome (ex. Trabalho, Estudo)</string>
+    <string name="smart_mode_global_speed">Velocidade global</string>
+    <string name="smart_mode_capture_current">Capturar atual</string>
+    <string name="smart_mode_network_scope">Escopo de rede</string>
+    <string name="smart_mode_default_app_speed">Padrão:</string>
+    <string name="smart_mode_schedule_title">Agendamento</string>
+    <string name="smart_mode_schedule_desc">Ativa automaticamente no horário escolhido e volta ao Auto.</string>
+    <string name="smart_mode_schedule_start">Início</string>
+    <string name="smart_mode_schedule_end">Fim</string>
+    <string name="smart_mode_auto_cellular_title">Auto nos dados móveis</string>
+    <string name="smart_mode_auto_cellular_desc">Ativa nos dados móveis e volta ao Auto no Wi-Fi.</string>
+    <string name="smart_mode_remove_app">Remover</string>
+    <string name="smart_mode_create_title">Novo modo próprio</string>
+    <string name="smart_mode_copy_current_toggle">Copiar velocidade e regras atuais</string>
+    <string name="smart_mode_create_action">Criar</string>
+    <string name="smart_mode_delete_title">Excluir modo?</string>
+    <string name="smart_mode_delete_desc">Este modo personalizado será removido.</string>
+    <string name="smart_mode_delete_action">Excluir</string>
+    <string name="smart_mode_deleted_msg">Modo excluído.</string>
+    <string name="smart_mode_captured_msg">Configuração atual capturada.</string>
+
+    <string name="action_customize">Próprio</string>
+    <string name="budget_configure_btn">Ajustar</string>
+    <string name="budget_sheet_title_wifi">Guardião Wi-Fi</string>
+    <string name="budget_sheet_title_cellular">Guardião de dados</string>
+    <string name="budget_remaining_fmt">Restante: %1$s</string>
+    <string name="budget_pace_safe_fmt">Ritmo seguro: %1$s/dia (%2$d dias)</string>
+    <string name="budget_pace_over_fmt">Acima do ritmo: %1$s/dia (%2$d dias)</string>
+    <string name="budget_reset_counter">Zerar</string>
+    <string name="budget_extend_100mb">+100 MB</string>
+    <string name="budget_cycle_label">Ciclo</string>
+    <string name="budget_cycle_daily">Diário</string>
+    <string name="budget_cycle_weekly">Semanal</string>
+    <string name="budget_cycle_monthly">Mensal</string>
+    <string name="budget_reset_day_fmt">Dia de reinício: %1$d</string>
+    <string name="budget_custom_size_label">Limite personalizado</string>
+    <string name="budget_custom_size_hint">ex. 15</string>
+    <string name="budget_offset_label">Já usado antes (MB)</string>
+    <string name="budget_warning_rule_label">Aviso e ação</string>
+    <string name="budget_exceeded_rule_label" formatted="false">Ao atingir 100%</string>
+    <string name="budget_action_alert_only">Só alerta</string>
+    <string name="budget_action_block">Cortar (0)</string>
+    <string name="budget_override_unlimited_label" formatted="false">Limitar também apps ilimitados (∞) em 100%</string>
+    <string name="budget_exempt_apps_title">Apps de emergência</string>
+    <string name="budget_exempt_apps_desc_fmt">%1$d apps ficam em 300 Kbps</string>
+    <string name="budget_top_apps_title">Mais usados no ciclo</string>
+    <string name="budget_alert_channel_name">Alertas de dados</string>
+    <string name="budget_alert_warning_title">Perto do limite de dados</string>
+    <string name="budget_alert_exceeded_title">Limite de dados atingido</string>
 </resources>

@@ -1,6 +1,5 @@
-v1.2.1-alpha.6:
-• Modos inteligentes em 1 toque (Auto, Econ. smart, Ping jogos, Modo noite) com apps personalizáveis
-• Controle diário de dados integrado: reduz auto para 1 Mbps em 80% e 300 Kbps em 100%
-• Monitor ao vivo: apps ativos, top 7 dias e alertas de consumo oculto com tela desligada
-• Teste de velocidade integrado comparando a linha real com o limite ativo
-• Economia de vídeo QUIC, Bloco de Configurações Rápidas, 22 idiomas e Modo Escuro calmo
+v1.2.1-alpha.7:
+• Regras de velocidade por app e rede (Todas / Wi-Fi / Dados) e ações em lote
+• Editor completo de Modos Inteligentes: velocidades globais/por app, até 3 modos próprios, agenda e gatilho automático móvel
+• Guardião de Dados Inteligente: ciclos diário/semanal/mensal, limite MB/GB, corte em 100%, apps de emergência, +100 MB e alertas em segundo plano
+• Visual 1:1 unificado em Ajustes e Idioma

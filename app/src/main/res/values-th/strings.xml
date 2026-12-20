@@ -508,4 +508,65 @@
     <string name="settings_scenario_apps_saved">บันทึกแอปสำหรับโหมดอัจฉริยะแล้ว</string>
     <string name="settings_scenario_reset_auto_msg">คืนค่าโหมดเป็นการตรวจจับอัตโนมัติแล้ว</string>
     <string name="action_save">บันทึก</string>
+    <string name="rule_scope_all">ทั้งหมด</string>
+    <string name="rule_scope_wifi">Wi-Fi</string>
+    <string name="rule_scope_cellular">มือถือ</string>
+    <string name="app_status_split_networks">กำหนดตามเครือข่าย</string>
+
+    <string name="smart_mode_custom_default_name">โหมดกำหนดเอง</string>
+    <string name="smart_mode_new_btn">+ ใหม่</string>
+    <string name="smart_mode_tab_rules">กฎ</string>
+    <string name="smart_mode_tab_apps">แอป</string>
+    <string name="smart_mode_tab_auto">อัตโนมัติ</string>
+    <string name="smart_mode_save_count_fmt">บันทึก (%1$d)</string>
+    <string name="smart_mode_summary_speed_fmt">%1$s · %2$s</string>
+    <string name="smart_mode_name_hint">ชื่อโหมด (เช่น ทำงาน)</string>
+    <string name="smart_mode_global_speed">ความเร็วรวม</string>
+    <string name="smart_mode_capture_current">คัดลอกปัจจุบัน</string>
+    <string name="smart_mode_network_scope">เครือข่าย</string>
+    <string name="smart_mode_default_app_speed">ค่าเริ่มต้น:</string>
+    <string name="smart_mode_schedule_title">ตารางเวลา</string>
+    <string name="smart_mode_schedule_desc">เปิดใช้งานอัตโนมัติตามช่วงเวลาแล้วกลับเป็นอัตโนมัติ</string>
+    <string name="smart_mode_schedule_start">เริ่ม</string>
+    <string name="smart_mode_schedule_end">สิ้นสุด</string>
+    <string name="smart_mode_auto_cellular_title">เปิดอัตโนมัติบนเน็ตมือถือ</string>
+    <string name="smart_mode_auto_cellular_desc">สลับมาโหมดนี้เมื่อใช้เน็ตมือถือ และกลับอัตโนมัติเมื่อใช้ Wi-Fi</string>
+    <string name="smart_mode_remove_app">ลบออก</string>
+    <string name="smart_mode_create_title">โหมดใหม่</string>
+    <string name="smart_mode_copy_current_toggle">คัดลอกความเร็วและกฎแอปปัจจุบัน</string>
+    <string name="smart_mode_create_action">สร้าง</string>
+    <string name="smart_mode_delete_title">ลบโหมด?</string>
+    <string name="smart_mode_delete_desc">โหมดกำหนดเองนี้จะถูกลบถาวร</string>
+    <string name="smart_mode_delete_action">ลบ</string>
+    <string name="smart_mode_deleted_msg">ลบโหมดแล้ว</string>
+    <string name="smart_mode_captured_msg">คัดลอกการตั้งค่าปัจจุบันแล้ว</string>
+
+    <string name="action_customize">กำหนดเอง</string>
+    <string name="budget_configure_btn">ตั้งค่า</string>
+    <string name="budget_sheet_title_wifi">ตัวคุม Wi-Fi</string>
+    <string name="budget_sheet_title_cellular">ตัวคุมเน็ตมือถือ</string>
+    <string name="budget_remaining_fmt">เหลือ: %1$s</string>
+    <string name="budget_pace_safe_fmt">ใช้ได้ปลอดภัย: %1$s/วัน (%2$d วัน)</string>
+    <string name="budget_pace_over_fmt">เกินเกณฑ์: %1$s/วัน (%2$d วัน)</string>
+    <string name="budget_reset_counter">รีเซ็ต</string>
+    <string name="budget_extend_100mb">+100 MB</string>
+    <string name="budget_cycle_label">รอบบิล</string>
+    <string name="budget_cycle_daily">รายวัน</string>
+    <string name="budget_cycle_weekly">รายสัปดาห์</string>
+    <string name="budget_cycle_monthly">รายเดือน</string>
+    <string name="budget_reset_day_fmt">วันรีเซ็ต: %1$d</string>
+    <string name="budget_custom_size_label">กำหนดปริมาณเอง</string>
+    <string name="budget_custom_size_hint">เช่น 15</string>
+    <string name="budget_offset_label">ใช้ไปแล้วก่อนหน้า (MB)</string>
+    <string name="budget_warning_rule_label">เกณฑ์แจ้งเตือน</string>
+    <string name="budget_exceeded_rule_label" formatted="false">เมื่อครบ 100%</string>
+    <string name="budget_action_alert_only">แจ้งอย่างเดียว</string>
+    <string name="budget_action_block">ตัดเน็ต (0)</string>
+    <string name="budget_override_unlimited_label" formatted="false">จำกัดแอปไม่จำกัด (∞) ด้วยเมื่อครบ 100%</string>
+    <string name="budget_exempt_apps_title">แอปฉุกเฉิน</string>
+    <string name="budget_exempt_apps_desc_fmt">%1$d แอปยังใช้ได้ 300 Kbps</string>
+    <string name="budget_top_apps_title">ใช้มากสุดในรอบนี้</string>
+    <string name="budget_alert_channel_name">แจ้งเตือนดาต้า</string>
+    <string name="budget_alert_warning_title">ใกล้ครบขีดจำกัด</string>
+    <string name="budget_alert_exceeded_title">ครบขีดจำกัดแล้ว</string>
 </resources>

@@ -62,6 +62,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -79,6 +80,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shehabgo.speedinternet.R
+import com.shehabgo.speedinternet.core.model.BudgetCycle
 import com.shehabgo.speedinternet.core.model.NetworkProfileRules
 import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.SpeedFormatter
@@ -110,6 +112,7 @@ fun ProfilesRoute(
     snackbarHostState: SnackbarHostState,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    loadAppIcon: suspend (String) -> ImageBitmap? = { null },
 ) {
     val resources by rememberUpdatedState(LocalResources.current)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -133,6 +136,7 @@ fun ProfilesRoute(
         onEvent = viewModel::onEvent,
         contentPadding = contentPadding,
         modifier = modifier,
+        loadAppIcon = loadAppIcon,
     )
 }
 
@@ -142,6 +146,7 @@ fun ProfilesScreen(
     onEvent: (ProfilesEvent) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    loadAppIcon: suspend (String) -> ImageBitmap? = { null },
 ) {
     val scheme = MaterialTheme.colorScheme
     val shadowTint = scheme.cardShadowColor()
@@ -302,6 +307,9 @@ fun ProfilesScreen(
                     onSelectBudgetMb = { mb ->
                         onEvent(ProfilesEvent.OnSelectDailyBudget(ProfileTargetNetwork.WIFI, mb))
                     },
+                    onConfigureBudget = {
+                        onEvent(ProfilesEvent.OnOpenBudgetEditor(ProfileTargetNetwork.WIFI))
+                    },
                     onSpeedChange = { dlMbps, ulMbps ->
                         onEvent(ProfilesEvent.OnSelectSpeedMbps(ProfileTargetNetwork.WIFI, dlMbps, ulMbps))
                     },
@@ -325,6 +333,9 @@ fun ProfilesScreen(
                     budgetStatus = uiState.cellularBudgetStatus,
                     onSelectBudgetMb = { mb ->
                         onEvent(ProfilesEvent.OnSelectDailyBudget(ProfileTargetNetwork.CELLULAR, mb))
+                    },
+                    onConfigureBudget = {
+                        onEvent(ProfilesEvent.OnOpenBudgetEditor(ProfileTargetNetwork.CELLULAR))
                     },
                     onSpeedChange = { dlMbps, ulMbps ->
                         onEvent(ProfilesEvent.OnSelectSpeedMbps(ProfileTargetNetwork.CELLULAR, dlMbps, ulMbps))
@@ -357,6 +368,24 @@ fun ProfilesScreen(
                     onDismiss = { onEvent(ProfilesEvent.OnDismissEditor) },
                 )
             }
+
+            uiState.budgetEditorTarget?.let { target ->
+                val cfg = if (target == ProfileTargetNetwork.WIFI) uiState.wifiBudgetConfig else uiState.cellularBudgetConfig
+                val st = if (target == ProfileTargetNetwork.WIFI) uiState.wifiBudgetStatus else uiState.cellularBudgetStatus
+                val top = if (target == ProfileTargetNetwork.WIFI) uiState.wifiCycleTopApps else uiState.cellularCycleTopApps
+                DataBudgetGuardSheet(
+                    target = target,
+                    initialConfig = cfg,
+                    status = st,
+                    cycleTopApps = top,
+                    installedApps = uiState.installedApps,
+                    loadAppIcon = loadAppIcon,
+                    onSave = { updated -> onEvent(ProfilesEvent.OnSaveBudgetConfig(target, updated)) },
+                    onResetCounter = { onEvent(ProfilesEvent.OnResetBudgetCounter(target)) },
+                    onAddBonus100Mb = { onEvent(ProfilesEvent.OnAddBudgetBonusMb(target, 100)) },
+                    onDismiss = { onEvent(ProfilesEvent.OnDismissBudgetEditor) },
+                )
+            }
         }
     }
 }
@@ -374,6 +403,7 @@ private fun SmartNetworkProfileCard(
     selectedBudgetMb: Int,
     budgetStatus: DataBudgetStatus,
     onSelectBudgetMb: (Int) -> Unit,
+    onConfigureBudget: () -> Unit,
     onSpeedChange: (dlMbps: Float, ulMbps: Float) -> Unit,
     onCustomClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -523,6 +553,7 @@ private fun SmartNetworkProfileCard(
                 selectedBudgetMb = selectedBudgetMb,
                 status = budgetStatus,
                 onSelectBudgetMb = onSelectBudgetMb,
+                onConfigure = onConfigureBudget,
             )
         }
     }
@@ -533,10 +564,16 @@ private fun EmbeddedDataBudgetSection(
     selectedBudgetMb: Int,
     status: DataBudgetStatus,
     onSelectBudgetMb: (Int) -> Unit,
+    onConfigure: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val haptic = LocalHapticFeedback.current
     val isActive = selectedBudgetMb > 0
+    val cycleLabelRes = when (status.cycle) {
+        BudgetCycle.DAILY -> R.string.budget_cycle_daily
+        BudgetCycle.WEEKLY -> R.string.budget_cycle_weekly
+        BudgetCycle.MONTHLY -> R.string.budget_cycle_monthly
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -569,10 +606,26 @@ private fun EmbeddedDataBudgetSection(
                     else -> scheme.tertiary
                 }
                 Text(
-                    text = "${status.percentUsed}%",
-                    style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr),
+                    text = "${stringResource(cycleLabelRes)} · ${status.percentUsed}%",
+                    style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = badgeColor,
+                )
+            }
+            Surface(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onConfigure()
+                },
+                shape = CircleShape,
+                color = scheme.primaryContainer,
+            ) {
+                Text(
+                    text = stringResource(R.string.budget_configure_btn),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.accentForeground,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                 )
             }
         }
@@ -613,6 +666,29 @@ private fun EmbeddedDataBudgetSection(
                     )
                 }
             }
+            val isCustomValue = selectedBudgetMb > 0 && selectedBudgetMb !in DataBudgetPolicy.PRESET_BUDGETS_MB
+            Surface(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onConfigure()
+                },
+                shape = CircleShape,
+                color = if (isCustomValue) scheme.primary else scheme.surfaceContainer,
+                modifier = Modifier.minimumInteractiveComponentSize(),
+            ) {
+                Text(
+                    text = if (isCustomValue) {
+                        SpeedFormatter.formatBytes(selectedBudgetMb.toLong() * 1024L * 1024L)
+                    } else {
+                        stringResource(R.string.action_customize)
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isCustomValue) scheme.onPrimary else scheme.accentForeground,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                )
+            }
         }
 
         AnimatedVisibility(
@@ -642,6 +718,15 @@ private fun EmbeddedDataBudgetSection(
                             style = MaterialTheme.typography.labelMedium,
                             color = scheme.onSurface,
                         )
+                        Text(
+                            text = stringResource(
+                                R.string.budget_remaining_fmt,
+                                SpeedFormatter.formatBytes(status.remainingBytes),
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = barColor,
+                        )
                     }
                     LinearProgressIndicator(
                         progress = { progress },
@@ -652,15 +737,23 @@ private fun EmbeddedDataBudgetSection(
                         color = barColor,
                         trackColor = scheme.surfaceContainer,
                     )
-                    val stageHint = when (status.stage) {
-                        DataBudgetStage.EXCEEDED_100 -> stringResource(R.string.budget_stage_exceeded)
-                        DataBudgetStage.WARNING_80 -> stringResource(R.string.budget_stage_warning)
-                        else -> stringResource(R.string.budget_guard_subtitle)
+                    val safeDaily = status.dailySafeAllowanceBytes
+                    val estMins = status.estimatedMinutesLeft
+                    val stageHint = when {
+                        status.stage == DataBudgetStage.EXCEEDED_100 -> stringResource(R.string.budget_stage_exceeded)
+                        status.stage == DataBudgetStage.WARNING_80 -> stringResource(R.string.budget_stage_warning)
+                        safeDaily != null -> stringResource(
+                            if (status.isOverDailyPace) R.string.budget_pace_over_fmt else R.string.budget_pace_safe_fmt,
+                            SpeedFormatter.formatBytes(safeDaily),
+                            status.daysRemainingInCycle,
+                        )
+                        estMins != null -> stringResource(R.string.budget_eta_mins_fmt, estMins)
+                        else -> stringResource(R.string.budget_stage_normal)
                     }
                     Text(
                         text = stageHint,
                         style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
+                        color = if (status.isOverDailyPace) scheme.error else scheme.onSurfaceVariant,
                     )
                 }
             }

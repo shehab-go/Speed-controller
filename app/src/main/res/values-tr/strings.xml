@@ -509,4 +509,65 @@
     <string name="settings_scenario_apps_saved">Akıllı mod uygulamaları kaydedildi</string>
     <string name="settings_scenario_reset_auto_msg">Mod otomatik algılamaya geri yüklendi</string>
     <string name="action_save">Kaydet</string>
+    <string name="rule_scope_all">Tümü</string>
+    <string name="rule_scope_wifi">Wi-Fi</string>
+    <string name="rule_scope_cellular">Mobil</string>
+    <string name="app_status_split_networks">Ağa göre özel</string>
+
+    <string name="smart_mode_custom_default_name">Özel Mod</string>
+    <string name="smart_mode_new_btn">+ Yeni</string>
+    <string name="smart_mode_tab_rules">Kurallar</string>
+    <string name="smart_mode_tab_apps">Uygulamalar</string>
+    <string name="smart_mode_tab_auto">Oto</string>
+    <string name="smart_mode_save_count_fmt">Kaydet (%1$d)</string>
+    <string name="smart_mode_summary_speed_fmt">%1$s · %2$s</string>
+    <string name="smart_mode_name_hint">Mod adı (ör. İş, Ders)</string>
+    <string name="smart_mode_global_speed">Genel Hız</string>
+    <string name="smart_mode_capture_current">Mevcutu Al</string>
+    <string name="smart_mode_network_scope">Ağ Kapsamı</string>
+    <string name="smart_mode_default_app_speed">Varsayılan:</string>
+    <string name="smart_mode_schedule_title">Zamanlama</string>
+    <string name="smart_mode_schedule_desc">Belirtilen saatlerde otomatik açılır, sonra Otomatik moda döner.</string>
+    <string name="smart_mode_schedule_start">Başlangıç</string>
+    <string name="smart_mode_schedule_end">Bitiş</string>
+    <string name="smart_mode_auto_cellular_title">Mobil Veride Oto</string>
+    <string name="smart_mode_auto_cellular_desc">Mobil veride bu moda geçer, Wi-Fi bağlantısında Otomatik moda döner.</string>
+    <string name="smart_mode_remove_app">Kaldır</string>
+    <string name="smart_mode_create_title">Yeni Özel Mod</string>
+    <string name="smart_mode_copy_current_toggle">Mevcut hız ve kuralları kopyala</string>
+    <string name="smart_mode_create_action">Oluştur</string>
+    <string name="smart_mode_delete_title">Mod silinsin mi?</string>
+    <string name="smart_mode_delete_desc">Bu özel mod kalıcı olarak silinecek.</string>
+    <string name="smart_mode_delete_action">Sil</string>
+    <string name="smart_mode_deleted_msg">Özel mod silindi.</string>
+    <string name="smart_mode_captured_msg">Mevcut ayarlar alındı.</string>
+
+    <string name="action_customize">Özel</string>
+    <string name="budget_configure_btn">Ayarla</string>
+    <string name="budget_sheet_title_wifi">Wi-Fi Koruyucu</string>
+    <string name="budget_sheet_title_cellular">Mobil Veri Koruyucu</string>
+    <string name="budget_remaining_fmt">Kalan: %1$s</string>
+    <string name="budget_pace_safe_fmt">Güvenli hız: %1$s/gün (%2$d gün)</string>
+    <string name="budget_pace_over_fmt">Sınır aşıldı: %1$s/gün (%2$d gün)</string>
+    <string name="budget_reset_counter">Sıfırla</string>
+    <string name="budget_extend_100mb">+100 MB</string>
+    <string name="budget_cycle_label">Döngü</string>
+    <string name="budget_cycle_daily">Günlük</string>
+    <string name="budget_cycle_weekly">Haftalık</string>
+    <string name="budget_cycle_monthly">Aylık</string>
+    <string name="budget_reset_day_fmt">Sıfırlama günü: %1$d</string>
+    <string name="budget_custom_size_label">Özel Limit</string>
+    <string name="budget_custom_size_hint">ör. 15</string>
+    <string name="budget_offset_label">Önceki kullanım (MB)</string>
+    <string name="budget_warning_rule_label">Uyarı Eşiği</string>
+    <string name="budget_exceeded_rule_label" formatted="false">100% Olduğunda</string>
+    <string name="budget_action_alert_only">Sadece Uyar</string>
+    <string name="budget_action_block">Kes (0)</string>
+    <string name="budget_override_unlimited_label" formatted="false">Sınırsız (∞) uygulamaları da kısıtla</string>
+    <string name="budget_exempt_apps_title">Acil İstisna Uygulamalar</string>
+    <string name="budget_exempt_apps_desc_fmt">%1$d uygulama 300 Kbps kalır</string>
+    <string name="budget_top_apps_title">En Çok Harcayanlar</string>
+    <string name="budget_alert_channel_name">Kota Uyarıları</string>
+    <string name="budget_alert_warning_title">Kota Sınırına Yaklaşıldı</string>
+    <string name="budget_alert_exceeded_title">Kota Sınırı Doldu</string>
 </resources>

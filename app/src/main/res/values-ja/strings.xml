@@ -508,4 +508,65 @@
     <string name="settings_scenario_apps_saved">スマートモードのアプリを保存しました</string>
     <string name="settings_scenario_reset_auto_msg">モードを自動判定に戻しました</string>
     <string name="action_save">保存</string>
+    <string name="rule_scope_all">すべて</string>
+    <string name="rule_scope_wifi">Wi-Fi</string>
+    <string name="rule_scope_cellular">モバイル</string>
+    <string name="app_status_split_networks">ネットワーク別設定</string>
+
+    <string name="smart_mode_custom_default_name">カスタム</string>
+    <string name="smart_mode_new_btn">+ 新規</string>
+    <string name="smart_mode_tab_rules">ルール</string>
+    <string name="smart_mode_tab_apps">アプリ</string>
+    <string name="smart_mode_tab_auto">自動</string>
+    <string name="smart_mode_save_count_fmt">保存 (%1$d)</string>
+    <string name="smart_mode_summary_speed_fmt">%1$s · %2$s</string>
+    <string name="smart_mode_name_hint">モード名（例：仕事・勉強）</string>
+    <string name="smart_mode_global_speed">全体の速度</string>
+    <string name="smart_mode_capture_current">現在を取得</string>
+    <string name="smart_mode_network_scope">対象ネット</string>
+    <string name="smart_mode_default_app_speed">初期値:</string>
+    <string name="smart_mode_schedule_title">スケジュール</string>
+    <string name="smart_mode_schedule_desc">指定時間に自動で有効化し、終了後に自動へ戻ります。</string>
+    <string name="smart_mode_schedule_start">開始</string>
+    <string name="smart_mode_schedule_end">終了</string>
+    <string name="smart_mode_auto_cellular_title">モバイル通信で自動</string>
+    <string name="smart_mode_auto_cellular_desc">モバイル通信時はこのモード、Wi-Fi時は自動に戻ります。</string>
+    <string name="smart_mode_remove_app">削除</string>
+    <string name="smart_mode_create_title">新規カスタムモード</string>
+    <string name="smart_mode_copy_current_toggle">現在の速度とアプリ設定をコピー</string>
+    <string name="smart_mode_create_action">作成</string>
+    <string name="smart_mode_delete_title">モードを削除？</string>
+    <string name="smart_mode_delete_desc">このカスタムモードは完全に削除されます。</string>
+    <string name="smart_mode_delete_action">削除</string>
+    <string name="smart_mode_deleted_msg">モードを削除しました。</string>
+    <string name="smart_mode_captured_msg">現在の設定を取り込みました。</string>
+
+    <string name="action_customize">カスタム</string>
+    <string name="budget_configure_btn">設定</string>
+    <string name="budget_sheet_title_wifi">Wi-Fiガード</string>
+    <string name="budget_sheet_title_cellular">モバイルガード</string>
+    <string name="budget_remaining_fmt">残り: %1$s</string>
+    <string name="budget_pace_safe_fmt">安全ペース: %1$s/日 (残%2$d日)</string>
+    <string name="budget_pace_over_fmt">ペース超過: %1$s/日 (残%2$d日)</string>
+    <string name="budget_reset_counter">リセット</string>
+    <string name="budget_extend_100mb">+100 MB</string>
+    <string name="budget_cycle_label">期間</string>
+    <string name="budget_cycle_daily">毎日</string>
+    <string name="budget_cycle_weekly">毎週</string>
+    <string name="budget_cycle_monthly">毎月</string>
+    <string name="budget_reset_day_fmt">リセット日: %1$d</string>
+    <string name="budget_custom_size_label">上限を指定</string>
+    <string name="budget_custom_size_hint">例: 15</string>
+    <string name="budget_offset_label">事前使用量 (MB)</string>
+    <string name="budget_warning_rule_label">警告しきい値</string>
+    <string name="budget_exceeded_rule_label" formatted="false">100%到達時</string>
+    <string name="budget_action_alert_only">通知のみ</string>
+    <string name="budget_action_block">遮断 (0)</string>
+    <string name="budget_override_unlimited_label" formatted="false">無制限(∞)アプリも100%時に制限</string>
+    <string name="budget_exempt_apps_title">緊急例外アプリ</string>
+    <string name="budget_exempt_apps_desc_fmt">%1$d個が300 Kbpsを維持</string>
+    <string name="budget_top_apps_title">上位消費アプリ</string>
+    <string name="budget_alert_channel_name">データ上限通知</string>
+    <string name="budget_alert_warning_title">上限に近づいています</string>
+    <string name="budget_alert_exceeded_title">上限に達しました</string>
 </resources>

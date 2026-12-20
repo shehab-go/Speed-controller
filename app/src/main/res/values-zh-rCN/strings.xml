@@ -508,4 +508,65 @@
     <string name="settings_scenario_apps_saved">智能模式应用已保存</string>
     <string name="settings_scenario_reset_auto_msg">已恢复自动识别模式</string>
     <string name="action_save">保存</string>
+    <string name="rule_scope_all">全部</string>
+    <string name="rule_scope_wifi">Wi-Fi</string>
+    <string name="rule_scope_cellular">移动数据</string>
+    <string name="app_status_split_networks">按网络自定义</string>
+
+    <string name="smart_mode_custom_default_name">自定义模式</string>
+    <string name="smart_mode_new_btn">+ 新建</string>
+    <string name="smart_mode_tab_rules">规则</string>
+    <string name="smart_mode_tab_apps">应用</string>
+    <string name="smart_mode_tab_auto">自动</string>
+    <string name="smart_mode_save_count_fmt">保存 (%1$d)</string>
+    <string name="smart_mode_summary_speed_fmt">%1$s · %2$s</string>
+    <string name="smart_mode_name_hint">模式名称（如工作、学习）</string>
+    <string name="smart_mode_global_speed">全局速度</string>
+    <string name="smart_mode_capture_current">捕获当前</string>
+    <string name="smart_mode_network_scope">网络范围</string>
+    <string name="smart_mode_default_app_speed">默认规则：</string>
+    <string name="smart_mode_schedule_title">定时计划</string>
+    <string name="smart_mode_schedule_desc">在设定时段内自动启用，结束后恢复自动。</string>
+    <string name="smart_mode_schedule_start">开始</string>
+    <string name="smart_mode_schedule_end">结束</string>
+    <string name="smart_mode_auto_cellular_title">移动数据自动开启</string>
+    <string name="smart_mode_auto_cellular_desc">使用移动数据时自动切换，连上 Wi-Fi 时恢复自动。</string>
+    <string name="smart_mode_remove_app">移除</string>
+    <string name="smart_mode_create_title">新建自定义模式</string>
+    <string name="smart_mode_copy_current_toggle">复制当前速度与应用规则</string>
+    <string name="smart_mode_create_action">创建</string>
+    <string name="smart_mode_delete_title">删除模式？</string>
+    <string name="smart_mode_delete_desc">此自定义模式将被永久删除。</string>
+    <string name="smart_mode_delete_action">删除</string>
+    <string name="smart_mode_deleted_msg">已删除自定义模式。</string>
+    <string name="smart_mode_captured_msg">已捕获当前设置。</string>
+
+    <string name="action_customize">自定义</string>
+    <string name="budget_configure_btn">配置</string>
+    <string name="budget_sheet_title_wifi">Wi-Fi 卫士</string>
+    <string name="budget_sheet_title_cellular">流量卫士</string>
+    <string name="budget_remaining_fmt">剩余：%1$s</string>
+    <string name="budget_pace_safe_fmt">安全日均：%1$s（剩%2$d天）</string>
+    <string name="budget_pace_over_fmt">超出日均：%1$s（剩%2$d天）</string>
+    <string name="budget_reset_counter">重置计数</string>
+    <string name="budget_extend_100mb">+100 MB</string>
+    <string name="budget_cycle_label">周期</string>
+    <string name="budget_cycle_daily">每日</string>
+    <string name="budget_cycle_weekly">每周</string>
+    <string name="budget_cycle_monthly">每月</string>
+    <string name="budget_reset_day_fmt">重置日：%1$d</string>
+    <string name="budget_custom_size_label">自定义额度</string>
+    <string name="budget_custom_size_hint">如 15</string>
+    <string name="budget_offset_label">此前已用 (MB)</string>
+    <string name="budget_warning_rule_label">提醒阈值</string>
+    <string name="budget_exceeded_rule_label" formatted="false">达到 100% 时</string>
+    <string name="budget_action_alert_only">仅提醒</string>
+    <string name="budget_action_block">断网 (0)</string>
+    <string name="budget_override_unlimited_label" formatted="false">100% 时也限制无限速(∞)应用</string>
+    <string name="budget_exempt_apps_title">紧急豁免应用</string>
+    <string name="budget_exempt_apps_desc_fmt">%1$d 个应用保持 300 Kbps</string>
+    <string name="budget_top_apps_title">周期消耗排行</string>
+    <string name="budget_alert_channel_name">流量额度提醒</string>
+    <string name="budget_alert_warning_title">接近流量上限</string>
+    <string name="budget_alert_exceeded_title">已达流量上限</string>
 </resources>

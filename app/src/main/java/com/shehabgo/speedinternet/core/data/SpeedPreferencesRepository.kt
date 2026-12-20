@@ -17,13 +17,24 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.shehabgo.speedinternet.core.model.AppFilterMode
 import com.shehabgo.speedinternet.core.model.AppLanguage
 import com.shehabgo.speedinternet.core.model.AppPreferences
+import com.shehabgo.speedinternet.core.model.AppRuleScope
 import com.shehabgo.speedinternet.core.model.LimitPair
+import com.shehabgo.speedinternet.core.model.NetworkBudgetCodec
+import com.shehabgo.speedinternet.core.model.NetworkBudgetConfig
 import com.shehabgo.speedinternet.core.model.NetworkProfileRules
+import com.shehabgo.speedinternet.core.model.NetworkTransport
+import com.shehabgo.speedinternet.core.model.PerAppLimitsSnapshot
+import com.shehabgo.speedinternet.core.model.PerAppNetworkRules
 import com.shehabgo.speedinternet.core.model.ScenarioCustomAppsConfig
+import com.shehabgo.speedinternet.core.model.SmartModeProfile
+import com.shehabgo.speedinternet.core.model.SmartModeTriggerSource
+import com.shehabgo.speedinternet.core.model.SmartModesCodec
+import com.shehabgo.speedinternet.core.model.SmartModesConfig
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.model.ThemeMode
 import com.shehabgo.speedinternet.core.network.SmartScenario
+import com.shehabgo.speedinternet.core.network.SmartScenarioEngine
 import com.shehabgo.speedinternet.core.network.SmartScenarioPlan
 import com.shehabgo.speedinternet.core.review.ReviewMetrics
 import kotlinx.coroutines.flow.Flow
@@ -48,6 +59,8 @@ class SpeedPreferencesRepository(private val context: Context) {
         val FILTER_MODE = stringPreferencesKey("filter_mode")
         val SELECTED_PACKAGES = stringSetPreferencesKey("selected_packages")
         val PER_APP_LIMITS = stringSetPreferencesKey("per_app_limits")
+        val PER_APP_WIFI_LIMITS = stringSetPreferencesKey("per_app_wifi_limits")
+        val PER_APP_CELLULAR_LIMITS = stringSetPreferencesKey("per_app_cellular_limits")
         val USE_PER_NETWORK = booleanPreferencesKey("use_per_network_profiles")
         val WIFI_DL_BPS = longPreferencesKey("wifi_dl_bps")
         val WIFI_UL_BPS = longPreferencesKey("wifi_ul_bps")
@@ -59,18 +72,25 @@ class SpeedPreferencesRepository(private val context: Context) {
         val IS_QUICK_TILE_ADDED = booleanPreferencesKey("is_quick_tile_added")
         val DAILY_WIFI_BUDGET_MB = intPreferencesKey("daily_wifi_budget_mb")
         val DAILY_CELLULAR_BUDGET_MB = intPreferencesKey("daily_cellular_budget_mb")
+        val WIFI_BUDGET_CONFIG_V1 = stringPreferencesKey("wifi_budget_config_v1")
+        val CELLULAR_BUDGET_CONFIG_V1 = stringPreferencesKey("cellular_budget_config_v1")
         val SCENARIO_HAS_CUSTOM_DATA_SAVER = booleanPreferencesKey("scenario_has_custom_data_saver")
         val SCENARIO_APPS_DATA_SAVER = stringSetPreferencesKey("scenario_apps_data_saver")
         val SCENARIO_HAS_CUSTOM_GAMING = booleanPreferencesKey("scenario_has_custom_gaming")
         val SCENARIO_APPS_GAMING = stringSetPreferencesKey("scenario_apps_gaming")
         val SCENARIO_HAS_CUSTOM_NIGHT = booleanPreferencesKey("scenario_has_custom_night")
         val SCENARIO_APPS_NIGHT = stringSetPreferencesKey("scenario_apps_night")
+        val SMART_MODE_PROFILES = stringSetPreferencesKey("smart_mode_profiles_v1")
         val ACTIVE_SMART_SCENARIO = stringPreferencesKey("active_smart_scenario")
+        val ACTIVE_SMART_MODE_ID = stringPreferencesKey("active_smart_mode_id")
+        val ACTIVE_MODE_TRIGGER_SOURCE = stringPreferencesKey("active_mode_trigger_source")
         val HAS_SCENARIO_BASELINE = booleanPreferencesKey("has_scenario_baseline")
         val BASELINE_ACTIVE_DL_BPS = longPreferencesKey("baseline_active_dl_bps")
         val BASELINE_ACTIVE_UL_BPS = longPreferencesKey("baseline_active_ul_bps")
         val BASELINE_ACTIVE_PRESET_ID = stringPreferencesKey("baseline_active_preset_id")
         val BASELINE_PER_APP_LIMITS = stringSetPreferencesKey("baseline_per_app_limits")
+        val BASELINE_PER_APP_WIFI_LIMITS = stringSetPreferencesKey("baseline_per_app_wifi_limits")
+        val BASELINE_PER_APP_CELLULAR_LIMITS = stringSetPreferencesKey("baseline_per_app_cellular_limits")
         val BASELINE_BLOCK_QUIC = booleanPreferencesKey("baseline_block_quic")
         val PREFERRED_UNIT = stringPreferencesKey("preferred_unit")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
@@ -164,15 +184,19 @@ class SpeedPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun setPerAppLimit(packageName: String, limit: LimitPair?) {
+    suspend fun setPerAppLimit(
+        packageName: String,
+        limit: LimitPair?,
+        scope: AppRuleScope = AppRuleScope.ALL,
+    ) {
         context.speedPrefsDataStore.edit { prefs ->
-            val map = decodePerAppLimits(prefs[Keys.PER_APP_LIMITS]).toMutableMap()
-            if (limit == null) {
-                map.remove(packageName)
-            } else {
-                map[packageName] = limit
-            }
-            prefs[Keys.PER_APP_LIMITS] = encodePerAppLimits(map)
+            val updated = PerAppNetworkRules.applyRuleUpdate(
+                snapshot = readPerAppSnapshot(prefs),
+                packageName = packageName,
+                scope = scope,
+                limit = limit,
+            )
+            writePerAppSnapshot(prefs, updated)
             clearActiveScenarioLocked(prefs)
         }
     }
@@ -181,36 +205,65 @@ class SpeedPreferencesRepository(private val context: Context) {
      * Atomically applies a map of per-app limit updates (null removes the override).
      * Used for batch category rules and instant Undo actions.
      */
-    suspend fun setPerAppLimitsBatch(updates: Map<String, LimitPair?>) {
+    suspend fun setPerAppLimitsBatch(
+        updates: Map<String, LimitPair?>,
+        scope: AppRuleScope = AppRuleScope.ALL,
+    ) {
         context.speedPrefsDataStore.edit { prefs ->
-            val map = decodePerAppLimits(prefs[Keys.PER_APP_LIMITS]).toMutableMap()
-            for ((pkg, limit) in updates) {
-                if (limit == null) {
-                    map.remove(pkg)
-                } else {
-                    map[pkg] = limit
-                }
-            }
-            prefs[Keys.PER_APP_LIMITS] = encodePerAppLimits(map)
+            val updated = PerAppNetworkRules.applyBatchUpdate(
+                snapshot = readPerAppSnapshot(prefs),
+                updates = updates,
+                scope = scope,
+            )
+            writePerAppSnapshot(prefs, updated)
+            clearActiveScenarioLocked(prefs)
+        }
+    }
+
+    suspend fun replaceAllPerAppLimits(snapshot: PerAppLimitsSnapshot) {
+        context.speedPrefsDataStore.edit { prefs ->
+            writePerAppSnapshot(prefs, snapshot)
             clearActiveScenarioLocked(prefs)
         }
     }
 
     suspend fun replaceAllPerAppLimits(limits: Map<String, LimitPair>) {
-        context.speedPrefsDataStore.edit { prefs ->
-            if (limits.isEmpty()) {
-                prefs.remove(Keys.PER_APP_LIMITS)
-            } else {
-                prefs[Keys.PER_APP_LIMITS] = encodePerAppLimits(limits)
-            }
-            clearActiveScenarioLocked(prefs)
-        }
+        replaceAllPerAppLimits(PerAppLimitsSnapshot(unified = limits))
     }
 
     suspend fun clearAllPerAppLimits() {
         context.speedPrefsDataStore.edit { prefs ->
             prefs.remove(Keys.PER_APP_LIMITS)
+            prefs.remove(Keys.PER_APP_WIFI_LIMITS)
+            prefs.remove(Keys.PER_APP_CELLULAR_LIMITS)
             clearActiveScenarioLocked(prefs)
+        }
+    }
+
+    private fun readPerAppSnapshot(prefs: Preferences): PerAppLimitsSnapshot = PerAppLimitsSnapshot(
+        unified = decodePerAppLimits(prefs[Keys.PER_APP_LIMITS]),
+        wifi = decodePerAppLimits(prefs[Keys.PER_APP_WIFI_LIMITS]),
+        cellular = decodePerAppLimits(prefs[Keys.PER_APP_CELLULAR_LIMITS]),
+    )
+
+    private fun writePerAppSnapshot(
+        prefs: androidx.datastore.preferences.core.MutablePreferences,
+        snapshot: PerAppLimitsSnapshot,
+    ) {
+        if (snapshot.unified.isEmpty()) {
+            prefs.remove(Keys.PER_APP_LIMITS)
+        } else {
+            prefs[Keys.PER_APP_LIMITS] = encodePerAppLimits(snapshot.unified)
+        }
+        if (snapshot.wifi.isEmpty()) {
+            prefs.remove(Keys.PER_APP_WIFI_LIMITS)
+        } else {
+            prefs[Keys.PER_APP_WIFI_LIMITS] = encodePerAppLimits(snapshot.wifi)
+        }
+        if (snapshot.cellular.isEmpty()) {
+            prefs.remove(Keys.PER_APP_CELLULAR_LIMITS)
+        } else {
+            prefs[Keys.PER_APP_CELLULAR_LIMITS] = encodePerAppLimits(snapshot.cellular)
         }
     }
 
@@ -218,10 +271,13 @@ class SpeedPreferencesRepository(private val context: Context) {
      * Atomically activates a Smart Scenario while backing up the user's personal Auto rules
      * (only when transitioning from Auto) so tapping "Auto" restores them even after app restart.
      */
-    suspend fun applySmartScenario(plan: SmartScenarioPlan) {
+    suspend fun applySmartScenario(
+        plan: SmartScenarioPlan,
+        triggerSource: SmartModeTriggerSource = SmartModeTriggerSource.MANUAL,
+    ) {
         val defaults = AppPreferences()
         context.speedPrefsDataStore.edit { prefs ->
-            val wasInAuto = prefs[Keys.ACTIVE_SMART_SCENARIO] == null
+            val wasInAuto = prefs[Keys.ACTIVE_SMART_MODE_ID] == null && prefs[Keys.ACTIVE_SMART_SCENARIO] == null
             if (wasInAuto) {
                 prefs[Keys.HAS_SCENARIO_BASELINE] = true
                 prefs[Keys.BASELINE_ACTIVE_DL_BPS] =
@@ -235,15 +291,23 @@ class SpeedPreferencesRepository(private val context: Context) {
                     prefs.remove(Keys.BASELINE_ACTIVE_PRESET_ID)
                 }
                 prefs[Keys.BASELINE_PER_APP_LIMITS] = prefs[Keys.PER_APP_LIMITS] ?: emptySet()
+                prefs[Keys.BASELINE_PER_APP_WIFI_LIMITS] = prefs[Keys.PER_APP_WIFI_LIMITS] ?: emptySet()
+                prefs[Keys.BASELINE_PER_APP_CELLULAR_LIMITS] = prefs[Keys.PER_APP_CELLULAR_LIMITS] ?: emptySet()
                 prefs[Keys.BASELINE_BLOCK_QUIC] =
                     prefs[Keys.BLOCK_QUIC_UDP_443] ?: defaults.blockQuicUdp443
             }
 
-            // Build scenario rules on top of the user's personal baseline (not a previous scenario's overrides)
-            val basePerApp = decodePerAppLimits(prefs[Keys.BASELINE_PER_APP_LIMITS]).toMutableMap()
-            for ((pkg, limit) in plan.perAppUpdates) {
-                basePerApp[pkg] = limit
-            }
+            // Build mode rules on top of the user's personal baseline respecting the mode's network scope
+            val baselineSnapshot = PerAppLimitsSnapshot(
+                unified = decodePerAppLimits(prefs[Keys.BASELINE_PER_APP_LIMITS]),
+                wifi = decodePerAppLimits(prefs[Keys.BASELINE_PER_APP_WIFI_LIMITS]),
+                cellular = decodePerAppLimits(prefs[Keys.BASELINE_PER_APP_CELLULAR_LIMITS]),
+            )
+            val updatedSnapshot = PerAppNetworkRules.applyBatchUpdate(
+                snapshot = baselineSnapshot,
+                updates = plan.perAppUpdates,
+                scope = plan.networkScope,
+            )
             prefs[Keys.ACTIVE_DL_BPS] = plan.activeLimit.downloadBytesPerSec.coerceAtLeast(0L)
             prefs[Keys.ACTIVE_UL_BPS] = plan.activeLimit.uploadBytesPerSec.coerceAtLeast(0L)
             if (plan.activeLimit.presetId != null) {
@@ -251,15 +315,20 @@ class SpeedPreferencesRepository(private val context: Context) {
             } else {
                 prefs.remove(Keys.ACTIVE_PRESET_ID)
             }
-            if (basePerApp.isEmpty()) {
-                prefs.remove(Keys.PER_APP_LIMITS)
+            writePerAppSnapshot(prefs, updatedSnapshot)
+            prefs[Keys.BLOCK_QUIC_UDP_443] = plan.enableVideoSaver
+            val resolvedModeId = plan.modeId.ifBlank { plan.scenario?.name ?: "" }
+            if (resolvedModeId.isNotBlank()) {
+                prefs[Keys.ACTIVE_SMART_MODE_ID] = resolvedModeId
             } else {
-                prefs[Keys.PER_APP_LIMITS] = encodePerAppLimits(basePerApp)
+                prefs.remove(Keys.ACTIVE_SMART_MODE_ID)
             }
-            if (plan.enableVideoSaver) {
-                prefs[Keys.BLOCK_QUIC_UDP_443] = true
+            prefs[Keys.ACTIVE_MODE_TRIGGER_SOURCE] = triggerSource.name
+            if (plan.scenario != null) {
+                prefs[Keys.ACTIVE_SMART_SCENARIO] = plan.scenario.name
+            } else {
+                prefs.remove(Keys.ACTIVE_SMART_SCENARIO)
             }
-            prefs[Keys.ACTIVE_SMART_SCENARIO] = plan.scenario.name
         }
     }
 
@@ -284,6 +353,18 @@ class SpeedPreferencesRepository(private val context: Context) {
                 } else {
                     prefs[Keys.PER_APP_LIMITS] = basePerApp
                 }
+                val baseWifi = prefs[Keys.BASELINE_PER_APP_WIFI_LIMITS]
+                if (baseWifi.isNullOrEmpty()) {
+                    prefs.remove(Keys.PER_APP_WIFI_LIMITS)
+                } else {
+                    prefs[Keys.PER_APP_WIFI_LIMITS] = baseWifi
+                }
+                val baseCell = prefs[Keys.BASELINE_PER_APP_CELLULAR_LIMITS]
+                if (baseCell.isNullOrEmpty()) {
+                    prefs.remove(Keys.PER_APP_CELLULAR_LIMITS)
+                } else {
+                    prefs[Keys.PER_APP_CELLULAR_LIMITS] = baseCell
+                }
                 prefs[Keys.BASELINE_BLOCK_QUIC]?.let { prefs[Keys.BLOCK_QUIC_UDP_443] = it }
             }
             clearActiveScenarioLocked(prefs)
@@ -292,12 +373,76 @@ class SpeedPreferencesRepository(private val context: Context) {
 
     private fun clearActiveScenarioLocked(prefs: androidx.datastore.preferences.core.MutablePreferences) {
         prefs.remove(Keys.ACTIVE_SMART_SCENARIO)
+        prefs.remove(Keys.ACTIVE_SMART_MODE_ID)
+        prefs.remove(Keys.ACTIVE_MODE_TRIGGER_SOURCE)
         prefs.remove(Keys.HAS_SCENARIO_BASELINE)
         prefs.remove(Keys.BASELINE_ACTIVE_DL_BPS)
         prefs.remove(Keys.BASELINE_ACTIVE_UL_BPS)
         prefs.remove(Keys.BASELINE_ACTIVE_PRESET_ID)
         prefs.remove(Keys.BASELINE_PER_APP_LIMITS)
+        prefs.remove(Keys.BASELINE_PER_APP_WIFI_LIMITS)
+        prefs.remove(Keys.BASELINE_PER_APP_CELLULAR_LIMITS)
         prefs.remove(Keys.BASELINE_BLOCK_QUIC)
+    }
+
+    suspend fun saveSmartModesConfig(config: SmartModesConfig) {
+        val sanitized = config.copy(
+            customModes = config.customModes.take(SmartModeProfile.MAX_CUSTOM_MODES),
+        )
+        context.speedPrefsDataStore.edit { prefs ->
+            val encoded = SmartModesCodec.encode(sanitized)
+            if (encoded.isEmpty()) {
+                prefs.remove(Keys.SMART_MODE_PROFILES)
+            } else {
+                prefs[Keys.SMART_MODE_PROFILES] = encoded
+            }
+            // Clear legacy keys for any built-in scenario now managed by SmartModesConfig
+            for (scenario in sanitized.builtInOverrides.keys) {
+                val (hasKey, appsKey) = legacyKeysFor(scenario)
+                prefs.remove(hasKey)
+                prefs.remove(appsKey)
+            }
+        }
+    }
+
+    suspend fun deleteCustomSmartMode(modeId: String) {
+        context.speedPrefsDataStore.edit { prefs ->
+            val decoded = SmartModesCodec.decode(prefs[Keys.SMART_MODE_PROFILES])
+            val remaining = decoded.customModes.filterNot { it.id == modeId }
+            val updated = decoded.copy(customModes = remaining)
+            val encoded = SmartModesCodec.encode(updated)
+            if (encoded.isEmpty()) {
+                prefs.remove(Keys.SMART_MODE_PROFILES)
+            } else {
+                prefs[Keys.SMART_MODE_PROFILES] = encoded
+            }
+            if (prefs[Keys.ACTIVE_SMART_MODE_ID] == modeId) {
+                if (prefs[Keys.HAS_SCENARIO_BASELINE] == true) {
+                    prefs[Keys.BASELINE_ACTIVE_DL_BPS]?.let { prefs[Keys.ACTIVE_DL_BPS] = it }
+                    prefs[Keys.BASELINE_ACTIVE_UL_BPS]?.let { prefs[Keys.ACTIVE_UL_BPS] = it }
+                    val basePreset = prefs[Keys.BASELINE_ACTIVE_PRESET_ID]
+                    if (basePreset != null) {
+                        prefs[Keys.ACTIVE_PRESET_ID] = basePreset
+                    } else {
+                        prefs.remove(Keys.ACTIVE_PRESET_ID)
+                    }
+                    val basePerApp = prefs[Keys.BASELINE_PER_APP_LIMITS]
+                    if (basePerApp.isNullOrEmpty()) prefs.remove(Keys.PER_APP_LIMITS) else prefs[Keys.PER_APP_LIMITS] = basePerApp
+                    val baseWifi = prefs[Keys.BASELINE_PER_APP_WIFI_LIMITS]
+                    if (baseWifi.isNullOrEmpty()) prefs.remove(Keys.PER_APP_WIFI_LIMITS) else prefs[Keys.PER_APP_WIFI_LIMITS] = baseWifi
+                    val baseCell = prefs[Keys.BASELINE_PER_APP_CELLULAR_LIMITS]
+                    if (baseCell.isNullOrEmpty()) prefs.remove(Keys.PER_APP_CELLULAR_LIMITS) else prefs[Keys.PER_APP_CELLULAR_LIMITS] = baseCell
+                    prefs[Keys.BASELINE_BLOCK_QUIC]?.let { prefs[Keys.BLOCK_QUIC_UDP_443] = it }
+                }
+                clearActiveScenarioLocked(prefs)
+            }
+        }
+    }
+
+    private fun legacyKeysFor(scenario: SmartScenario) = when (scenario) {
+        SmartScenario.DATA_SAVER -> Keys.SCENARIO_HAS_CUSTOM_DATA_SAVER to Keys.SCENARIO_APPS_DATA_SAVER
+        SmartScenario.GAMING_PING -> Keys.SCENARIO_HAS_CUSTOM_GAMING to Keys.SCENARIO_APPS_GAMING
+        SmartScenario.NIGHT_SLEEP -> Keys.SCENARIO_HAS_CUSTOM_NIGHT to Keys.SCENARIO_APPS_NIGHT
     }
 
     suspend fun updateNetworkProfiles(rules: NetworkProfileRules) {
@@ -335,15 +480,72 @@ class SpeedPreferencesRepository(private val context: Context) {
     }
 
     suspend fun setDailyWifiBudgetMb(budgetMb: Int) {
+        val clamped = budgetMb.coerceIn(0, NetworkBudgetConfig.MAX_BUDGET_MB)
         context.speedPrefsDataStore.edit { prefs ->
-            prefs[Keys.DAILY_WIFI_BUDGET_MB] = budgetMb.coerceAtLeast(0)
+            prefs[Keys.DAILY_WIFI_BUDGET_MB] = clamped
+            val existing = NetworkBudgetCodec.decode(prefs[Keys.WIFI_BUDGET_CONFIG_V1], clamped)
+            prefs[Keys.WIFI_BUDGET_CONFIG_V1] = NetworkBudgetCodec.encode(existing.copy(budgetMb = clamped))
         }
     }
 
     suspend fun setDailyCellularBudgetMb(budgetMb: Int) {
+        val clamped = budgetMb.coerceIn(0, NetworkBudgetConfig.MAX_BUDGET_MB)
         context.speedPrefsDataStore.edit { prefs ->
-            prefs[Keys.DAILY_CELLULAR_BUDGET_MB] = budgetMb.coerceAtLeast(0)
+            prefs[Keys.DAILY_CELLULAR_BUDGET_MB] = clamped
+            val existing = NetworkBudgetCodec.decode(prefs[Keys.CELLULAR_BUDGET_CONFIG_V1], clamped)
+            prefs[Keys.CELLULAR_BUDGET_CONFIG_V1] = NetworkBudgetCodec.encode(existing.copy(budgetMb = clamped))
         }
+    }
+
+    suspend fun saveNetworkBudgetConfig(transport: NetworkTransport, config: NetworkBudgetConfig) {
+        val (legacyKey, cfgKey) = budgetKeysFor(transport) ?: return
+        val sanitized = config.copy(budgetMb = config.budgetMb.coerceIn(0, NetworkBudgetConfig.MAX_BUDGET_MB))
+        context.speedPrefsDataStore.edit { prefs ->
+            prefs[legacyKey] = sanitized.budgetMb
+            prefs[cfgKey] = NetworkBudgetCodec.encode(sanitized)
+        }
+    }
+
+    suspend fun resetNetworkBudgetCounter(
+        transport: NetworkTransport,
+        dayKey: String,
+        subtractBytes: Long,
+    ) {
+        val (legacyKey, cfgKey) = budgetKeysFor(transport) ?: return
+        context.speedPrefsDataStore.edit { prefs ->
+            val current = NetworkBudgetCodec.decode(prefs[cfgKey], prefs[legacyKey] ?: 0)
+            val updated = current.copy(
+                priorUsedOffsetBytes = 0L,
+                baselineSubtractDayKey = dayKey,
+                baselineSubtractBytes = subtractBytes.coerceAtLeast(0L),
+            )
+            prefs[cfgKey] = NetworkBudgetCodec.encode(updated)
+        }
+    }
+
+    suspend fun addNetworkBudgetBonusMb(
+        transport: NetworkTransport,
+        bonusMb: Int,
+        cycleKey: String,
+    ) {
+        if (bonusMb <= 0 || cycleKey.isBlank()) return
+        val (legacyKey, cfgKey) = budgetKeysFor(transport) ?: return
+        val addBytes = bonusMb.toLong() * 1024L * 1024L
+        context.speedPrefsDataStore.edit { prefs ->
+            val current = NetworkBudgetCodec.decode(prefs[cfgKey], prefs[legacyKey] ?: 0)
+            val baseBonus = if (current.bonusCycleKey == cycleKey) current.bonusBytes else 0L
+            val updated = current.copy(
+                bonusBytes = (baseBonus + addBytes).coerceAtLeast(0L),
+                bonusCycleKey = cycleKey,
+            )
+            prefs[cfgKey] = NetworkBudgetCodec.encode(updated)
+        }
+    }
+
+    private fun budgetKeysFor(transport: NetworkTransport) = when (transport) {
+        NetworkTransport.WIFI -> Keys.DAILY_WIFI_BUDGET_MB to Keys.WIFI_BUDGET_CONFIG_V1
+        NetworkTransport.CELLULAR -> Keys.DAILY_CELLULAR_BUDGET_MB to Keys.CELLULAR_BUDGET_CONFIG_V1
+        else -> null
     }
 
     suspend fun setCustomScenarioApps(scenario: SmartScenario, packages: Set<String>?) {
@@ -515,6 +717,8 @@ class SpeedPreferencesRepository(private val context: Context) {
 
             val preferredUnit = SpeedUnit.MBPS
             val perAppLimits = decodePerAppLimits(prefs[Keys.PER_APP_LIMITS])
+            val perAppWifiLimits = decodePerAppLimits(prefs[Keys.PER_APP_WIFI_LIMITS])
+            val perAppCellularLimits = decodePerAppLimits(prefs[Keys.PER_APP_CELLULAR_LIMITS])
 
             var wifiDl = prefs[Keys.WIFI_DL_BPS] ?: defaults.networkProfiles.wifiLimit.downloadBytesPerSec
             var wifiUl = prefs[Keys.WIFI_UL_BPS] ?: defaults.networkProfiles.wifiLimit.uploadBytesPerSec
@@ -535,6 +739,47 @@ class SpeedPreferencesRepository(private val context: Context) {
             // Existing users who already accepted disclosure shouldn't be forced through onboarding again
             val completedOnboarding = prefs[Keys.COMPLETED_ONBOARDING] ?: acceptedDisclosure
 
+                val legacyCustomApps = ScenarioCustomAppsConfig(
+                    dataSaverPackages = if (prefs[Keys.SCENARIO_HAS_CUSTOM_DATA_SAVER] == true) {
+                        prefs[Keys.SCENARIO_APPS_DATA_SAVER] ?: emptySet()
+                    } else {
+                        null
+                    },
+                    gamingPackages = if (prefs[Keys.SCENARIO_HAS_CUSTOM_GAMING] == true) {
+                        prefs[Keys.SCENARIO_APPS_GAMING] ?: emptySet()
+                    } else {
+                        null
+                    },
+                    nightPackages = if (prefs[Keys.SCENARIO_HAS_CUSTOM_NIGHT] == true) {
+                        prefs[Keys.SCENARIO_APPS_NIGHT] ?: emptySet()
+                    } else {
+                        null
+                    },
+                )
+                val decodedSmartModes = SmartModesCodec.decode(prefs[Keys.SMART_MODE_PROFILES])
+                val promotedBuiltIns = decodedSmartModes.builtInOverrides.toMutableMap()
+                val legacyMap = mapOf(
+                    SmartScenario.DATA_SAVER to legacyCustomApps.dataSaverPackages,
+                    SmartScenario.GAMING_PING to legacyCustomApps.gamingPackages,
+                    SmartScenario.NIGHT_SLEEP to legacyCustomApps.nightPackages,
+                )
+                for ((scenario, legacyPkgs) in legacyMap) {
+                    if (legacyPkgs != null && scenario !in promotedBuiltIns) {
+                        val baseProfile = SmartScenarioEngine.defaultProfileFor(scenario)
+                        promotedBuiltIns[scenario] = baseProfile.copy(
+                            useCustomApps = true,
+                            isCustomized = true,
+                            appOverrides = legacyPkgs.associateWith { baseProfile.defaultAppLimit },
+                        )
+                    }
+                }
+                val resolvedSmartModes = decodedSmartModes.copy(builtInOverrides = promotedBuiltIns)
+                val activeScenario = prefs[Keys.ACTIVE_SMART_SCENARIO]?.let { raw ->
+                    SmartScenario.entries.firstOrNull { it.name == raw }
+                }
+                val activeModeId = prefs[Keys.ACTIVE_SMART_MODE_ID] ?: activeScenario?.name
+                val triggerSource = SmartModeTriggerSource.fromCode(prefs[Keys.ACTIVE_MODE_TRIGGER_SOURCE])
+
             return AppPreferences(
                 hasCompletedOnboarding = completedOnboarding,
                 hasAcceptedVpnDisclosure = acceptedDisclosure,
@@ -547,6 +792,8 @@ class SpeedPreferencesRepository(private val context: Context) {
                 filterMode = filterMode,
                 selectedPackages = prefs[Keys.SELECTED_PACKAGES] ?: emptySet(),
                 perAppLimits = perAppLimits,
+                perAppWifiLimits = perAppWifiLimits,
+                perAppCellularLimits = perAppCellularLimits,
                 networkProfiles = NetworkProfileRules(
                     usePerNetworkProfiles = prefs[Keys.USE_PER_NETWORK]
                         ?: defaults.networkProfiles.usePerNetworkProfiles,
@@ -567,30 +814,27 @@ class SpeedPreferencesRepository(private val context: Context) {
                     ?: defaults.showStandbyNotification,
                 isQuickTileAdded = prefs[Keys.IS_QUICK_TILE_ADDED]
                     ?: defaults.isQuickTileAdded,
-                dailyWifiBudgetMb = (prefs[Keys.DAILY_WIFI_BUDGET_MB]
-                    ?: defaults.dailyWifiBudgetMb).coerceAtLeast(0),
-                dailyCellularBudgetMb = (prefs[Keys.DAILY_CELLULAR_BUDGET_MB]
-                    ?: defaults.dailyCellularBudgetMb).coerceAtLeast(0),
-                scenarioCustomApps = ScenarioCustomAppsConfig(
-                    dataSaverPackages = if (prefs[Keys.SCENARIO_HAS_CUSTOM_DATA_SAVER] == true) {
-                        prefs[Keys.SCENARIO_APPS_DATA_SAVER] ?: emptySet()
-                    } else {
-                        null
-                    },
-                    gamingPackages = if (prefs[Keys.SCENARIO_HAS_CUSTOM_GAMING] == true) {
-                        prefs[Keys.SCENARIO_APPS_GAMING] ?: emptySet()
-                    } else {
-                        null
-                    },
-                    nightPackages = if (prefs[Keys.SCENARIO_HAS_CUSTOM_NIGHT] == true) {
-                        prefs[Keys.SCENARIO_APPS_NIGHT] ?: emptySet()
-                    } else {
-                        null
-                    },
+                dailyWifiBudgetMb = NetworkBudgetCodec.decode(
+                    prefs[Keys.WIFI_BUDGET_CONFIG_V1],
+                    prefs[Keys.DAILY_WIFI_BUDGET_MB] ?: defaults.dailyWifiBudgetMb,
+                ).budgetMb,
+                dailyCellularBudgetMb = NetworkBudgetCodec.decode(
+                    prefs[Keys.CELLULAR_BUDGET_CONFIG_V1],
+                    prefs[Keys.DAILY_CELLULAR_BUDGET_MB] ?: defaults.dailyCellularBudgetMb,
+                ).budgetMb,
+                wifiBudget = NetworkBudgetCodec.decode(
+                    prefs[Keys.WIFI_BUDGET_CONFIG_V1],
+                    prefs[Keys.DAILY_WIFI_BUDGET_MB] ?: defaults.dailyWifiBudgetMb,
                 ),
-                activeSmartScenario = prefs[Keys.ACTIVE_SMART_SCENARIO]?.let { raw ->
-                    SmartScenario.entries.firstOrNull { it.name == raw }
-                },
+                cellularBudget = NetworkBudgetCodec.decode(
+                    prefs[Keys.CELLULAR_BUDGET_CONFIG_V1],
+                    prefs[Keys.DAILY_CELLULAR_BUDGET_MB] ?: defaults.dailyCellularBudgetMb,
+                ),
+                scenarioCustomApps = legacyCustomApps,
+                smartModesConfig = resolvedSmartModes,
+                activeSmartScenario = activeScenario,
+                activeSmartModeId = activeModeId,
+                activeModeTriggerSource = triggerSource,
                 preferredUnit = preferredUnit,
                 appLanguage = resolveStoredLanguage(prefs[Keys.APP_LANGUAGE], systemPerAppLanguage),
                 themeMode = ThemeMode.fromCode(prefs[Keys.THEME_MODE]),

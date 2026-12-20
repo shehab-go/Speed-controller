@@ -1,6 +1,5 @@
-Cập nhật v1.2.1-alpha.6:
-• Chế độ Thông minh 1 chạm (Tự động, Tiết kiệm, Ping Game, Ban đêm) + tùy chỉnh ứng dụng
-• Bảo vệ dữ liệu ngày trong tab Mạng (80% → 1 Mbps, 100% → 300 Kbps)
-• Thống kê top ứng dụng 7 ngày & phát hiện hao hụt ngầm khi tắt màn hình
-• Nâng cấp Ô Cài Đặt Nhanh và công cụ Đo tốc độ tích hợp
-• Hỗ trợ 22 ngôn ngữ toàn cầu và tối ưu Giao diện Tối
+v1.2.1-alpha.7:
+• Quy tắc tốc độ theo mạng (Tất cả / Wi-Fi / Di động) & thao tác hàng loạt
+• Trình chỉnh sửa Chế độ thông minh: tốc độ chung/từng ứng dụng, tối đa 3 chế độ riêng, lịch trình & tự bật trên dữ liệu di động
+• Bảo vệ dữ liệu thông minh: chu kỳ ngày/tuần/tháng, hạn mức MB/GB, ngắt ở 100%, miễn trừ khẩn cấp, +100 MB & cảnh báo nền
+• Đồng bộ giao diện 1:1 Cài đặt & Ngôn ngữ

@@ -1,6 +1,5 @@
-Update sa v1.2.1-alpha.6:
-• Isang-tap na Smart Modes (Auto, Smart Tipid, Gaming Ping, Night Mode) + custom na app
-• Bantay sa Arawang Data sa Mga Network (80% → 1 Mbps, 100% → 300 Kbps)
-• Pinakagamit na app (7 araw) at pagtuklas sa nakatagong konsumo habang naka-off
-• Pinahusay na Quick Settings Tile at built-in na Speed Test
-• Suporta sa 22 wika at mas maayos na Dark Mode
+v1.2.1-alpha.7:
+• Bilis ng app bawat network (Lahat / Wi-Fi / Mobile Data) at batch controls
+• Buong Smart Modes editor: custom na bilis, hanggang 3 custom mode, iskedyul at auto-trigger sa mobile data
+• Smart Data Budget Guard: arawan/lingguhan/buwanan, custom MB/GB, putol sa 100%, emergency exempt apps, +100 MB boost at alerto sa background
+• Mas maayos at pantay na 1:1 UI sa Settings at Wika

@@ -1,6 +1,5 @@
-Pembaruan v1.2.1-alpha.6:
-• Mode Pintar sekali ketuk (Otomatis, Hemat Pintar, Ping Game, Mode Malam) + kustomisasi aplikasi
-• Penjaga Data Harian terintegrasi di Jaringan (80% → 1 Mbps, 100% → 300 Kbps)
-• Monitor aplikasi teratas 7 hari & deteksi konsumsi tersembunyi saat layar mati
-• Ubin Setelan Cepat yang disempurnakan & Tes Kecepatan bawaan
-• Dukungan 22 bahasa global dan penyempurnaan Mode Gelap
+v1.2.1-alpha.7:
+• Aturan kecepatan per aplikasi & jaringan (Semua / Wi-Fi / Seluler) + kontrol massal
+• Editor Mode Pintar lengkap: kecepatan global & per aplikasi, hingga 3 mode kustom, jadwal & pemicu otomatis seluler
+• Penjaga Kuota Pintar: siklus harian/mingguan/bulanan, batas MB/GB kustom, putus 100%, aplikasi darurat, +100 MB & peringatan latar
+• UI Pengaturan & Bahasa lebih selaras 1:1

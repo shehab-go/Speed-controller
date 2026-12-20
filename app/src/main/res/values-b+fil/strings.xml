@@ -508,4 +508,65 @@
     <string name="settings_scenario_apps_saved">Nai-save ang mga app sa smart mode</string>
     <string name="settings_scenario_reset_auto_msg">Naibalik ang mode sa awtomatikong pagtukoy</string>
     <string name="action_save">I-save</string>
+    <string name="rule_scope_all">Lahat</string>
+    <string name="rule_scope_wifi">Wi-Fi</string>
+    <string name="rule_scope_cellular">Mobile</string>
+    <string name="app_status_split_networks">Custom bawat network</string>
+
+    <string name="smart_mode_custom_default_name">Custom Mode</string>
+    <string name="smart_mode_new_btn">+ Bago</string>
+    <string name="smart_mode_tab_rules">Tuntunin</string>
+    <string name="smart_mode_tab_apps">Apps</string>
+    <string name="smart_mode_tab_auto">Auto</string>
+    <string name="smart_mode_save_count_fmt">I-save (%1$d)</string>
+    <string name="smart_mode_summary_speed_fmt">%1$s · %2$s</string>
+    <string name="smart_mode_name_hint">Pangalan (hal. Trabaho)</string>
+    <string name="smart_mode_global_speed">Global Speed</string>
+    <string name="smart_mode_capture_current">Kopyahin</string>
+    <string name="smart_mode_network_scope">Network Scope</string>
+    <string name="smart_mode_default_app_speed">Default:</string>
+    <string name="smart_mode_schedule_title">Iskedyul</string>
+    <string name="smart_mode_schedule_desc">Awtomatikong bubukas sa oras na pinili at babalik sa Auto.</string>
+    <string name="smart_mode_schedule_start">Simula</string>
+    <string name="smart_mode_schedule_end">Tapos</string>
+    <string name="smart_mode_auto_cellular_title">Auto sa Mobile Data</string>
+    <string name="smart_mode_auto_cellular_desc">Lumilipat sa mode na ito sa data at bumabalik sa Auto sa Wi-Fi.</string>
+    <string name="smart_mode_remove_app">Alisin</string>
+    <string name="smart_mode_create_title">Bagong Mode</string>
+    <string name="smart_mode_copy_current_toggle">Kopyahin ang kasalukuyang bilis at rules</string>
+    <string name="smart_mode_create_action">Gawin</string>
+    <string name="smart_mode_delete_title">Burahin ang mode?</string>
+    <string name="smart_mode_delete_desc">Permanenteng mabubura ang mode na ito.</string>
+    <string name="smart_mode_delete_action">Burahin</string>
+    <string name="smart_mode_deleted_msg">Nabura na ang mode.</string>
+    <string name="smart_mode_captured_msg">Nakopya ang kasalukuyang setup.</string>
+
+    <string name="action_customize">Custom</string>
+    <string name="budget_configure_btn">Ayusin</string>
+    <string name="budget_sheet_title_wifi">Wi-Fi Guard</string>
+    <string name="budget_sheet_title_cellular">Mobile Data Guard</string>
+    <string name="budget_remaining_fmt">Natitira: %1$s</string>
+    <string name="budget_pace_safe_fmt">Safe: %1$s/araw (%2$d araw)</string>
+    <string name="budget_pace_over_fmt">Lagpas: %1$s/araw (%2$d araw)</string>
+    <string name="budget_reset_counter">I-reset</string>
+    <string name="budget_extend_100mb">+100 MB</string>
+    <string name="budget_cycle_label">Cycle</string>
+    <string name="budget_cycle_daily">Araw-araw</string>
+    <string name="budget_cycle_weekly">Lingguhan</string>
+    <string name="budget_cycle_monthly">Buwanan</string>
+    <string name="budget_reset_day_fmt">Reset day: %1$d</string>
+    <string name="budget_custom_size_label">Custom Limit</string>
+    <string name="budget_custom_size_hint">hal. 15</string>
+    <string name="budget_offset_label">Nagamit na dati (MB)</string>
+    <string name="budget_warning_rule_label">Babala</string>
+    <string name="budget_exceeded_rule_label" formatted="false">Kapag 100%</string>
+    <string name="budget_action_alert_only">Alert Lang</string>
+    <string name="budget_action_block">Putulin (0)</string>
+    <string name="budget_override_unlimited_label" formatted="false">I-limit din ang Unlimited (∞) apps sa 100%</string>
+    <string name="budget_exempt_apps_title">Emergency Apps</string>
+    <string name="budget_exempt_apps_desc_fmt">%1$d app ay nasa 300 Kbps</string>
+    <string name="budget_top_apps_title">Pinakamalakas</string>
+    <string name="budget_alert_channel_name">Data Alerts</string>
+    <string name="budget_alert_warning_title">Malapit na sa limit</string>
+    <string name="budget_alert_exceeded_title">Naabot na ang limit</string>
 </resources>

@@ -508,4 +508,65 @@
     <string name="settings_scenario_apps_saved">تم حفظ تطبيقات الوضع الذكي</string>
     <string name="settings_scenario_reset_auto_msg">تمت استعادة الاختيار التلقائي للوضع</string>
     <string name="action_save">حفظ</string>
+    <string name="rule_scope_all">كل الشبكات</string>
+    <string name="rule_scope_wifi">Wi-Fi</string>
+    <string name="rule_scope_cellular">البيانات</string>
+    <string name="app_status_split_networks">مخصّص حسب الشبكة</string>
+
+    <string name="smart_mode_custom_default_name">وضع مخصّص</string>
+    <string name="smart_mode_new_btn">+ جديد</string>
+    <string name="smart_mode_tab_rules">القواعد</string>
+    <string name="smart_mode_tab_apps">التطبيقات</string>
+    <string name="smart_mode_tab_auto">الأتمتة</string>
+    <string name="smart_mode_save_count_fmt">حفظ (%1$d)</string>
+    <string name="smart_mode_summary_speed_fmt">%1$s · %2$s</string>
+    <string name="smart_mode_name_hint">اسم الوضع (مثل: العمل، الدراسة)</string>
+    <string name="smart_mode_global_speed">السرعة العامة</string>
+    <string name="smart_mode_capture_current">التقاط الحالية</string>
+    <string name="smart_mode_network_scope">نطاق الشبكة</string>
+    <string name="smart_mode_default_app_speed">الافتراضي للمضاف:</string>
+    <string name="smart_mode_schedule_title">جدولة زمنية</string>
+    <string name="smart_mode_schedule_desc">تفعيل الوضع تلقائياً في وقت محدد والعودة لتلقائي بعدها.</string>
+    <string name="smart_mode_schedule_start">البدء</string>
+    <string name="smart_mode_schedule_end">الانتهاء</string>
+    <string name="smart_mode_auto_cellular_title">تفعيل على البيانات</string>
+    <string name="smart_mode_auto_cellular_desc">يعمل تلقائياً على بيانات الهاتف ويعود لتلقائي عند اتصال Wi-Fi.</string>
+    <string name="smart_mode_remove_app">إزالة</string>
+    <string name="smart_mode_create_title">وضع مخصّص جديد</string>
+    <string name="smart_mode_copy_current_toggle">نسخ السرعة وقواعد التطبيقات الحالية</string>
+    <string name="smart_mode_create_action">إنشاء</string>
+    <string name="smart_mode_delete_title">حذف الوضع؟</string>
+    <string name="smart_mode_delete_desc">سيتم حذف هذا الوضع المخصّص نهائياً.</string>
+    <string name="smart_mode_delete_action">حذف</string>
+    <string name="smart_mode_deleted_msg">تم حذف الوضع المخصّص.</string>
+    <string name="smart_mode_captured_msg">تم التقاط الإعدادات الحالية.</string>
+
+    <string name="action_customize">تخصيص</string>
+    <string name="budget_configure_btn">إعدادات</string>
+    <string name="budget_sheet_title_wifi">حارس باقة Wi-Fi</string>
+    <string name="budget_sheet_title_cellular">حارس باقة الجوال</string>
+    <string name="budget_remaining_fmt">المتبقي: %1$s</string>
+    <string name="budget_pace_safe_fmt">المعدل الآمن: %1$s/يوم (متبقي %2$d يوم)</string>
+    <string name="budget_pace_over_fmt">تجاوزت المعدل اليومي: %1$s/يوم (%2$d يوم متبقي)</string>
+    <string name="budget_reset_counter">تصفير العداد</string>
+    <string name="budget_extend_100mb">+100 MB</string>
+    <string name="budget_cycle_label">دورة الباقة</string>
+    <string name="budget_cycle_daily">يومي</string>
+    <string name="budget_cycle_weekly">أسبوعي</string>
+    <string name="budget_cycle_monthly">شهري</string>
+    <string name="budget_reset_day_fmt">يوم التجديد: %1$d</string>
+    <string name="budget_custom_size_label">حجم باقة مخصّص</string>
+    <string name="budget_custom_size_hint">مثل: 15</string>
+    <string name="budget_offset_label">المستهلك مسبقاً قبل الآن (MB)</string>
+    <string name="budget_warning_rule_label">عتبة وإجراء التحذير</string>
+    <string name="budget_exceeded_rule_label" formatted="false">الإجراء عند الوصول لـ 100%</string>
+    <string name="budget_action_alert_only">تنبيه فقط</string>
+    <string name="budget_action_block">قطع (0)</string>
+    <string name="budget_override_unlimited_label" formatted="false">تطبيق التقييد على التطبيقات المفتوحة ∞ أيضاً</string>
+    <string name="budget_exempt_apps_title">تطبيقات طوارئ مستثناة</string>
+    <string name="budget_exempt_apps_desc_fmt">%1$d تطبيقات تبقى على 300 Kbps</string>
+    <string name="budget_top_apps_title">الأكثر استهلاكاً في الدورة</string>
+    <string name="budget_alert_channel_name">تنبيهات حارس الباقة</string>
+    <string name="budget_alert_warning_title">اقتربت من حد الباقة</string>
+    <string name="budget_alert_exceeded_title">تم استنفاد حد الباقة</string>
 </resources>

@@ -1,5 +1,6 @@
 ﻿package com.shehabgo.speedinternet.feature.apps
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -94,6 +95,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -102,7 +104,10 @@ import com.shehabgo.speedinternet.R
 import com.shehabgo.speedinternet.core.data.InstalledAppsRepository
 import com.shehabgo.speedinternet.core.model.AppCategory
 import com.shehabgo.speedinternet.core.model.AppFilterMode
+import com.shehabgo.speedinternet.core.model.AppRuleScope
 import com.shehabgo.speedinternet.core.model.AppThrottleRule
+import com.shehabgo.speedinternet.core.model.LimitPair
+import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.SpeedFormatter
 import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.ui.components.DefaultStepperTiers
@@ -396,8 +401,14 @@ fun AppsScreen(
                         ) {
                             CategoryBatchActionCard(
                                 category = uiState.selectedCategory,
-                                onBatchSelect = { selection ->
-                                    onEvent(AppsEvent.OnBatchSetCategorySelection(uiState.selectedCategory, selection))
+                                onBatchSelect = { selection, scope ->
+                                    onEvent(
+                                        AppsEvent.OnBatchSetCategorySelection(
+                                            uiState.selectedCategory,
+                                            selection,
+                                            scope,
+                                        ),
+                                    )
                                 },
                             )
                         }
@@ -440,6 +451,7 @@ fun AppsScreen(
                             rule = rule,
                             filterMode = uiState.filterMode,
                             preferredUnit = uiState.preferredUnit,
+                            currentTransport = uiState.currentTransport,
                             perAppCustomSupported = uiState.perAppCustomSupported,
                             loadIcon = loadIcon,
                             onToggleSelection = {
@@ -490,17 +502,21 @@ fun AppsScreen(
                     currentDlBps = app.customDownloadBytesPerSec,
                     isUnlimitedOverride = app.isUnlimitedOverride,
                     isBlocked = app.isBlocked,
+                    unifiedLimit = app.unifiedLimit,
+                    wifiLimit = app.wifiLimit,
+                    cellularLimit = app.cellularLimit,
+                    currentTransport = uiState.currentTransport,
                     unit = uiState.preferredUnit,
                     dlInput = uiState.dlInput,
                     ulInput = uiState.ulInput,
                     hasError = uiState.inputError,
-                    onSelect = { selection ->
-                        onEvent(AppsEvent.OnSetAppSpeedSelection(app.packageName, selection))
+                    onSelect = { selection, scope ->
+                        onEvent(AppsEvent.OnSetAppSpeedSelection(app.packageName, selection, scope))
                         onEvent(AppsEvent.OnDismissPerAppLimitEditor)
                     },
                     onDlChanged = { onEvent(AppsEvent.OnDlInputChanged(it)) },
                     onUlChanged = { onEvent(AppsEvent.OnUlInputChanged(it)) },
-                    onApplyManual = { onEvent(AppsEvent.OnApplyPerAppLimit) },
+                    onApplyManual = { scope -> onEvent(AppsEvent.OnApplyPerAppLimit(scope)) },
                     onDismiss = { onEvent(AppsEvent.OnDismissPerAppLimitEditor) },
                 )
             }
@@ -572,7 +588,9 @@ fun AppsScreen(
                     showOfflineSystemApps = uiState.showOfflineSystemApps,
                     filterModes = filterModes,
                     onFilterModeChange = { onEvent(AppsEvent.OnFilterModeChanged(it)) },
-                    onBatchApplyToSelected = { onEvent(AppsEvent.OnBatchSetSelectedAppsSelection(it)) },
+                    onBatchApplyToSelected = { selection, scope ->
+                        onEvent(AppsEvent.OnBatchSetSelectedAppsSelection(selection, scope))
+                    },
                     onQuickSelectCategory = { cat, modOnly ->
                         onEvent(AppsEvent.OnQuickSelectCategory(cat, modOnly))
                     },
@@ -686,7 +704,7 @@ private fun CategoryTabsRow(
 @Composable
 private fun CategoryBatchActionCard(
     category: AppCategory,
-    onBatchSelect: (AppSpeedSelection) -> Unit,
+    onBatchSelect: (AppSpeedSelection, AppRuleScope) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -695,6 +713,7 @@ private fun CategoryBatchActionCard(
     val openLabel = stringResource(R.string.stepper_open)
     var batchDlMbps by remember(category) { mutableStateOf(1f) }
     var batchUlMbps by remember(category) { mutableStateOf(0.5f) }
+    var batchScope by remember(category) { mutableStateOf(AppRuleScope.ALL) }
 
     val categoryName = when (category) {
         AppCategory.ALL -> stringResource(R.string.category_all)
@@ -758,6 +777,16 @@ private fun CategoryBatchActionCard(
                 color = scheme.onSurfaceVariant,
             )
 
+            DsSegmentedPillRow(
+                items = listOf(
+                    AppRuleScope.ALL to stringResource(R.string.rule_scope_all),
+                    AppRuleScope.WIFI to stringResource(R.string.rule_scope_wifi),
+                    AppRuleScope.CELLULAR to stringResource(R.string.rule_scope_cellular),
+                ),
+                selectedItem = batchScope,
+                onSelect = { batchScope = it },
+            )
+
             SpeedTierStepperControls(
                 currentDlMbps = batchDlMbps,
                 onSpeedChange = { dl, ul ->
@@ -794,7 +823,7 @@ private fun CategoryBatchActionCard(
             Button(
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onBatchSelect(stepperMbpsToAppSpeedSelection(batchDlMbps, batchUlMbps))
+                    onBatchSelect(stepperMbpsToAppSpeedSelection(batchDlMbps, batchUlMbps), batchScope)
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = batchBtnBg,
@@ -829,7 +858,7 @@ private fun CategoryBatchActionCard(
                 Surface(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onBatchSelect(AppSpeedSelection.FollowGlobal)
+                        onBatchSelect(AppSpeedSelection.FollowGlobal, batchScope)
                     },
                     interactionSource = autoInteraction,
                     shape = Radius400,
@@ -857,7 +886,7 @@ private fun CategoryBatchActionCard(
                 Surface(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onBatchSelect(AppSpeedSelection.Unlimited)
+                        onBatchSelect(AppSpeedSelection.Unlimited, batchScope)
                     },
                     interactionSource = openInteraction,
                     shape = Radius400,
@@ -885,7 +914,7 @@ private fun CategoryBatchActionCard(
                 Surface(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onBatchSelect(AppSpeedSelection.Blocked)
+                        onBatchSelect(AppSpeedSelection.Blocked, batchScope)
                     },
                     interactionSource = blockInteraction,
                     shape = Radius400,
@@ -925,11 +954,15 @@ internal fun QuickSpeedPickerSheet(
     dlInput: String,
     ulInput: String,
     hasError: Boolean,
-    onSelect: (AppSpeedSelection) -> Unit,
+    onSelect: (AppSpeedSelection, AppRuleScope) -> Unit,
     onDlChanged: (String) -> Unit,
     onUlChanged: (String) -> Unit,
-    onApplyManual: () -> Unit,
+    onApplyManual: (AppRuleScope) -> Unit,
     onDismiss: () -> Unit,
+    unifiedLimit: LimitPair? = null,
+    wifiLimit: LimitPair? = null,
+    cellularLimit: LimitPair? = null,
+    currentTransport: NetworkTransport = NetworkTransport.WIFI,
 ) {
     val haptics = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
@@ -944,20 +977,52 @@ internal fun QuickSpeedPickerSheet(
     val openLabel = stringResource(R.string.stepper_open)
     val blockedLabel = stringResource(R.string.stepper_blocked)
 
-    val initialDlMbps = remember(currentDlBps, isBlocked, isUnlimitedOverride) {
+    val hasSplit = wifiLimit != null || cellularLimit != null
+    var selectedScope by remember(appName, hasSplit, currentTransport) {
+        mutableStateOf(
+            if (hasSplit) {
+                if (currentTransport == NetworkTransport.CELLULAR) AppRuleScope.CELLULAR else AppRuleScope.WIFI
+            } else {
+                AppRuleScope.ALL
+            },
+        )
+    }
+
+    val effectiveUnified = unifiedLimit ?: if (!hasSplit && (currentDlBps != null || isBlocked || isUnlimitedOverride)) {
         when {
-            isBlocked -> STEPPER_MBPS_BLOCKED
-            isUnlimitedOverride -> STEPPER_MBPS_UNLIMITED
-            currentDlBps != null && currentDlBps > 0L -> (currentDlBps / 125_000f).coerceIn(0.3f, 100f)
+            isBlocked -> LimitPair(SpeedUnit.BLOCKED, SpeedUnit.BLOCKED)
+            isUnlimitedOverride -> LimitPair(SpeedUnit.UNLIMITED, SpeedUnit.UNLIMITED)
+            else -> LimitPair(currentDlBps ?: 0L, ((currentDlBps ?: 0L) * 0.5).toLong())
+        }
+    } else {
+        null
+    }
+    val scopeLimit: LimitPair? = when (selectedScope) {
+        AppRuleScope.ALL -> effectiveUnified
+        AppRuleScope.WIFI -> wifiLimit ?: effectiveUnified
+        AppRuleScope.CELLULAR -> cellularLimit ?: effectiveUnified
+    }
+    val scopeIsBlocked = scopeLimit != null &&
+        (scopeLimit.downloadBytesPerSec == SpeedUnit.BLOCKED || scopeLimit.uploadBytesPerSec == SpeedUnit.BLOCKED)
+    val scopeIsUnlimited = scopeLimit != null &&
+        scopeLimit.downloadBytesPerSec == SpeedUnit.UNLIMITED &&
+        scopeLimit.uploadBytesPerSec == SpeedUnit.UNLIMITED
+    val scopeDlBps = scopeLimit?.downloadBytesPerSec?.takeIf { !scopeIsBlocked && !scopeIsUnlimited }
+    val isGlobalSelected = scopeLimit == null
+
+    val initialDlMbps = remember(scopeDlBps, scopeIsBlocked, scopeIsUnlimited) {
+        when {
+            scopeIsBlocked -> STEPPER_MBPS_BLOCKED
+            scopeIsUnlimited -> STEPPER_MBPS_UNLIMITED
+            scopeDlBps != null && scopeDlBps > 0L -> (scopeDlBps / 125_000f).coerceIn(0.3f, 100f)
             else -> 1f
         }
     }
-    var draftDlMbps by remember(appName, currentDlBps, isBlocked, isUnlimitedOverride) { mutableStateOf(initialDlMbps) }
-    var draftUlMbps by remember(appName, currentDlBps, isBlocked, isUnlimitedOverride) {
+    var draftDlMbps by remember(appName, selectedScope, scopeLimit) { mutableStateOf(initialDlMbps) }
+    var draftUlMbps by remember(appName, selectedScope, scopeLimit) {
         mutableStateOf(if (initialDlMbps > 0f) initialDlMbps * 0.5f else initialDlMbps)
     }
 
-    val isGlobalSelected = currentDlBps == null && !isBlocked && !isUnlimitedOverride
     val draftLabel = formatStepperSpeedLabel(draftDlMbps, openLabel, blockedLabel)
 
     ModalBottomSheet(
@@ -1010,6 +1075,17 @@ internal fun QuickSpeedPickerSheet(
 
             PocketHairlineDivider()
 
+            // Per-Network Rule Scope: All Networks · Wi-Fi · Mobile Data
+            DsSegmentedPillRow(
+                items = listOf(
+                    AppRuleScope.ALL to stringResource(R.string.rule_scope_all),
+                    AppRuleScope.WIFI to (stringResource(R.string.rule_scope_wifi) + if (wifiLimit != null) " •" else ""),
+                    AppRuleScope.CELLULAR to (stringResource(R.string.rule_scope_cellular) + if (cellularLimit != null) " •" else ""),
+                ),
+                selectedItem = selectedScope,
+                onSelect = { selectedScope = it },
+            )
+
             // Quick Mode Row: Auto (Follow Global) · Open ∞ (Unlimited) · Block
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1028,7 +1104,7 @@ internal fun QuickSpeedPickerSheet(
                     idleIconTint = scheme.onSurfaceVariant,
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelect(AppSpeedSelection.FollowGlobal)
+                        onSelect(AppSpeedSelection.FollowGlobal, selectedScope)
                     },
                     modifier = Modifier.weight(1f),
                 )
@@ -1036,14 +1112,14 @@ internal fun QuickSpeedPickerSheet(
                 QuickModeOptionPill(
                     label = stringResource(R.string.tier_unlimited_title),
                     iconRes = R.drawable.ic_speed,
-                    selected = isUnlimitedOverride,
+                    selected = scopeIsUnlimited,
                     selectedBg = scheme.tertiaryContainer,
                     selectedInk = unlimitedInk,
                     idleInk = unlimitedInk,
                     idleIconTint = unlimitedInk,
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelect(AppSpeedSelection.Unlimited)
+                        onSelect(AppSpeedSelection.Unlimited, selectedScope)
                     },
                     modifier = Modifier.weight(1f),
                 )
@@ -1051,14 +1127,14 @@ internal fun QuickSpeedPickerSheet(
                 QuickModeOptionPill(
                     label = stringResource(R.string.tier_blocked_title),
                     iconRes = R.drawable.ic_close,
-                    selected = isBlocked,
+                    selected = scopeIsBlocked,
                     selectedBg = scheme.errorContainer,
                     selectedInk = destructiveInk,
                     idleInk = destructiveInk,
                     idleIconTint = destructiveInk,
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelect(AppSpeedSelection.Blocked)
+                        onSelect(AppSpeedSelection.Blocked, selectedScope)
                     },
                     modifier = Modifier.weight(1f),
                 )
@@ -1119,7 +1195,7 @@ internal fun QuickSpeedPickerSheet(
                     Button(
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelect(stepperMbpsToAppSpeedSelection(draftDlMbps, draftUlMbps))
+                            onSelect(stepperMbpsToAppSpeedSelection(draftDlMbps, draftUlMbps), selectedScope)
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = applyBtnBg,
@@ -1221,7 +1297,7 @@ internal fun QuickSpeedPickerSheet(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Button(
-                            onClick = onApplyManual,
+                            onClick = { onApplyManual(selectedScope) },
                             shape = Radius400,
                             modifier = Modifier.minimumInteractiveComponentSize(),
                         ) {
@@ -1375,7 +1451,7 @@ private fun AppSelectionBottomSheet(
     showOfflineSystemApps: Boolean,
     filterModes: List<Pair<AppFilterMode, Int>>,
     onFilterModeChange: (AppFilterMode) -> Unit,
-    onBatchApplyToSelected: (AppSpeedSelection) -> Unit,
+    onBatchApplyToSelected: (AppSpeedSelection, AppRuleScope) -> Unit,
     onQuickSelectCategory: (AppCategory?, Boolean) -> Unit,
     onClearSelection: () -> Unit,
     onToggleOfflineSystemApps: (Boolean) -> Unit,
@@ -1390,6 +1466,7 @@ private fun AppSelectionBottomSheet(
 
     var draftDlMbps by remember { mutableStateOf(4f) }
     var draftUlMbps by remember { mutableStateOf(2f) }
+    var selectedBatchScope by remember { mutableStateOf(AppRuleScope.ALL) }
     val draftLabel = formatStepperSpeedLabel(draftDlMbps, openLabel)
 
     val quickSelectCategories = remember {
@@ -1536,6 +1613,16 @@ private fun AppSelectionBottomSheet(
                                 )
                             }
 
+                            DsSegmentedPillRow(
+                                items = listOf(
+                                    AppRuleScope.ALL to stringResource(R.string.rule_scope_all),
+                                    AppRuleScope.WIFI to stringResource(R.string.rule_scope_wifi),
+                                    AppRuleScope.CELLULAR to stringResource(R.string.rule_scope_cellular),
+                                ),
+                                selectedItem = selectedBatchScope,
+                                onSelect = { selectedBatchScope = it },
+                            )
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1545,7 +1632,7 @@ private fun AppSelectionBottomSheet(
                                 Surface(
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onBatchApplyToSelected(AppSpeedSelection.FollowGlobal)
+                                        onBatchApplyToSelected(AppSpeedSelection.FollowGlobal, selectedBatchScope)
                                     },
                                     interactionSource = autoInteraction,
                                     shape = Radius400,
@@ -1574,7 +1661,7 @@ private fun AppSelectionBottomSheet(
                                 Surface(
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onBatchApplyToSelected(AppSpeedSelection.Unlimited)
+                                        onBatchApplyToSelected(AppSpeedSelection.Unlimited, selectedBatchScope)
                                     },
                                     interactionSource = openInteraction,
                                     shape = Radius400,
@@ -1603,7 +1690,7 @@ private fun AppSelectionBottomSheet(
                                 Surface(
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onBatchApplyToSelected(AppSpeedSelection.Blocked)
+                                        onBatchApplyToSelected(AppSpeedSelection.Blocked, selectedBatchScope)
                                     },
                                     interactionSource = blockInteraction,
                                     shape = Radius400,
@@ -1665,7 +1752,7 @@ private fun AppSelectionBottomSheet(
                             Button(
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onBatchApplyToSelected(stepperMbpsToAppSpeedSelection(draftDlMbps, draftUlMbps))
+                                    onBatchApplyToSelected(stepperMbpsToAppSpeedSelection(draftDlMbps, draftUlMbps), selectedBatchScope)
                                 },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = selApplyBg,
@@ -2094,10 +2181,76 @@ private fun BatchSelectionScopeBar(
 }
 
 @Composable
+private fun SplitNetworkMiniBadge(
+    @DrawableRes iconRes: Int,
+    limit: LimitPair?,
+    unit: SpeedUnit,
+    isActiveTransport: Boolean,
+    unlimitedLabel: String,
+    blockedLabel: String,
+    autoLabel: String,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.isDarkSurface
+    val isBlocked = limit != null &&
+        (limit.downloadBytesPerSec == SpeedUnit.BLOCKED || limit.uploadBytesPerSec == SpeedUnit.BLOCKED)
+    val isUnlimited = limit != null &&
+        limit.downloadBytesPerSec == SpeedUnit.UNLIMITED &&
+        limit.uploadBytesPerSec == SpeedUnit.UNLIMITED
+    val isNumeric = limit != null && !isBlocked && !isUnlimited
+
+    val label = when {
+        isBlocked -> blockedLabel
+        isUnlimited -> unlimitedLabel
+        limit != null -> SpeedFormatter.formatRate(
+            bytesPerSec = limit.downloadBytesPerSec,
+            unit = unit,
+            unlimitedLabel = unlimitedLabel,
+            blockedLabel = blockedLabel,
+        )
+        else -> autoLabel
+    }
+
+    val tint = when {
+        !isActiveTransport -> scheme.onSurfaceVariant.copy(alpha = 0.72f)
+        isBlocked -> if (isDark) scheme.onErrorContainer else scheme.error
+        isUnlimited -> if (isDark) scheme.onTertiaryContainer else scheme.tertiary
+        limit != null -> scheme.accentForeground
+        else -> scheme.onSurface
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.let { base ->
+                if (isNumeric) {
+                    base.copy(fontFeatureSettings = "tnum", textDirection = TextDirection.Ltr)
+                } else {
+                    base
+                }
+            },
+            fontWeight = if (isActiveTransport) FontWeight.Bold else FontWeight.Medium,
+            color = tint,
+            maxLines = 1,
+        )
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(12.dp),
+        )
+    }
+}
+
+@Composable
 private fun AppFloatingPillRow(
     rule: AppThrottleRule,
     filterMode: AppFilterMode,
     preferredUnit: SpeedUnit,
+    currentTransport: NetworkTransport,
     perAppCustomSupported: Boolean,
     loadIcon: suspend (String) -> ImageBitmap?,
     onToggleSelection: () -> Unit,
@@ -2294,6 +2447,7 @@ private fun AppFloatingPillRow(
                         stringResource(R.string.apps_status_excluded)
                     filterMode == AppFilterMode.ONLY_SELECTED && !rule.isSelected ->
                         stringResource(R.string.apps_status_not_targeted)
+                    rule.hasNetworkSplit -> stringResource(R.string.app_status_split_networks)
                     isBlocked -> stringResource(R.string.apps_status_blocked)
                     isUnlimited -> stringResource(R.string.apps_status_unlimited)
                     hasCustom -> stringResource(R.string.apps_status_custom)
@@ -2336,35 +2490,64 @@ private fun AppFloatingPillRow(
                         Modifier
                     },
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                        SignalStrengthBars(
-                            level = signalLevel,
-                            isInverted = false,
-                        )
-                        AnimatedContent(
-                            targetState = badgeText,
-                            transitionSpec = {
-                                (fadeIn(tween(MotionTokens.BADGE_TRANSITION_MS)) +
-                                    scaleIn(initialScale = 0.88f, animationSpec = tween(MotionTokens.BADGE_TRANSITION_MS))) togetherWith
-                                    (fadeOut(tween(120)) + scaleOut(targetScale = 0.88f, animationSpec = tween(120)))
-                            },
-                            label = "appSpeedBadge",
-                        ) { animatedBadge ->
-                            Text(
-                                text = animatedBadge,
-                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = if (hasCustom || isUnlimited || isBlocked) FontWeight.Bold else FontWeight.Medium,
-                                color = when {
-                                    isBlocked -> blockedInk
-                                    isUnlimited -> unlimitedInk
-                                    hasCustom -> scheme.accentForeground
-                                    else -> scheme.onSurfaceVariant
-                                },
-                                maxLines = 1,
+                    if (rule.hasNetworkSplit) {
+                        val unlimitedShort = stringResource(R.string.badge_app_unlimited)
+                        val blockedShort = stringResource(R.string.badge_app_blocked)
+                        val autoShort = stringResource(R.string.badge_app_global)
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            SplitNetworkMiniBadge(
+                                iconRes = R.drawable.ic_wifi,
+                                limit = rule.wifiLimit,
+                                unit = preferredUnit,
+                                isActiveTransport = currentTransport == NetworkTransport.WIFI,
+                                unlimitedLabel = unlimitedShort,
+                                blockedLabel = blockedShort,
+                                autoLabel = autoShort,
                             )
+                            SplitNetworkMiniBadge(
+                                iconRes = R.drawable.ic_cellular,
+                                limit = rule.cellularLimit,
+                                unit = preferredUnit,
+                                isActiveTransport = currentTransport == NetworkTransport.CELLULAR,
+                                unlimitedLabel = unlimitedShort,
+                                blockedLabel = blockedShort,
+                                autoLabel = autoShort,
+                            )
+                        }
+                    } else {
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            SignalStrengthBars(
+                                level = signalLevel,
+                                isInverted = false,
+                            )
+                            AnimatedContent(
+                                targetState = badgeText,
+                                transitionSpec = {
+                                    (fadeIn(tween(MotionTokens.BADGE_TRANSITION_MS)) +
+                                        scaleIn(initialScale = 0.88f, animationSpec = tween(MotionTokens.BADGE_TRANSITION_MS))) togetherWith
+                                        (fadeOut(tween(120)) + scaleOut(targetScale = 0.88f, animationSpec = tween(120)))
+                                },
+                                label = "appSpeedBadge",
+                            ) { animatedBadge ->
+                                Text(
+                                    text = animatedBadge,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = if (hasCustom || isUnlimited || isBlocked) FontWeight.Bold else FontWeight.Medium,
+                                    color = when {
+                                        isBlocked -> blockedInk
+                                        isUnlimited -> unlimitedInk
+                                        hasCustom -> scheme.accentForeground
+                                        else -> scheme.onSurfaceVariant
+                                    },
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
 

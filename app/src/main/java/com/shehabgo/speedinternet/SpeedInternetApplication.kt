@@ -5,8 +5,13 @@ import com.shehabgo.speedinternet.core.data.DailyUsageStore
 import com.shehabgo.speedinternet.core.data.InstalledAppsRepository
 import com.shehabgo.speedinternet.core.data.SpeedPreferencesRepository
 import com.shehabgo.speedinternet.core.diagnostics.CrashReporter
+import com.shehabgo.speedinternet.core.model.AppCategorizer
 import com.shehabgo.speedinternet.core.model.AppPreferences
+import com.shehabgo.speedinternet.core.model.NetworkTransport
+import com.shehabgo.speedinternet.core.model.SmartModeTriggerSource
 import com.shehabgo.speedinternet.core.network.NetworkMonitor
+import com.shehabgo.speedinternet.core.network.SmartModeScheduleManager
+import com.shehabgo.speedinternet.core.network.SmartScenarioEngine
 import com.shehabgo.speedinternet.core.network.StandbyNotificationManager
 import com.shehabgo.speedinternet.core.network.VpnStateHolder
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +21,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -60,6 +67,53 @@ class SpeedInternetApplication : Application() {
             networkMonitor.physicalTransportFlow.collect { transport ->
                 VpnStateHolder.setPhysicalTransport(transport)
             }
+        }
+
+        // Sync inexact Smart Mode schedule alarms whenever mode profiles change
+        appScope.launch {
+            preferencesRepository.preferencesFlow
+                .map { it.smartModesConfig }
+                .distinctUntilChanged()
+                .collect { config ->
+                    runCatching {
+                        SmartModeScheduleManager.syncSchedules(applicationContext, config)
+                    }
+                }
+        }
+
+        // Auto-activate/restore Smart Mode when switching between Mobile Data and Wi-Fi
+        appScope.launch {
+            networkMonitor.physicalTransportFlow
+                .distinctUntilChanged()
+                .collect { transport ->
+                    runCatching {
+                        val prefs = preferencesRepository.preferencesFlow.first()
+                        when (transport) {
+                            NetworkTransport.CELLULAR -> {
+                                val triggerMode = prefs.smartModesConfig.cellularTriggerMode()
+                                if (triggerMode != null && prefs.activeSmartModeId == null) {
+                                    val installed = installedAppsRepository.loadLaunchableApps().getOrNull().orEmpty()
+                                    val plan = SmartScenarioEngine.buildPlan(
+                                        profile = triggerMode,
+                                        installedApps = installed,
+                                        categorize = AppCategorizer::categorize,
+                                    )
+                                    preferencesRepository.applySmartScenario(plan, SmartModeTriggerSource.CELLULAR)
+                                }
+                            }
+
+                            NetworkTransport.WIFI -> {
+                                if (prefs.activeSmartModeId != null &&
+                                    prefs.activeModeTriggerSource == SmartModeTriggerSource.CELLULAR
+                                ) {
+                                    preferencesRepository.restoreAutoPersonalMode()
+                                }
+                            }
+
+                            else -> Unit
+                        }
+                    }
+                }
         }
 
         // Keep the optional zero-battery standby notification in sync with prefs, VPN state, and transport

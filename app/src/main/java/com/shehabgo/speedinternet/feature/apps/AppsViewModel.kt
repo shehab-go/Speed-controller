@@ -11,8 +11,11 @@ import com.shehabgo.speedinternet.core.data.SpeedPreferencesRepository
 import com.shehabgo.speedinternet.core.model.AppCategory
 import com.shehabgo.speedinternet.core.model.AppFilterMode
 import com.shehabgo.speedinternet.core.model.AppInfo
+import com.shehabgo.speedinternet.core.model.AppRuleScope
 import com.shehabgo.speedinternet.core.model.AppThrottleRule
 import com.shehabgo.speedinternet.core.model.LimitPair
+import com.shehabgo.speedinternet.core.model.NetworkTransport
+import com.shehabgo.speedinternet.core.model.PerAppLimitsSnapshot
 import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.network.VpnStateHolder
 import com.shehabgo.speedinternet.ui.components.mbpsToBytesPerSec
@@ -41,6 +44,7 @@ sealed interface BatchTarget {
 data class PendingBatchBlock(
     val target: BatchTarget,
     val affectedCount: Int,
+    val scope: AppRuleScope = AppRuleScope.ALL,
 )
 
 @Immutable
@@ -69,6 +73,7 @@ sealed interface AppsUiState {
         val dlInput: String,
         val ulInput: String,
         val inputError: Boolean,
+        val currentTransport: NetworkTransport = NetworkTransport.WIFI,
     ) : AppsUiState
 
     @Immutable
@@ -148,11 +153,22 @@ sealed interface AppsEvent {
     data object OnClearAllSelectedPackages : AppsEvent
     data object OnApplyPendingRoutingChanges : AppsEvent
     data object OnDiscardPendingRoutingChanges : AppsEvent
-    data class OnSetAppSpeedSelection(val packageName: String, val selection: AppSpeedSelection) : AppsEvent
+    data class OnSetAppSpeedSelection(
+        val packageName: String,
+        val selection: AppSpeedSelection,
+        val scope: AppRuleScope = AppRuleScope.ALL,
+    ) : AppsEvent
     data object OnOpenSelectionSheet : AppsEvent
     data object OnDismissSelectionSheet : AppsEvent
-    data class OnBatchSetCategorySelection(val category: AppCategory, val selection: AppSpeedSelection) : AppsEvent
-    data class OnBatchSetSelectedAppsSelection(val selection: AppSpeedSelection) : AppsEvent
+    data class OnBatchSetCategorySelection(
+        val category: AppCategory,
+        val selection: AppSpeedSelection,
+        val scope: AppRuleScope = AppRuleScope.ALL,
+    ) : AppsEvent
+    data class OnBatchSetSelectedAppsSelection(
+        val selection: AppSpeedSelection,
+        val scope: AppRuleScope = AppRuleScope.ALL,
+    ) : AppsEvent
     data object OnConfirmBatchBlock : AppsEvent
     data object OnDismissBatchBlock : AppsEvent
     data object OnUndoLastBatch : AppsEvent
@@ -163,8 +179,8 @@ sealed interface AppsEvent {
     data object OnDismissPerAppLimitEditor : AppsEvent
     data class OnDlInputChanged(val value: String) : AppsEvent
     data class OnUlInputChanged(val value: String) : AppsEvent
-    data object OnApplyPerAppLimit : AppsEvent
-    data object OnResetPerAppLimit : AppsEvent
+    data class OnApplyPerAppLimit(val scope: AppRuleScope = AppRuleScope.ALL) : AppsEvent
+    data class OnResetPerAppLimit(val scope: AppRuleScope = AppRuleScope.ALL) : AppsEvent
     data object OnClearFilters : AppsEvent
     data object OnRetryLoad : AppsEvent
 }
@@ -214,9 +230,10 @@ class AppsViewModel(
         val category: AppCategory,
         val modifiedOnly: Boolean,
         val showOfflineSystem: Boolean,
+        val transport: NetworkTransport,
     )
 
-    private var lastBatchBackup: Map<String, LimitPair>? = null
+    private var lastBatchBackup: PerAppLimitsSnapshot? = null
 
     private val _effects = MutableSharedFlow<AppsEffect>(extraBufferCapacity = 8)
     val effects: SharedFlow<AppsEffect> = _effects.asSharedFlow()
@@ -226,8 +243,14 @@ class AppsViewModel(
     val uiState: StateFlow<AppsUiState> = combine(
         loadState,
         preferencesRepository.preferencesFlow,
-        combine(searchQuery, selectedCategory, showModifiedOnly, showOfflineSystemApps) { q, c, m, s ->
-            FilterInputs(q, c, m, s)
+        combine(
+            searchQuery,
+            selectedCategory,
+            showModifiedOnly,
+            showOfflineSystemApps,
+            vpnStateHolder.physicalTransport,
+        ) { q, c, m, s, t ->
+            FilterInputs(q, c, m, s, t)
         },
         editorDraft,
         routingDraft,
@@ -236,12 +259,15 @@ class AppsViewModel(
         val category = filters.category
         val modifiedOnly = filters.modifiedOnly
         val showOfflineSys = filters.showOfflineSystem
+        val transport = filters.transport
         when (load) {
             LoadState.Loading -> AppsUiState.Loading
             LoadState.Failed -> AppsUiState.Error
             is LoadState.Loaded -> {
                 val effectiveMode = rDraft?.filterMode ?: prefs.filterMode
                 val effectiveSelected = rDraft?.selectedPackages ?: prefs.selectedPackages
+                val customizedSet = prefs.allCustomizedAppPackages()
+                val effectiveLimitsMap = prefs.effectivePerAppLimits(transport)
 
                 val pendingCount = if (rDraft == null) {
                     0
@@ -253,11 +279,11 @@ class AppsViewModel(
                 }
 
                 val installedPkgSet = load.apps.mapTo(HashSet(load.apps.size)) { it.packageName }
-                val modifiedCount = prefs.perAppLimits.keys.count { it in installedPkgSet }
+                val modifiedCount = customizedSet.count { it in installedPkgSet }
                 val categoryCounts = buildMap<AppCategory, Int> {
                     load.apps.forEach { app ->
                         val appCat = categorizeApp(app)
-                        val hasCustomRule = app.packageName in prefs.perAppLimits
+                        val hasCustomRule = app.packageName in customizedSet
                         val hiddenOffline = !showOfflineSys &&
                             appCat != AppCategory.SYSTEM &&
                             !hasCustomRule &&
@@ -273,7 +299,7 @@ class AppsViewModel(
                 val filtered = load.apps
                     .filter { app ->
                         val appCat = categorizeApp(app)
-                        val hasCustomRule = app.packageName in prefs.perAppLimits
+                        val hasCustomRule = app.packageName in customizedSet
                         val hideOfflineUtility = !showOfflineSys &&
                             trimmed.isEmpty() &&
                             !modifiedOnly &&
@@ -294,20 +320,24 @@ class AppsViewModel(
                         inCategory && matchesSearch
                     }
                     .map { app ->
-                        val custom = prefs.perAppLimits[app.packageName]
+                        val pkg = app.packageName
+                        val effectiveCustom = effectiveLimitsMap[pkg]
                         AppThrottleRule(
-                            packageName = app.packageName,
+                            packageName = pkg,
                             uid = app.uid,
                             displayName = app.displayName,
                             isSystemApp = app.isSystemApp,
-                            isSelected = app.packageName in effectiveSelected,
+                            isSelected = pkg in effectiveSelected,
                             category = categorizeApp(app),
-                            customDownloadBytesPerSec = custom?.downloadBytesPerSec,
-                            customUploadBytesPerSec = custom?.uploadBytesPerSec,
+                            customDownloadBytesPerSec = effectiveCustom?.downloadBytesPerSec,
+                            customUploadBytesPerSec = effectiveCustom?.uploadBytesPerSec,
+                            unifiedLimit = prefs.perAppLimits[pkg],
+                            wifiLimit = prefs.perAppWifiLimits[pkg],
+                            cellularLimit = prefs.perAppCellularLimits[pkg],
                         )
                     }
                     .sortedWith(
-                        compareByDescending<AppThrottleRule> { it.isBlocked || it.customDownloadBytesPerSec != null }
+                        compareByDescending<AppThrottleRule> { it.hasAnyCustomRule }
                             .thenBy { it.isSystemApp }
                             .thenBy { it.displayName.lowercase() },
                     )
@@ -338,6 +368,7 @@ class AppsViewModel(
                     dlInput = draft.dlInput,
                     ulInput = draft.ulInput,
                     inputError = draft.inputError,
+                    currentTransport = transport,
                 )
             }
         }
@@ -384,7 +415,11 @@ class AppsViewModel(
 
             is AppsEvent.OnSetAppSpeedSelection -> {
                 viewModelScope.launch {
-                    preferencesRepository.setPerAppLimit(event.packageName, event.selection.toLimitPair())
+                    preferencesRepository.setPerAppLimit(
+                        packageName = event.packageName,
+                        limit = event.selection.toLimitPair(),
+                        scope = event.scope,
+                    )
                 }
             }
 
@@ -407,6 +442,7 @@ class AppsViewModel(
                             pendingBatchBlock = PendingBatchBlock(
                                 target = BatchTarget.Category(event.category),
                                 affectedCount = targets.size,
+                                scope = event.scope,
                             ),
                         )
                     }
@@ -415,12 +451,13 @@ class AppsViewModel(
                         packageNames = targets.map { it.packageName },
                         selection = event.selection,
                         target = BatchTarget.Category(event.category),
+                        scope = event.scope,
                     )
                 }
             }
 
             is AppsEvent.OnBatchSetSelectedAppsSelection -> {
-                handleBatchSetSelectedAppsSelection(event.selection)
+                handleBatchSetSelectedAppsSelection(event.selection, event.scope)
             }
 
             AppsEvent.OnConfirmBatchBlock -> {
@@ -429,13 +466,18 @@ class AppsViewModel(
                 when (val target = pending.target) {
                     is BatchTarget.Category -> {
                         val packages = targetAppsForCategory(target.category).map { it.packageName }
-                        executeBatchPackagesSelection(packages, AppSpeedSelection.Blocked, target)
+                        executeBatchPackagesSelection(packages, AppSpeedSelection.Blocked, target, pending.scope)
                     }
                     BatchTarget.SelectedApps -> {
                         viewModelScope.launch {
                             val prefs = preferencesRepository.preferencesFlow.first()
                             val selected = (routingDraft.value?.selectedPackages ?: prefs.selectedPackages).toList()
-                            executeBatchPackagesSelection(selected, AppSpeedSelection.Blocked, BatchTarget.SelectedApps)
+                            executeBatchPackagesSelection(
+                                selected,
+                                AppSpeedSelection.Blocked,
+                                BatchTarget.SelectedApps,
+                                pending.scope,
+                            )
                         }
                     }
                 }
@@ -465,7 +507,7 @@ class AppsViewModel(
                 editorDraft.update { it.copy(isResetAllDialogOpen = false) }
                 viewModelScope.launch {
                     val current = preferencesRepository.preferencesFlow.first()
-                    lastBatchBackup = current.perAppLimits
+                    lastBatchBackup = current.perAppLimitsSnapshot()
                     preferencesRepository.clearAllPerAppLimits()
                     showModifiedOnly.value = false
                     _effects.emit(AppsEffect.ShowResetDone)
@@ -505,8 +547,8 @@ class AppsViewModel(
                 editorDraft.update { it.copy(ulInput = event.value, inputError = false) }
             }
 
-            AppsEvent.OnApplyPerAppLimit -> applyPerAppLimit()
-            AppsEvent.OnResetPerAppLimit -> resetPerAppLimit()
+            is AppsEvent.OnApplyPerAppLimit -> applyPerAppLimit(event.scope)
+            is AppsEvent.OnResetPerAppLimit -> resetPerAppLimit(event.scope)
             AppsEvent.OnClearFilters -> {
                 searchQuery.value = ""
                 selectedCategory.value = AppCategory.ALL
@@ -650,8 +692,9 @@ class AppsViewModel(
         val showOfflineSys = showOfflineSystemApps.value
         viewModelScope.launch {
             val prefs = preferencesRepository.preferencesFlow.first()
+            val customizedSet = prefs.allCustomizedAppPackages()
             val targets = loaded.filter { app ->
-                val hasCustomRule = app.packageName in prefs.perAppLimits
+                val hasCustomRule = app.packageName in customizedSet
                 if (modifiedOnly) {
                     hasCustomRule
                 } else {
@@ -695,7 +738,10 @@ class AppsViewModel(
         }
     }
 
-    private fun handleBatchSetSelectedAppsSelection(selection: AppSpeedSelection) {
+    private fun handleBatchSetSelectedAppsSelection(
+        selection: AppSpeedSelection,
+        scope: AppRuleScope,
+    ) {
         editorDraft.update { it.copy(isSelectionSheetOpen = false) }
         viewModelScope.launch {
             val prefs = preferencesRepository.preferencesFlow.first()
@@ -707,11 +753,12 @@ class AppsViewModel(
                         pendingBatchBlock = PendingBatchBlock(
                             target = BatchTarget.SelectedApps,
                             affectedCount = selected.size,
+                            scope = scope,
                         ),
                     )
                 }
             } else {
-                executeBatchPackagesSelection(selected, selection, BatchTarget.SelectedApps)
+                executeBatchPackagesSelection(selected, selection, BatchTarget.SelectedApps, scope)
             }
         }
     }
@@ -720,13 +767,14 @@ class AppsViewModel(
         packageNames: List<String>,
         selection: AppSpeedSelection,
         target: BatchTarget,
+        scope: AppRuleScope = AppRuleScope.ALL,
     ) {
         if (packageNames.isEmpty()) return
         val updates = buildBatchLimitUpdates(packageNames, selection)
         viewModelScope.launch {
             val currentPrefs = preferencesRepository.preferencesFlow.first()
-            lastBatchBackup = currentPrefs.perAppLimits
-            preferencesRepository.setPerAppLimitsBatch(updates)
+            lastBatchBackup = currentPrefs.perAppLimitsSnapshot()
+            preferencesRepository.setPerAppLimitsBatch(updates, scope)
             _effects.emit(AppsEffect.ShowBatchUndo(packageNames.size, target))
         }
     }
@@ -782,7 +830,7 @@ class AppsViewModel(
         }
     }
 
-    private fun applyPerAppLimit() {
+    private fun applyPerAppLimit(scope: AppRuleScope) {
         val current = uiState.value as? AppsUiState.Content ?: return
         val pkg = editorDraft.value.editingPackage ?: return
         val dlVal = editorDraft.value.dlInput.trim().replace(',', '.').toDoubleOrNull()
@@ -801,17 +849,17 @@ class AppsViewModel(
             it.copy(editingPackage = null, dlInput = "", ulInput = "", inputError = false)
         }
         viewModelScope.launch {
-            preferencesRepository.setPerAppLimit(pkg, pair)
+            preferencesRepository.setPerAppLimit(pkg, pair, scope)
         }
     }
 
-    private fun resetPerAppLimit() {
+    private fun resetPerAppLimit(scope: AppRuleScope) {
         val pkg = editorDraft.value.editingPackage ?: return
         editorDraft.update {
             it.copy(editingPackage = null, dlInput = "", ulInput = "", inputError = false)
         }
         viewModelScope.launch {
-            preferencesRepository.setPerAppLimit(pkg, null)
+            preferencesRepository.setPerAppLimit(pkg, null, scope)
         }
     }
 

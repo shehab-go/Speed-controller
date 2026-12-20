@@ -7,7 +7,11 @@ import androidx.lifecycle.viewModelScope
 import com.shehabgo.speedinternet.core.data.DailyUsageAnalyzer
 import com.shehabgo.speedinternet.core.data.DailyUsageHistory
 import com.shehabgo.speedinternet.core.data.DailyUsageStore
+import com.shehabgo.speedinternet.core.data.InstalledAppsRepository
 import com.shehabgo.speedinternet.core.data.SpeedPreferencesRepository
+import com.shehabgo.speedinternet.core.data.WeeklyAppUsage
+import com.shehabgo.speedinternet.core.model.AppInfo
+import com.shehabgo.speedinternet.core.model.NetworkBudgetConfig
 import com.shehabgo.speedinternet.core.model.NetworkProfileRules
 import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
@@ -20,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -46,9 +51,15 @@ sealed interface ProfilesUiState {
         val inputError: Boolean,
         val saveError: Boolean,
         val dailyWifiBudgetMb: Int = 0,
+        val wifiBudgetConfig: NetworkBudgetConfig = NetworkBudgetConfig(),
         val wifiBudgetStatus: DataBudgetStatus = DataBudgetStatus(transport = NetworkTransport.WIFI),
+        val wifiCycleTopApps: List<WeeklyAppUsage> = emptyList(),
         val dailyCellularBudgetMb: Int = 0,
+        val cellularBudgetConfig: NetworkBudgetConfig = NetworkBudgetConfig(),
         val cellularBudgetStatus: DataBudgetStatus = DataBudgetStatus(transport = NetworkTransport.CELLULAR),
+        val cellularCycleTopApps: List<WeeklyAppUsage> = emptyList(),
+        val budgetEditorTarget: ProfileTargetNetwork? = null,
+        val installedApps: List<AppInfo> = emptyList(),
     ) : ProfilesUiState
 }
 
@@ -69,12 +80,24 @@ sealed interface ProfilesEvent {
         val target: ProfileTargetNetwork,
         val budgetMb: Int,
     ) : ProfilesEvent
+    data class OnOpenBudgetEditor(val target: ProfileTargetNetwork) : ProfilesEvent
+    data object OnDismissBudgetEditor : ProfilesEvent
+    data class OnSaveBudgetConfig(
+        val target: ProfileTargetNetwork,
+        val config: NetworkBudgetConfig,
+    ) : ProfilesEvent
+    data class OnResetBudgetCounter(val target: ProfileTargetNetwork) : ProfilesEvent
+    data class OnAddBudgetBonusMb(
+        val target: ProfileTargetNetwork,
+        val bonusMb: Int,
+    ) : ProfilesEvent
 }
 
 class ProfilesViewModel(
     private val preferencesRepository: SpeedPreferencesRepository,
     vpnStateHolder: VpnStateHolder = VpnStateHolder,
-    dailyUsageStore: DailyUsageStore? = null,
+    private val dailyUsageStore: DailyUsageStore? = null,
+    private val appsRepository: InstalledAppsRepository? = null,
 ) : ViewModel() {
 
     private data class Draft(
@@ -83,6 +106,8 @@ class ProfilesViewModel(
         val ulInput: String = "",
         val inputError: Boolean = false,
         val saveError: Boolean = false,
+        val budgetEditorTarget: ProfileTargetNetwork? = null,
+        val installedApps: List<AppInfo> = emptyList(),
     )
 
     private val draft = MutableStateFlow(Draft())
@@ -95,28 +120,49 @@ class ProfilesViewModel(
         vpnStateHolder.dataBudgetStatus,
     ) { prefs, transport, d, history, liveBudget ->
         val todayKey = DailyUsageAnalyzer.dayKeyForEpochMs(System.currentTimeMillis())
-        val wifiBudgetStatus = if (liveBudget.budgetBytes > 0L && liveBudget.transport == NetworkTransport.WIFI) {
+
+        val wifiStatus = if (liveBudget.budgetBytes > 0L && liveBudget.transport == NetworkTransport.WIFI) {
             liveBudget
         } else {
-            val usedWifiToday = history.wifiBytesByDay[todayKey] ?: 0L
-            DataBudgetPolicy.evaluate(
-                budgetMb = prefs.dailyWifiBudgetMb,
-                usedBytes = usedWifiToday,
+            DataBudgetPolicy.evaluateConfig(
+                config = prefs.wifiBudget,
+                history = history,
+                liveSessionBytes = 0L,
                 currentBytesPerSec = 0L,
                 transport = NetworkTransport.WIFI,
             )
         }
-        val cellularBudgetStatus = if (liveBudget.budgetBytes > 0L && liveBudget.transport == NetworkTransport.CELLULAR) {
+        val cellularStatus = if (liveBudget.budgetBytes > 0L && liveBudget.transport == NetworkTransport.CELLULAR) {
             liveBudget
         } else {
-            val usedCellToday = history.cellularBytesByDay[todayKey] ?: 0L
-            DataBudgetPolicy.evaluate(
-                budgetMb = prefs.dailyCellularBudgetMb,
-                usedBytes = usedCellToday,
+            DataBudgetPolicy.evaluateConfig(
+                config = prefs.cellularBudget,
+                history = history,
+                liveSessionBytes = 0L,
                 currentBytesPerSec = 0L,
                 transport = NetworkTransport.CELLULAR,
             )
         }
+
+        val wifiTop = if (d.budgetEditorTarget == ProfileTargetNetwork.WIFI) {
+            DailyUsageAnalyzer.computeCycleTopApps(
+                history = history,
+                startDayKey = wifiStatus.cycleStartDayKey.ifEmpty { todayKey },
+                todayKey = todayKey,
+            ).take(3)
+        } else {
+            emptyList()
+        }
+        val cellTop = if (d.budgetEditorTarget == ProfileTargetNetwork.CELLULAR) {
+            DailyUsageAnalyzer.computeCycleTopApps(
+                history = history,
+                startDayKey = cellularStatus.cycleStartDayKey.ifEmpty { todayKey },
+                todayKey = todayKey,
+            ).take(3)
+        } else {
+            emptyList()
+        }
+
         ProfilesUiState.Content(
             rules = prefs.networkProfiles,
             currentTransport = transport,
@@ -126,10 +172,16 @@ class ProfilesViewModel(
             ulInput = d.ulInput,
             inputError = d.inputError,
             saveError = d.saveError,
-            dailyWifiBudgetMb = prefs.dailyWifiBudgetMb,
-            wifiBudgetStatus = wifiBudgetStatus,
-            dailyCellularBudgetMb = prefs.dailyCellularBudgetMb,
-            cellularBudgetStatus = cellularBudgetStatus,
+            dailyWifiBudgetMb = prefs.wifiBudget.budgetMb,
+            wifiBudgetConfig = prefs.wifiBudget,
+            wifiBudgetStatus = wifiStatus,
+            wifiCycleTopApps = wifiTop,
+            dailyCellularBudgetMb = prefs.cellularBudget.budgetMb,
+            cellularBudgetConfig = prefs.cellularBudget,
+            cellularBudgetStatus = cellularStatus,
+            cellularCycleTopApps = cellTop,
+            budgetEditorTarget = d.budgetEditorTarget,
+            installedApps = d.installedApps,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -142,8 +194,7 @@ class ProfilesViewModel(
         when (event) {
             is ProfilesEvent.OnTogglePerNetwork -> {
                 if (current == null) return
-                val updated = current.rules.copy(usePerNetworkProfiles = event.enabled)
-                saveRules(updated)
+                saveRules(current.rules.copy(usePerNetworkProfiles = event.enabled))
             }
 
             is ProfilesEvent.OnSelectSpeedMbps -> {
@@ -160,14 +211,8 @@ class ProfilesViewModel(
                     },
                 )
                 val updated = when (event.target) {
-                    ProfileTargetNetwork.WIFI -> current.rules.copy(
-                        usePerNetworkProfiles = true,
-                        wifiLimit = newLimit,
-                    )
-                    ProfileTargetNetwork.CELLULAR -> current.rules.copy(
-                        usePerNetworkProfiles = true,
-                        cellularLimit = newLimit,
-                    )
+                    ProfileTargetNetwork.WIFI -> current.rules.copy(usePerNetworkProfiles = true, wifiLimit = newLimit)
+                    ProfileTargetNetwork.CELLULAR -> current.rules.copy(usePerNetworkProfiles = true, cellularLimit = newLimit)
                 }
                 saveRules(updated)
             }
@@ -178,31 +223,106 @@ class ProfilesViewModel(
                     ProfileTargetNetwork.WIFI -> current.rules.wifiLimit
                     ProfileTargetNetwork.CELLULAR -> current.rules.cellularLimit
                 }
-                draft.value = Draft(
+                draft.value = draft.value.copy(
                     editingTarget = event.target,
                     dlInput = formatVal(limit.downloadBytesPerSec, current.preferredUnit),
                     ulInput = formatVal(limit.uploadBytesPerSec, current.preferredUnit),
+                    inputError = false,
                 )
             }
 
-            ProfilesEvent.OnDismissEditor -> draft.value = Draft()
+            ProfilesEvent.OnDismissEditor -> draft.update { it.copy(editingTarget = null, inputError = false) }
             is ProfilesEvent.OnDlChanged -> draft.update { it.copy(dlInput = event.value, inputError = false) }
             is ProfilesEvent.OnUlChanged -> draft.update { it.copy(ulInput = event.value, inputError = false) }
             ProfilesEvent.OnApplyProfile -> applyProfile(current)
             ProfilesEvent.OnDismissSaveError -> draft.update { it.copy(saveError = false) }
+
             is ProfilesEvent.OnSelectDailyBudget -> {
                 viewModelScope.launch {
                     runCatching {
                         when (event.target) {
-                            ProfileTargetNetwork.WIFI ->
-                                preferencesRepository.setDailyWifiBudgetMb(event.budgetMb)
-                            ProfileTargetNetwork.CELLULAR ->
-                                preferencesRepository.setDailyCellularBudgetMb(event.budgetMb)
+                            ProfileTargetNetwork.WIFI -> preferencesRepository.setDailyWifiBudgetMb(event.budgetMb)
+                            ProfileTargetNetwork.CELLULAR -> preferencesRepository.setDailyCellularBudgetMb(event.budgetMb)
                         }
                     }.onFailure { draft.update { it.copy(saveError = true) } }
                 }
             }
+
+            is ProfilesEvent.OnOpenBudgetEditor -> {
+                draft.update { it.copy(budgetEditorTarget = event.target) }
+                if (draft.value.installedApps.isEmpty() && appsRepository != null) {
+                    viewModelScope.launch {
+                        appsRepository.loadLaunchableApps().onSuccess { apps ->
+                            draft.update { it.copy(installedApps = apps) }
+                        }
+                    }
+                }
+            }
+
+            ProfilesEvent.OnDismissBudgetEditor -> draft.update { it.copy(budgetEditorTarget = null) }
+
+            is ProfilesEvent.OnSaveBudgetConfig -> {
+                val transport = event.target.toTransport()
+                viewModelScope.launch {
+                    runCatching {
+                        preferencesRepository.saveNetworkBudgetConfig(transport, event.config)
+                        draft.update { it.copy(budgetEditorTarget = null) }
+                    }.onFailure { draft.update { it.copy(saveError = true) } }
+                }
+            }
+
+            is ProfilesEvent.OnResetBudgetCounter -> {
+                val transport = event.target.toTransport()
+                viewModelScope.launch {
+                    runCatching {
+                        val prefs = preferencesRepository.preferencesFlow.first()
+                        val config = prefs.budgetConfigFor(transport)
+                        val history = dailyUsageStore?.historyFlow?.first() ?: DailyUsageHistory()
+                        val window = DataBudgetPolicy.computeCycleWindow(
+                            cycle = config.cycle,
+                            resetDayOfMonth = config.resetDayOfMonth,
+                            resetDayOfWeek = config.resetDayOfWeek,
+                        )
+                        val bytesByDay = when (transport) {
+                            NetworkTransport.WIFI -> history.wifiBytesByDay
+                            NetworkTransport.CELLULAR -> history.cellularBytesByDay
+                            else -> emptyMap()
+                        }
+                        val persistedSum = DailyUsageAnalyzer.sumBytesInCycle(
+                            bytesByDay = bytesByDay,
+                            startDayKey = window.startDayKey,
+                            todayKey = window.todayKey,
+                        )
+                        preferencesRepository.resetNetworkBudgetCounter(
+                            transport = transport,
+                            dayKey = window.todayKey,
+                            subtractBytes = persistedSum,
+                        )
+                    }.onFailure { draft.update { it.copy(saveError = true) } }
+                }
+            }
+
+            is ProfilesEvent.OnAddBudgetBonusMb -> {
+                val transport = event.target.toTransport()
+                viewModelScope.launch {
+                    runCatching {
+                        val prefs = preferencesRepository.preferencesFlow.first()
+                        val config = prefs.budgetConfigFor(transport)
+                        val window = DataBudgetPolicy.computeCycleWindow(
+                            cycle = config.cycle,
+                            resetDayOfMonth = config.resetDayOfMonth,
+                            resetDayOfWeek = config.resetDayOfWeek,
+                        )
+                        preferencesRepository.addNetworkBudgetBonusMb(transport, event.bonusMb, window.cycleKey)
+                    }.onFailure { draft.update { it.copy(saveError = true) } }
+                }
+            }
         }
+    }
+
+    private fun ProfileTargetNetwork.toTransport(): NetworkTransport = when (this) {
+        ProfileTargetNetwork.WIFI -> NetworkTransport.WIFI
+        ProfileTargetNetwork.CELLULAR -> NetworkTransport.CELLULAR
     }
 
     private fun applyProfile(current: ProfilesUiState.Content?) {
@@ -222,16 +342,10 @@ class ProfilesViewModel(
             presetId = SpeedLimitConfig.PRESET_CUSTOM_ID,
         )
         val updated = when (target) {
-            ProfileTargetNetwork.WIFI -> current.rules.copy(
-                usePerNetworkProfiles = true,
-                wifiLimit = newLimit,
-            )
-            ProfileTargetNetwork.CELLULAR -> current.rules.copy(
-                usePerNetworkProfiles = true,
-                cellularLimit = newLimit,
-            )
+            ProfileTargetNetwork.WIFI -> current.rules.copy(usePerNetworkProfiles = true, wifiLimit = newLimit)
+            ProfileTargetNetwork.CELLULAR -> current.rules.copy(usePerNetworkProfiles = true, cellularLimit = newLimit)
         }
-        draft.value = Draft()
+        draft.update { it.copy(editingTarget = null, inputError = false) }
         saveRules(updated)
     }
 
@@ -255,12 +369,14 @@ class ProfilesViewModel(
     class Factory(
         private val preferencesRepository: SpeedPreferencesRepository,
         private val dailyUsageStore: DailyUsageStore? = null,
+        private val appsRepository: InstalledAppsRepository? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             return ProfilesViewModel(
                 preferencesRepository = preferencesRepository,
                 dailyUsageStore = dailyUsageStore,
+                appsRepository = appsRepository,
             ) as T
         }
     }

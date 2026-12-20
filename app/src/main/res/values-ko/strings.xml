@@ -508,4 +508,65 @@
     <string name="settings_scenario_apps_saved">스마트 모드 앱이 저장되었습니다</string>
     <string name="settings_scenario_reset_auto_msg">모드가 자동 감지로 복원되었습니다</string>
     <string name="action_save">저장</string>
+    <string name="rule_scope_all">전체</string>
+    <string name="rule_scope_wifi">Wi-Fi</string>
+    <string name="rule_scope_cellular">모바일</string>
+    <string name="app_status_split_networks">네트워크별 맞춤</string>
+
+    <string name="smart_mode_custom_default_name">사용자 모드</string>
+    <string name="smart_mode_new_btn">+ 추가</string>
+    <string name="smart_mode_tab_rules">규칙</string>
+    <string name="smart_mode_tab_apps">앱</string>
+    <string name="smart_mode_tab_auto">자동</string>
+    <string name="smart_mode_save_count_fmt">저장 (%1$d)</string>
+    <string name="smart_mode_summary_speed_fmt">%1$s · %2$s</string>
+    <string name="smart_mode_name_hint">모드 이름 (예: 업무, 공부)</string>
+    <string name="smart_mode_global_speed">전체 속도</string>
+    <string name="smart_mode_capture_current">현재 복사</string>
+    <string name="smart_mode_network_scope">적용 네트워크</string>
+    <string name="smart_mode_default_app_speed">기본값:</string>
+    <string name="smart_mode_schedule_title">시간 예약</string>
+    <string name="smart_mode_schedule_desc">지정한 시간에 자동으로 켜고 종료 시 자동으로 복원합니다.</string>
+    <string name="smart_mode_schedule_start">시작</string>
+    <string name="smart_mode_schedule_end">종료</string>
+    <string name="smart_mode_auto_cellular_title">모바일 데이터 자동</string>
+    <string name="smart_mode_auto_cellular_desc">모바일 데이터에서 켜지고 Wi-Fi 연결 시 자동으로 복원됩니다.</string>
+    <string name="smart_mode_remove_app">제거</string>
+    <string name="smart_mode_create_title">새 사용자 모드</string>
+    <string name="smart_mode_copy_current_toggle">현재 속도 및 앱 규칙 복사</string>
+    <string name="smart_mode_create_action">만들기</string>
+    <string name="smart_mode_delete_title">모드를 삭제할까요?</string>
+    <string name="smart_mode_delete_desc">이 사용자 모드가 영구 삭제됩니다.</string>
+    <string name="smart_mode_delete_action">삭제</string>
+    <string name="smart_mode_deleted_msg">모드가 삭제되었습니다.</string>
+    <string name="smart_mode_captured_msg">현재 설정을 가져왔습니다.</string>
+
+    <string name="action_customize">사용자</string>
+    <string name="budget_configure_btn">설정</string>
+    <string name="budget_sheet_title_wifi">Wi-Fi 가드</string>
+    <string name="budget_sheet_title_cellular">모바일 가드</string>
+    <string name="budget_remaining_fmt">남음: %1$s</string>
+    <string name="budget_pace_safe_fmt">안전 사용: %1$s/일 (%2$d일 남음)</string>
+    <string name="budget_pace_over_fmt">초과 추세: %1$s/일 (%2$d일 남음)</string>
+    <string name="budget_reset_counter">초기화</string>
+    <string name="budget_extend_100mb">+100 MB</string>
+    <string name="budget_cycle_label">주기</string>
+    <string name="budget_cycle_daily">일간</string>
+    <string name="budget_cycle_weekly">주간</string>
+    <string name="budget_cycle_monthly">월간</string>
+    <string name="budget_reset_day_fmt">초기화일: %1$d</string>
+    <string name="budget_custom_size_label">직접 한도</string>
+    <string name="budget_custom_size_hint">예: 15</string>
+    <string name="budget_offset_label">이전 사용량 (MB)</string>
+    <string name="budget_warning_rule_label">경고 기준</string>
+    <string name="budget_exceeded_rule_label" formatted="false">100% 도달 시</string>
+    <string name="budget_action_alert_only">알림만</string>
+    <string name="budget_action_block">차단 (0)</string>
+    <string name="budget_override_unlimited_label" formatted="false">100% 시 무제한(∞) 앱도 제한</string>
+    <string name="budget_exempt_apps_title">비상 예외 앱</string>
+    <string name="budget_exempt_apps_desc_fmt">%1$d개 앱 300 Kbps 유지</string>
+    <string name="budget_top_apps_title">주기별 상위 앱</string>
+    <string name="budget_alert_channel_name">데이터 한도 알림</string>
+    <string name="budget_alert_warning_title">한도 임박</string>
+    <string name="budget_alert_exceeded_title">한도 도달</string>
 </resources>

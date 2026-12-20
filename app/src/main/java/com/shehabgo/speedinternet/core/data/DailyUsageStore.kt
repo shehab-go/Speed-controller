@@ -47,7 +47,7 @@ data class WeeklyAppUsage(
  * Powers weekly top consumers and moving-average anomaly detection with zero cloud calls.
  */
 object DailyUsageAnalyzer {
-    const val MAX_DAYS_RETAINED = 7
+    const val MAX_DAYS_RETAINED = 35
     const val MAX_APPS_PER_DAY = 40
     const val MIN_ANOMALY_TODAY_BYTES = 20L * 1024L * 1024L // 20 MB today
     const val MIN_ANOMALY_PRIOR_DAYS = 2
@@ -61,6 +61,57 @@ object DailyUsageAnalyzer {
 
     fun pruneDays(days: Set<String>, maxDays: Int = MAX_DAYS_RETAINED): Set<String> {
         return days.sortedDescending().take(maxDays).toSet()
+    }
+
+    fun sumBytesInCycle(
+        bytesByDay: Map<String, Long>,
+        startDayKey: String,
+        todayKey: String,
+    ): Long {
+        if (bytesByDay.isEmpty()) return 0L
+        var sum = 0L
+        for ((day, bytes) in bytesByDay) {
+            if (bytes > 0L && day in startDayKey..todayKey) {
+                sum += bytes
+            }
+        }
+        return sum
+    }
+
+    fun computeCycleTopApps(
+        history: DailyUsageHistory,
+        startDayKey: String,
+        todayKey: String,
+        liveSessionBytesByPackage: Map<String, Long> = emptyMap(),
+    ): List<WeeklyAppUsage> {
+        val totals = LinkedHashMap<String, Long>()
+        val todayTotals = LinkedHashMap<String, Long>()
+
+        for ((day, appMap) in history.appBytesByDay) {
+            if (day !in startDayKey..todayKey) continue
+            for ((pkg, bytes) in appMap) {
+                if (bytes <= 0L) continue
+                totals[pkg] = (totals[pkg] ?: 0L) + bytes
+                if (day == todayKey) {
+                    todayTotals[pkg] = (todayTotals[pkg] ?: 0L) + bytes
+                }
+            }
+        }
+        for ((pkg, liveBytes) in liveSessionBytesByPackage) {
+            if (liveBytes <= 0L) continue
+            totals[pkg] = (totals[pkg] ?: 0L) + liveBytes
+            todayTotals[pkg] = (todayTotals[pkg] ?: 0L) + liveBytes
+        }
+
+        return totals.entries
+            .map { (pkg, total) ->
+                WeeklyAppUsage(
+                    packageName = pkg,
+                    totalBytes = total,
+                    todayBytes = todayTotals[pkg] ?: 0L,
+                )
+            }
+            .sortedByDescending { it.totalBytes }
     }
 
     fun computeWeeklyTopApps(

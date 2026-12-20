@@ -15,6 +15,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,6 +91,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -123,6 +125,8 @@ import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
 import com.shehabgo.speedinternet.ui.theme.accentForeground
 import com.shehabgo.speedinternet.ui.theme.cardShadowColor
+import com.shehabgo.speedinternet.ui.theme.tactilePressScale
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 @Composable
@@ -135,6 +139,7 @@ fun SettingsRoute(
     updateState: InAppUpdateState = InAppUpdateState.Idle,
     onCheckForUpdates: () -> Unit = {},
     onCompleteUpdate: () -> Unit = {},
+    onOpenSmartModeEditor: (modeId: String?, openCreateNew: Boolean) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val resources by rememberUpdatedState(LocalResources.current)
@@ -238,6 +243,7 @@ fun SettingsRoute(
                 )
             }
         },
+        onOpenSmartModeEditor = onOpenSmartModeEditor,
     )
 }
 
@@ -256,6 +262,7 @@ fun SettingsScreen(
     onCompleteUpdate: () -> Unit = {},
     onNotificationPermissionDenied: () -> Unit = {},
     onQuickTileFeedback: (Int, DsAlertVariant) -> Unit = { _, _ -> },
+    onOpenSmartModeEditor: (modeId: String?, openCreateNew: Boolean) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -365,55 +372,107 @@ fun SettingsScreen(
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_language),
+                                    contentDescription = null,
+                                    tint = scheme.accentForeground,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.settings_language_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = scheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+
                             val activeLangLabel = if (uiState.appLanguage == AppLanguage.SYSTEM) {
                                 stringResource(R.string.settings_lang_system)
                             } else {
                                 uiState.appLanguage.nativeName
                             }
+                            val activeLangSubLabel = if (uiState.appLanguage == AppLanguage.SYSTEM) {
+                                stringResource(R.string.settings_language_system)
+                            } else if (!uiState.appLanguage.englishName.equals(uiState.appLanguage.nativeName, ignoreCase = true)) {
+                                uiState.appLanguage.englishName
+                            } else {
+                                uiState.appLanguage.code.uppercase(Locale.ROOT)
+                            }
+                            val langInteraction = remember { MutableInteractionSource() }
+
                             Surface(
-                                onClick = { showLanguagePickerSheet = true },
-                                shape = Radius300,
-                                color = scheme.surfaceContainer.copy(alpha = 0.65f),
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    showLanguagePickerSheet = true
+                                },
+                                interactionSource = langInteraction,
+                                shape = Radius400,
+                                color = scheme.surfaceContainer,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .minimumInteractiveComponentSize(),
+                                    .tactilePressScale(langInteraction, pressedScale = 0.98f)
+                                    .heightIn(min = 56.dp)
+                                    .semantics { role = Role.Button },
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        .padding(horizontal = 4.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_language),
-                                        contentDescription = null,
-                                        tint = scheme.accentForeground,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.settings_language_title),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = scheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Text(
-                                        text = activeLangLabel,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = scheme.accentForeground,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_chevron_right),
-                                        contentDescription = null,
-                                        tint = scheme.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp),
-                                    )
+                                    Surface(
+                                        shape = Radius300,
+                                        color = scheme.primary,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 40.dp),
+                                    ) {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                                        ) {
+                                            Text(
+                                                text = activeLangLabel,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = scheme.onPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                textAlign = TextAlign.Center,
+                                            )
+                                        }
+                                    }
+
+                                    Row(
+                                        modifier = Modifier
+                                            .weight(2f)
+                                            .padding(start = 4.dp, end = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            text = activeLangSubLabel,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            color = scheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_chevron_right),
+                                            contentDescription = null,
+                                            tint = scheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -596,7 +655,7 @@ fun SettingsScreen(
                         },
                     )
 
-                    val customScenarioCount = uiState.scenarioCustomApps.customizedCount
+                    val customScenarioCount = maxOf(uiState.scenarioCustomApps.customizedCount, uiState.customizedModesCount)
                     SettingsHairlineRow(
                         iconRes = R.drawable.ic_tune,
                         title = stringResource(R.string.settings_custom_scenarios_title),
@@ -624,7 +683,7 @@ fun SettingsScreen(
                         } else {
                             null
                         },
-                        onClick = { onEvent(SettingsEvent.OnOpenScenarioEditor) },
+                        onClick = { onOpenSmartModeEditor(null, false) },
                     )
                 }
 

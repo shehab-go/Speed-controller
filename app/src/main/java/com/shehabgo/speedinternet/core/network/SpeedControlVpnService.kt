@@ -1,5 +1,6 @@
 ﻿package com.shehabgo.speedinternet.core.network
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,6 +10,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.VpnService
@@ -26,6 +28,7 @@ import com.shehabgo.speedinternet.MainActivity
 import com.shehabgo.speedinternet.R
 import com.shehabgo.speedinternet.SpeedInternetApplication
 import com.shehabgo.speedinternet.core.data.DailyUsageAnalyzer
+import com.shehabgo.speedinternet.core.data.DailyUsageHistory
 import com.shehabgo.speedinternet.core.model.AppFilterMode
 import com.shehabgo.speedinternet.core.model.AppLanguage
 import com.shehabgo.speedinternet.core.model.AppPreferences
@@ -42,6 +45,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -131,6 +135,15 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
     @Volatile
     private var currentBudgetStatus: DataBudgetStatus = DataBudgetStatus()
 
+    @Volatile
+    private var latestDailyHistory: DailyUsageHistory = DailyUsageHistory()
+
+    @Volatile
+    private var activeUsageDayKey: String = ""
+
+    @Volatile
+    private var lastAlertedBudgetStage: Pair<String, DataBudgetStage>? = null
+
     private data class StructuralBuilderKey(
         val filterMode: AppFilterMode,
         val selectedPackages: Set<String>,
@@ -194,6 +207,11 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
 
             ACTION_TOGGLE_UNLIMITED -> {
                 toggleUnlimitedLimit()
+                return START_STICKY
+            }
+
+            ACTION_EXTEND_BUDGET_100MB -> {
+                extendActiveBudgetBonus(100)
                 return START_STICKY
             }
 
@@ -285,9 +303,11 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 val todayKey = DailyUsageAnalyzer.dayKeyForEpochMs(System.currentTimeMillis())
                 val todayHistory = runCatching {
                     app.dailyUsageStore.historyFlow.first()
-                }.getOrNull()
-                persistedTodayWifiBytes = todayHistory?.wifiBytesByDay?.get(todayKey) ?: 0L
-                persistedTodayCellularBytes = todayHistory?.cellularBytesByDay?.get(todayKey) ?: 0L
+                }.getOrNull() ?: DailyUsageHistory()
+                activeUsageDayKey = todayKey
+                latestDailyHistory = todayHistory
+                persistedTodayWifiBytes = todayHistory.wifiBytesByDay[todayKey] ?: 0L
+                persistedTodayCellularBytes = todayHistory.cellularBytesByDay[todayKey] ?: 0L
                 sessionWifiBytes = 0L
                 sessionCellularBytes = 0L
                 currentBudgetStatus = evaluateBudgetForTransport(prefs, transport, 0L)
@@ -349,7 +369,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
 
                 nativeEngine = engine
                 engine.setSessionUidTrackingEnabled(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-                val perAppOverrides = buildPerAppOverrides(prefs)
+                val perAppOverrides = buildPerAppOverrides(prefs, transport)
                 engine.updateLimits(
                     globalDownloadBps = effectiveLimit.downloadBytesPerSec,
                     globalUploadBps = effectiveLimit.uploadBytesPerSec,
@@ -423,7 +443,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                         globalDownloadBps = effective.downloadBytesPerSec,
                         globalUploadBps = effective.uploadBytesPerSec,
                         blockQuicUdp443 = prefs.blockQuicUdp443,
-                        perAppOverrides = buildPerAppOverrides(prefs),
+                        perAppOverrides = buildPerAppOverrides(prefs, transport),
                     )
                     VpnStateHolder.updateActiveConnectedLimits(
                         transport = transport,
@@ -476,7 +496,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 globalDownloadBps = effective.downloadBytesPerSec,
                 globalUploadBps = effective.uploadBytesPerSec,
                 blockQuicUdp443 = prefs.blockQuicUdp443,
-                perAppOverrides = buildPerAppOverrides(prefs),
+                perAppOverrides = buildPerAppOverrides(prefs, transport),
             )
 
             val tunFd = pfd.fd
@@ -562,7 +582,36 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                         }
                         pendingScreenOffDelta = true
                     }
-                    isScreenInteractive.first { it }
+                    val screenOffPrefs = latestPrefs
+                    val screenOffTransport = VpnStateHolder.physicalTransport.value
+                    val hasActiveBudget = screenOffPrefs.budgetConfigFor(screenOffTransport).isEnabled
+                    if (hasActiveBudget) {
+                        val wokeUp = withTimeoutOrNull(SCREEN_OFF_BUDGET_POLL_MS) {
+                            isScreenInteractive.first { it }
+                            true
+                        } == true
+                        if (!wokeUp && engine.readStats(statsBuffer)) {
+                            val totalRxBg = statsBuffer[0].coerceAtLeast(0L)
+                            val totalTxBg = statsBuffer[1].coerceAtLeast(0L)
+                            val bgDelta = ((totalRxBg - lastRx).coerceAtLeast(0L)) +
+                                ((totalTxBg - lastTx).coerceAtLeast(0L))
+                            lastRx = totalRxBg
+                            lastTx = totalTxBg
+                            lastSampleTimeNs = System.nanoTime()
+                            checkMidnightRollover()
+                            if (bgDelta > 0L) {
+                                when (screenOffTransport) {
+                                    NetworkTransport.WIFI -> sessionWifiBytes += bgDelta
+                                    NetworkTransport.CELLULAR -> sessionCellularBytes += bgDelta
+                                    else -> Unit
+                                }
+                            }
+                            evaluateAndEnforceBudget(engine, screenOffPrefs, screenOffTransport, 0L)
+                            continue
+                        }
+                    } else {
+                        isScreenInteractive.first { it }
+                    }
                     // Re-baseline counters on wake so screen-off downloads don't cause an artificial rate spike
                     if (engine.readStats(statsBuffer)) {
                         lastRx = statsBuffer[0].coerceAtLeast(0L)
@@ -598,6 +647,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 val dlRate = (rxDelta / elapsedSec).toLong()
                 val ulRate = (txDelta / elapsedSec).toLong()
 
+                checkMidnightRollover()
                 val currentTransport = VpnStateHolder.physicalTransport.value
                 val totalDelta = rxDelta + txDelta
                 if (totalDelta > 0L) {
@@ -608,30 +658,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                     }
                 }
                 val livePrefs = latestPrefs
-                val nextBudgetStatus = evaluateBudgetForTransport(
-                    prefs = livePrefs,
-                    transport = currentTransport,
-                    currentBytesPerSec = dlRate + ulRate,
-                )
-                val prevStage = currentBudgetStatus.stage
-                currentBudgetStatus = nextBudgetStatus
-                VpnStateHolder.setDataBudgetStatus(nextBudgetStatus)
-                if (nextBudgetStatus.stage != prevStage) {
-                    val steppedLimit = resolveEffectiveLimit(livePrefs, currentTransport)
-                    latestEffectiveLimit = steppedLimit
-                    engine.updateLimits(
-                        globalDownloadBps = steppedLimit.downloadBytesPerSec,
-                        globalUploadBps = steppedLimit.uploadBytesPerSec,
-                        blockQuicUdp443 = livePrefs.blockQuicUdp443,
-                        perAppOverrides = buildPerAppOverrides(livePrefs),
-                    )
-                    VpnStateHolder.updateActiveConnectedLimits(
-                        transport = currentTransport,
-                        downloadLimitBytesPerSec = steppedLimit.downloadBytesPerSec,
-                        uploadLimitBytesPerSec = steppedLimit.uploadBytesPerSec,
-                    )
-                    updateNotification(steppedLimit, livePrefs)
-                }
+                evaluateAndEnforceBudget(engine, livePrefs, currentTransport, dlRate + ulRate)
 
                 val monitoringUidNow = supportsUidMonitor && VpnStateHolder.isUidMonitorObserved.value
                 val activeUidTraffic = if (monitoringUidNow) {
@@ -786,24 +813,43 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         }
     }
 
-    private fun buildPerAppOverrides(prefs: AppPreferences): List<PerAppLimitOverride> {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || prefs.perAppLimits.isEmpty()) {
+    private fun buildPerAppOverrides(
+        prefs: AppPreferences,
+        transport: NetworkTransport,
+    ): List<PerAppLimitOverride> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             return emptyList()
         }
-        val result = ArrayList<PerAppLimitOverride>(prefs.perAppLimits.size)
-        for ((pkg, pair) in prefs.perAppLimits) {
-            if (pkg == packageName) continue
-            val uid = runCatching {
-                packageManager.getApplicationInfo(pkg, 0).uid
-            }.getOrNull() ?: continue
-            result += PerAppLimitOverride(
-                packageName = pkg,
-                uid = uid,
-                downloadBytesPerSec = pair.downloadBytesPerSec,
-                uploadBytesPerSec = pair.uploadBytesPerSec,
-            )
+        val effectiveMap = prefs.effectivePerAppLimits(transport)
+        val baseList = if (effectiveMap.isEmpty()) {
+            emptyList()
+        } else {
+            val result = ArrayList<PerAppLimitOverride>(effectiveMap.size)
+            for ((pkg, pair) in effectiveMap) {
+                if (pkg == packageName) continue
+                val uid = runCatching {
+                    packageManager.getApplicationInfo(pkg, 0).uid
+                }.getOrNull() ?: continue
+                result += PerAppLimitOverride(
+                    packageName = pkg,
+                    uid = uid,
+                    downloadBytesPerSec = pair.downloadBytesPerSec,
+                    uploadBytesPerSec = pair.uploadBytesPerSec,
+                )
+            }
+            result
         }
-        return result
+        val budgetConfig = prefs.budgetConfigFor(transport)
+        val status = evaluateBudgetForTransport(prefs, transport, 0L)
+        return DataBudgetPolicy.applyPerAppOverridesPolicy(
+            overrides = baseList,
+            status = status,
+            config = budgetConfig,
+            ownPackageName = packageName,
+            resolveUid = { pkg ->
+                runCatching { packageManager.getApplicationInfo(pkg, 0).uid }.getOrNull()
+            },
+        )
     }
 
     private fun resolveEffectiveLimit(
@@ -838,30 +884,144 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         transport: NetworkTransport,
         currentBytesPerSec: Long,
     ): DataBudgetStatus {
-        return when (transport) {
-            NetworkTransport.WIFI -> if (prefs.dailyWifiBudgetMb > 0) {
-                DataBudgetPolicy.evaluate(
-                    budgetMb = prefs.dailyWifiBudgetMb,
-                    usedBytes = persistedTodayWifiBytes + sessionWifiBytes,
-                    currentBytesPerSec = currentBytesPerSec,
-                    transport = NetworkTransport.WIFI,
-                )
-            } else {
-                DataBudgetStatus(transport = NetworkTransport.WIFI)
-            }
+        val config = prefs.budgetConfigFor(transport)
+        val liveBytes = when (transport) {
+            NetworkTransport.WIFI -> sessionWifiBytes
+            NetworkTransport.CELLULAR -> sessionCellularBytes
+            else -> 0L
+        }
+        return DataBudgetPolicy.evaluateConfig(
+            config = config,
+            history = latestDailyHistory,
+            liveSessionBytes = liveBytes,
+            currentBytesPerSec = currentBytesPerSec,
+            transport = transport,
+        )
+    }
 
-            NetworkTransport.CELLULAR -> if (prefs.dailyCellularBudgetMb > 0) {
-                DataBudgetPolicy.evaluate(
-                    budgetMb = prefs.dailyCellularBudgetMb,
-                    usedBytes = persistedTodayCellularBytes + sessionCellularBytes,
-                    currentBytesPerSec = currentBytesPerSec,
-                    transport = NetworkTransport.CELLULAR,
-                )
-            } else {
-                DataBudgetStatus(transport = NetworkTransport.CELLULAR)
+    private suspend fun checkMidnightRollover() {
+        val nowDayKey = DailyUsageAnalyzer.dayKeyForEpochMs(System.currentTimeMillis())
+        if (activeUsageDayKey.isEmpty()) {
+            activeUsageDayKey = nowDayKey
+            return
+        }
+        if (nowDayKey == activeUsageDayKey) return
+        val app = application as? SpeedInternetApplication ?: return
+        val flushWifi = sessionWifiBytes
+        val flushCell = sessionCellularBytes
+        sessionWifiBytes = 0L
+        sessionCellularBytes = 0L
+        activeUsageDayKey = nowDayKey
+        lastAlertedBudgetStage = null
+        if (flushWifi > 0L || flushCell > 0L) {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    app.dailyUsageStore.recordSessionUsage(
+                        appBytes = emptyMap(),
+                        cellularBytes = flushCell,
+                        wifiBytes = flushWifi,
+                    )
+                }
             }
+        }
+        latestDailyHistory = runCatching { app.dailyUsageStore.historyFlow.first() }.getOrNull() ?: DailyUsageHistory()
+        persistedTodayWifiBytes = latestDailyHistory.wifiBytesByDay[nowDayKey] ?: 0L
+        persistedTodayCellularBytes = latestDailyHistory.cellularBytesByDay[nowDayKey] ?: 0L
+    }
 
-            else -> DataBudgetStatus(transport = transport)
+    private fun evaluateAndEnforceBudget(
+        engine: NativeVpnEngine,
+        prefs: AppPreferences,
+        transport: NetworkTransport,
+        currentBytesPerSec: Long,
+    ) {
+        val nextBudgetStatus = evaluateBudgetForTransport(
+            prefs = prefs,
+            transport = transport,
+            currentBytesPerSec = currentBytesPerSec,
+        )
+        val prevStage = currentBudgetStatus.stage
+        currentBudgetStatus = nextBudgetStatus
+        VpnStateHolder.setDataBudgetStatus(nextBudgetStatus)
+        if (nextBudgetStatus.stage != prevStage) {
+            val steppedLimit = resolveEffectiveLimit(prefs, transport)
+            latestEffectiveLimit = steppedLimit
+            engine.updateLimits(
+                globalDownloadBps = steppedLimit.downloadBytesPerSec,
+                globalUploadBps = steppedLimit.uploadBytesPerSec,
+                blockQuicUdp443 = prefs.blockQuicUdp443,
+                perAppOverrides = buildPerAppOverrides(prefs, transport),
+            )
+            VpnStateHolder.updateActiveConnectedLimits(
+                transport = transport,
+                downloadLimitBytesPerSec = steppedLimit.downloadBytesPerSec,
+                uploadLimitBytesPerSec = steppedLimit.uploadBytesPerSec,
+            )
+            updateNotification(steppedLimit, prefs)
+            if (nextBudgetStatus.stage == DataBudgetStage.WARNING_80 ||
+                nextBudgetStatus.stage == DataBudgetStage.EXCEEDED_100
+            ) {
+                postBudgetAlertIfNeeded(nextBudgetStatus, prefs)
+            }
+        }
+    }
+
+    private fun postBudgetAlertIfNeeded(status: DataBudgetStatus, prefs: AppPreferences) {
+        val alertKey = "${status.transport.name}_${status.cycleKey}" to status.stage
+        if (lastAlertedBudgetStage == alertKey) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        lastAlertedBudgetStage = alertKey
+        ensureBudgetAlertChannel(prefs.appLanguage)
+        val localized = localizedContextFor(prefs.appLanguage)
+        val title = localized.getString(
+            if (status.stage == DataBudgetStage.EXCEEDED_100) {
+                R.string.budget_alert_exceeded_title
+            } else {
+                R.string.budget_alert_warning_title
+            },
+        )
+        val body = localized.getString(
+            R.string.budget_used_fmt,
+            SpeedFormatter.formatBytes(status.usedBytes),
+            SpeedFormatter.formatBytes(status.budgetBytes),
+        )
+        val builder = NotificationCompat.Builder(this, BUDGET_ALERT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_bolt)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setContentIntent(openAppPendingIntent)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+
+        if (status.stage == DataBudgetStage.EXCEEDED_100) {
+            val extendIntent = PendingIntent.getService(
+                this,
+                3,
+                Intent(this, SpeedControlVpnService::class.java).apply { action = ACTION_EXTEND_BUDGET_100MB },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            builder.addAction(
+                R.drawable.ic_bolt,
+                localized.getString(R.string.budget_extend_100mb),
+                extendIntent,
+            )
+        }
+        notificationManager.notify(BUDGET_ALERT_NOTIFICATION_ID, builder.build())
+    }
+
+    private fun extendActiveBudgetBonus(bonusMb: Int) {
+        val app = application as? SpeedInternetApplication ?: return
+        serviceScope.launch {
+            val transport = VpnStateHolder.physicalTransport.value
+            val status = currentBudgetStatus
+            if (status.cycleKey.isNotBlank()) {
+                app.preferencesRepository.addNetworkBudgetBonusMb(transport, bonusMb, status.cycleKey)
+                notificationManager.cancel(BUDGET_ALERT_NOTIFICATION_ID)
+            }
         }
     }
 
@@ -890,7 +1050,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                     globalDownloadBps = newEffective.downloadBytesPerSec,
                     globalUploadBps = newEffective.uploadBytesPerSec,
                     blockQuicUdp443 = prefs.blockQuicUdp443,
-                    perAppOverrides = buildPerAppOverrides(prefs),
+                    perAppOverrides = buildPerAppOverrides(prefs, transport),
                 )
                 VpnStateHolder.updateActiveConnectedLimits(
                     transport = transport,
@@ -1176,6 +1336,20 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         }
     }
 
+    private fun ensureBudgetAlertChannel(appLanguage: AppLanguage = AppLanguage.SYSTEM) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val localized = localizedContextFor(appLanguage)
+            val channel = NotificationChannel(
+                BUDGET_ALERT_CHANNEL_ID,
+                localized.getString(R.string.budget_alert_channel_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = localized.getString(R.string.budget_guard_subtitle)
+            }
+            notificationManager.createNotificationChannel(channel)
+        }
+    }
+
     private fun requestTileUpdate() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             runCatching {
@@ -1193,11 +1367,15 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         const val ACTION_START = "com.shehabgo.speedinternet.action.START_VPN"
         const val ACTION_STOP = "com.shehabgo.speedinternet.action.STOP_VPN"
         const val ACTION_TOGGLE_UNLIMITED = "com.shehabgo.speedinternet.action.TOGGLE_UNLIMITED"
+        const val ACTION_EXTEND_BUDGET_100MB = "com.shehabgo.speedinternet.action.EXTEND_BUDGET_100MB"
 
         private const val NOTIFICATION_CHANNEL_ID = "speed_control_vpn_status"
+        private const val BUDGET_ALERT_CHANNEL_ID = "budget_guard_alerts_channel"
         private const val NOTIFICATION_ID = 1001
+        private const val BUDGET_ALERT_NOTIFICATION_ID = 2002
         private const val VPN_MTU = 1500
         private const val STATS_POLL_INTERVAL_MS = 1000L
+        private const val SCREEN_OFF_BUDGET_POLL_MS = 10_000L
         private const val LIVE_NOTIF_EVERY_N_TICKS = 4
         private const val ENGINE_JOIN_TIMEOUT_MS = 3_000L
 

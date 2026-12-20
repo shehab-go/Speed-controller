@@ -284,6 +284,90 @@ enum class AppCategory {
     SYSTEM,
 }
 
+enum class AppRuleScope {
+    ALL,
+    WIFI,
+    CELLULAR,
+}
+
+@Immutable
+data class PerAppLimitsSnapshot(
+    val unified: Map<String, LimitPair> = emptyMap(),
+    val wifi: Map<String, LimitPair> = emptyMap(),
+    val cellular: Map<String, LimitPair> = emptyMap(),
+)
+
+/**
+ * Pure helper managing unified ("All Networks") vs split ("Wi-Fi" / "Mobile Data")
+ * per-app speed rules with safe promotion so splitting one network never drops the other.
+ */
+object PerAppNetworkRules {
+    fun applyRuleUpdate(
+        snapshot: PerAppLimitsSnapshot,
+        packageName: String,
+        scope: AppRuleScope,
+        limit: LimitPair?,
+    ): PerAppLimitsSnapshot {
+        val unified = snapshot.unified.toMutableMap()
+        val wifi = snapshot.wifi.toMutableMap()
+        val cellular = snapshot.cellular.toMutableMap()
+
+        when (scope) {
+            AppRuleScope.ALL -> {
+                wifi.remove(packageName)
+                cellular.remove(packageName)
+                if (limit == null) {
+                    unified.remove(packageName)
+                } else {
+                    unified[packageName] = limit
+                }
+            }
+
+            AppRuleScope.WIFI -> {
+                val previousUnified = unified.remove(packageName)
+                if (previousUnified != null && packageName !in cellular) {
+                    cellular[packageName] = previousUnified
+                }
+                if (limit == null) {
+                    wifi.remove(packageName)
+                } else {
+                    wifi[packageName] = limit
+                }
+            }
+
+            AppRuleScope.CELLULAR -> {
+                val previousUnified = unified.remove(packageName)
+                if (previousUnified != null && packageName !in wifi) {
+                    wifi[packageName] = previousUnified
+                }
+                if (limit == null) {
+                    cellular.remove(packageName)
+                } else {
+                    cellular[packageName] = limit
+                }
+            }
+        }
+
+        return PerAppLimitsSnapshot(
+            unified = unified,
+            wifi = wifi,
+            cellular = cellular,
+        )
+    }
+
+    fun applyBatchUpdate(
+        snapshot: PerAppLimitsSnapshot,
+        updates: Map<String, LimitPair?>,
+        scope: AppRuleScope,
+    ): PerAppLimitsSnapshot {
+        var current = snapshot
+        for ((pkg, limit) in updates) {
+            current = applyRuleUpdate(current, pkg, scope, limit)
+        }
+        return current
+    }
+}
+
 @Immutable
 data class AppThrottleRule(
     val packageName: String,
@@ -294,6 +378,9 @@ data class AppThrottleRule(
     val category: AppCategory = AppCategory.TOOLS,
     val customDownloadBytesPerSec: Long? = null,
     val customUploadBytesPerSec: Long? = null,
+    val unifiedLimit: LimitPair? = null,
+    val wifiLimit: LimitPair? = null,
+    val cellularLimit: LimitPair? = null,
 ) {
     val isBlocked: Boolean
         get() = customDownloadBytesPerSec == SpeedUnit.BLOCKED ||
@@ -305,6 +392,12 @@ data class AppThrottleRule(
 
     val hasCustomCap: Boolean
         get() = customDownloadBytesPerSec != null && !isBlocked && !isUnlimitedOverride
+
+    val hasNetworkSplit: Boolean
+        get() = wifiLimit != null || cellularLimit != null
+
+    val hasAnyCustomRule: Boolean
+        get() = hasNetworkSplit || unifiedLimit != null || customDownloadBytesPerSec != null || isBlocked || isUnlimitedOverride
 }
 
 @Immutable
@@ -359,6 +452,8 @@ data class AppPreferences(
     val filterMode: AppFilterMode = AppFilterMode.ALL_APPS,
     val selectedPackages: Set<String> = emptySet(),
     val perAppLimits: Map<String, LimitPair> = emptyMap(),
+    val perAppWifiLimits: Map<String, LimitPair> = emptyMap(),
+    val perAppCellularLimits: Map<String, LimitPair> = emptyMap(),
     val networkProfiles: NetworkProfileRules = NetworkProfileRules(),
     val blockQuicUdp443: Boolean = true,
     val markVpnAsMetered: Boolean = true,
@@ -366,9 +461,51 @@ data class AppPreferences(
     val isQuickTileAdded: Boolean = false,
     val dailyWifiBudgetMb: Int = 0,
     val dailyCellularBudgetMb: Int = 0,
+    val wifiBudget: NetworkBudgetConfig = NetworkBudgetConfig(),
+    val cellularBudget: NetworkBudgetConfig = NetworkBudgetConfig(),
     val scenarioCustomApps: ScenarioCustomAppsConfig = ScenarioCustomAppsConfig(),
+    val smartModesConfig: SmartModesConfig = SmartModesConfig(),
     val activeSmartScenario: SmartScenario? = null,
+    val activeSmartModeId: String? = null,
+    val activeModeTriggerSource: SmartModeTriggerSource = SmartModeTriggerSource.MANUAL,
     val preferredUnit: SpeedUnit = SpeedUnit.MBPS,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-)
+) {
+    fun effectivePerAppLimits(transport: NetworkTransport): Map<String, LimitPair> {
+        val overlay = when (transport) {
+            NetworkTransport.WIFI -> perAppWifiLimits
+            NetworkTransport.CELLULAR -> perAppCellularLimits
+            NetworkTransport.OTHER, NetworkTransport.NONE -> emptyMap()
+        }
+        if (overlay.isEmpty()) return perAppLimits
+        if (perAppLimits.isEmpty()) return overlay
+        return LinkedHashMap<String, LimitPair>(perAppLimits.size + overlay.size).apply {
+            putAll(perAppLimits)
+            putAll(overlay)
+        }
+    }
+
+    fun allCustomizedAppPackages(): Set<String> {
+        if (perAppWifiLimits.isEmpty() && perAppCellularLimits.isEmpty()) return perAppLimits.keys
+        return LinkedHashSet<String>(
+            perAppLimits.size + perAppWifiLimits.size + perAppCellularLimits.size,
+        ).apply {
+            addAll(perAppLimits.keys)
+            addAll(perAppWifiLimits.keys)
+            addAll(perAppCellularLimits.keys)
+        }
+    }
+
+    fun perAppLimitsSnapshot(): PerAppLimitsSnapshot = PerAppLimitsSnapshot(
+        unified = perAppLimits,
+        wifi = perAppWifiLimits,
+        cellular = perAppCellularLimits,
+    )
+
+    fun budgetConfigFor(transport: NetworkTransport): NetworkBudgetConfig = when (transport) {
+        NetworkTransport.WIFI -> wifiBudget
+        NetworkTransport.CELLULAR -> cellularBudget
+        else -> NetworkBudgetConfig()
+    }
+}

@@ -1,5 +1,5 @@
-• Modalità Smart personalizzabili: Auto, Risparmio Smart, Ping Gaming e Notte
-• Speed test integrato con misura live di ping, download e upload
-• Guardia Dati giornaliera in Reti: 80% → 1 Mbps e 100% → 300 Kbps in automatico
-• Monitor live delle app attive, Top App 7 giorni e rilevamento consumi a schermo spento
-• Risparmio Video Smart migliorato, riquadro rapido, tema scuro e 22 lingue
+v1.2.1-alpha.7:
+• Regole velocità per app e rete (Tutte / Wi-Fi / Dati) con azioni di gruppo
+• Editor completo Modalità Smart: limiti globali e per app, fino a 3 modalità custom, pianificazione e avvio auto su dati
+• Guardia Dati Smart: cicli giorno/settimana/mese, soglia MB/GB, blocco al 100%, app di emergenza, +100 MB e avvisi in background
+• Interfaccia Impostazioni e Lingua uniforme 1:1

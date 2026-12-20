@@ -111,6 +111,10 @@ import com.shehabgo.speedinternet.feature.profiles.ProfilesRoute
 import com.shehabgo.speedinternet.feature.profiles.ProfilesViewModel
 import com.shehabgo.speedinternet.feature.settings.SettingsRoute
 import com.shehabgo.speedinternet.feature.settings.SettingsViewModel
+import com.shehabgo.speedinternet.feature.smartmodes.SmartModeEditorEffect
+import com.shehabgo.speedinternet.feature.smartmodes.SmartModeEditorEvent
+import com.shehabgo.speedinternet.feature.smartmodes.SmartModeEditorSheet
+import com.shehabgo.speedinternet.feature.smartmodes.SmartModeEditorViewModel
 import com.shehabgo.speedinternet.ui.components.AppTopAlertHost
 import com.shehabgo.speedinternet.ui.components.ConcentricPowerOrb
 import com.shehabgo.speedinternet.ui.components.DsAlertVariant
@@ -177,6 +181,15 @@ fun SpeedAppScaffold(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: AppDestination.DASHBOARD.route
+
+    val smartModeEditorVm: SmartModeEditorViewModel = viewModel(
+        factory = SmartModeEditorViewModel.Factory(
+            appContext = context.applicationContext,
+            preferencesRepository = preferencesRepository,
+            appsRepository = installedAppsRepository,
+        ),
+    )
+    val smartModeEditorState by smartModeEditorVm.uiState.collectAsStateWithLifecycle()
 
     val connectionState by VpnStateHolder.connectionState.collectAsStateWithLifecycle()
     val lastSessionSummary by VpnStateHolder.lastSessionSummary.collectAsStateWithLifecycle()
@@ -249,6 +262,37 @@ fun SpeedAppScaffold(
     }
 
     val resources by rememberUpdatedState(LocalResources.current)
+    LaunchedEffect(smartModeEditorVm) {
+        smartModeEditorVm.effects.collect { effect ->
+            when (effect) {
+                SmartModeEditorEffect.Saved -> snackbarHostState.showTopAlert(
+                    message = resources.getString(R.string.settings_scenario_apps_saved),
+                    variant = DsAlertVariant.Success,
+                    duration = SnackbarDuration.Short,
+                )
+                SmartModeEditorEffect.ResetToAuto -> snackbarHostState.showTopAlert(
+                    message = resources.getString(R.string.settings_scenario_reset_auto_msg),
+                    variant = DsAlertVariant.Info,
+                    duration = SnackbarDuration.Short,
+                )
+                SmartModeEditorEffect.Deleted -> snackbarHostState.showTopAlert(
+                    message = resources.getString(R.string.smart_mode_deleted_msg),
+                    variant = DsAlertVariant.Info,
+                    duration = SnackbarDuration.Short,
+                )
+                SmartModeEditorEffect.CapturedCurrentSetup -> snackbarHostState.showTopAlert(
+                    message = resources.getString(R.string.smart_mode_captured_msg),
+                    variant = DsAlertVariant.Success,
+                    duration = SnackbarDuration.Short,
+                )
+                SmartModeEditorEffect.Error -> snackbarHostState.showTopAlert(
+                    message = resources.getString(R.string.error_native_failed),
+                    variant = DsAlertVariant.Error,
+                    duration = SnackbarDuration.Short,
+                )
+            }
+        }
+    }
     val latestOnCheckForUpdates by rememberUpdatedState(onCheckForUpdates)
     val latestOnCompleteUpdate by rememberUpdatedState(onCompleteUpdate)
     val latestOnMaybeRequestReview by rememberUpdatedState(onMaybeRequestReview)
@@ -474,6 +518,9 @@ fun SpeedAppScaffold(
                                 isDashboardSheetOpen() || latestShowDisclosure || latestAutoTrigger || latestConnectionState.isTransitioning
                             }
                         },
+                        onOpenSmartModeEditor = { modeId, openCreateNew ->
+                            smartModeEditorVm.onEvent(SmartModeEditorEvent.Open(modeId, openCreateNew))
+                        },
                     )
                 }
 
@@ -497,12 +544,14 @@ fun SpeedAppScaffold(
                         factory = ProfilesViewModel.Factory(
                             preferencesRepository = preferencesRepository,
                             dailyUsageStore = dailyUsageStore,
+                            appsRepository = installedAppsRepository,
                         ),
                     )
                     ProfilesRoute(
                         viewModel = vm,
                         snackbarHostState = snackbarHostState,
                         contentPadding = innerPadding,
+                        loadAppIcon = { pkg -> installedAppsRepository.loadAppIcon(pkg) },
                     )
                 }
 
@@ -521,6 +570,9 @@ fun SpeedAppScaffold(
                         updateState = updateState,
                         onCheckForUpdates = { latestOnCheckForUpdates(true) },
                         onCompleteUpdate = latestOnCompleteUpdate,
+                        onOpenSmartModeEditor = { modeId, openCreateNew ->
+                            smartModeEditorVm.onEvent(SmartModeEditorEvent.Open(modeId, openCreateNew))
+                        },
                     )
                 }
             }
@@ -546,6 +598,12 @@ fun SpeedAppScaffold(
             },
         )
     }
+
+    SmartModeEditorSheet(
+        uiState = smartModeEditorState,
+        onEvent = smartModeEditorVm::onEvent,
+        loadAppIcon = { pkg -> installedAppsRepository.loadAppIcon(pkg) },
+    )
 }
 
 @Composable

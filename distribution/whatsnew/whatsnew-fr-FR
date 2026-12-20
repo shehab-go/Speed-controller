@@ -1,5 +1,5 @@
-• Nouveaux Modes intelligents personnalisables : Auto, Éco. smart, Ping Jeu et Mode Nuit
-• Test de débit intégré avec mesure en direct du ping, du téléchargement et de l’envoi
-• Garde-fou quotidien dans l’onglet Réseaux : 80 % → 1 Mbps et 100 % → 300 Kbps auto
-• Détection de la consommation cachée écran éteint et classement des applis sur 7 jours
-• Économiseur vidéo intelligent amélioré, tuile rapide, mode sombre et 22 langues
+v1.2.1-alpha.7 :
+• Règles de débit par appli et réseau (Tous / Wi-Fi / Données) avec actions groupées
+• Éditeur complet des Modes intelligents : débits globaux/par appli, 3 modes perso, horaires et déclenchement auto mobile
+• Garde-données intelligent : cycle jour/semaine/mois, limite Mo/Go, coupure à 100 %, applis d'urgence, boost +100 MB et alertes en arrière-plan
+• Interface Paramètres et Langue harmonisée 1:1

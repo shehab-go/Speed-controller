@@ -1,6 +1,5 @@
-v1.2.1-alpha.6:
-• One-tap Smart Modes (Auto, Smart Saver, Gaming Ping, Night Mode) with customizable app lists
-• Embedded Daily Data Budget Guard: auto-steps to 1 Mbps at 80% and 300 Kbps at 100%
-• Live Monitor upgrades: active apps feed, 7-day top apps & hidden screen-off drain alerts
-• Built-in Speed Test comparing raw line speed vs. active speed limit
-• Video Data Saver for QUIC apps, Quick Settings Tile, 22 languages & calmer Dark Mode
+v1.2.1-alpha.7:
+• Per-network app speed rules (All Networks / Wi-Fi / Mobile Data) & batch controls
+• Full Smart Modes editor: custom global & per-app speeds, up to 3 custom modes, schedules & cellular auto-trigger
+• Smart Data Budget Guard: daily/weekly/monthly cycles, custom MB/GB, cut at 100%, emergency exempt apps, +100 MB boost & background alerts
+• Unified 1:1 Settings & Language UI polish

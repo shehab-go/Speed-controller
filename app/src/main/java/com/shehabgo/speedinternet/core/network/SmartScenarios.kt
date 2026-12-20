@@ -3,10 +3,16 @@ package com.shehabgo.speedinternet.core.network
 import androidx.compose.runtime.Immutable
 import com.shehabgo.speedinternet.core.model.AppCategory
 import com.shehabgo.speedinternet.core.model.AppInfo
+import com.shehabgo.speedinternet.core.model.AppRuleScope
 import com.shehabgo.speedinternet.core.model.LimitPair
 import com.shehabgo.speedinternet.core.model.ScenarioCustomAppsConfig
+import com.shehabgo.speedinternet.core.model.SmartModeIcon
+import com.shehabgo.speedinternet.core.model.SmartModeProfile
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.model.SpeedUnit
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
 
 enum class SmartScenario {
     DATA_SAVER,
@@ -22,25 +28,90 @@ fun ScenarioCustomAppsConfig.packagesFor(scenario: SmartScenario): Set<String>? 
 
 @Immutable
 data class SmartScenarioPlan(
-    val scenario: SmartScenario,
+    val scenario: SmartScenario? = null,
+    val modeId: String = scenario?.name ?: "",
     val activeLimit: SpeedLimitConfig,
     val perAppUpdates: Map<String, LimitPair>,
+    val networkScope: AppRuleScope = AppRuleScope.ALL,
     val enableVideoSaver: Boolean,
 )
 
 /**
- * Pure builder for one-tap Smart Scenarios. Supports automatic category-based discovery
- * by default, or exact user-customized package sets configured in Settings.
+ * Pure builder for Smart Scenarios & Custom Modes. Supports automatic category-based discovery
+ * for uncustomized built-in modes, exact per-app speed overrides, custom network scopes,
+ * and lightweight time-window schedule evaluation helpers.
  */
 object SmartScenarioEngine {
-    private const val BPS_300K_DL = 300L * 125L
-    private const val BPS_300K_UL = 150L * 125L
-    private const val BPS_1M_DL = 1L * SpeedUnit.BYTES_PER_MBIT
-    private const val BPS_1M_UL = 500L * 125L
-    private const val BPS_2M_DL = 2L * SpeedUnit.BYTES_PER_MBIT
-    private const val BPS_2M_UL = 1L * SpeedUnit.BYTES_PER_MBIT
-    private const val BPS_4M_DL = 4L * SpeedUnit.BYTES_PER_MBIT
-    private const val BPS_4M_UL = 2L * SpeedUnit.BYTES_PER_MBIT
+    const val BPS_300K_DL = 300L * 125L
+    const val BPS_300K_UL = 150L * 125L
+    const val BPS_1M_DL = 1L * SpeedUnit.BYTES_PER_MBIT
+    const val BPS_1M_UL = 500L * 125L
+    const val BPS_2M_DL = 2L * SpeedUnit.BYTES_PER_MBIT
+    const val BPS_2M_UL = 1L * SpeedUnit.BYTES_PER_MBIT
+    const val BPS_4M_DL = 4L * SpeedUnit.BYTES_PER_MBIT
+    const val BPS_4M_UL = 2L * SpeedUnit.BYTES_PER_MBIT
+
+    fun defaultProfileFor(scenario: SmartScenario): SmartModeProfile = when (scenario) {
+        SmartScenario.DATA_SAVER -> SmartModeProfile(
+            id = scenario.name,
+            builtInScenario = scenario,
+            icon = SmartModeIcon.LEAF,
+            globalLimit = SpeedLimitConfig(
+                downloadBytesPerSec = BPS_4M_DL,
+                uploadBytesPerSec = BPS_4M_UL,
+                presetId = "data_saver",
+            ),
+            defaultAppLimit = LimitPair(BPS_2M_DL, BPS_2M_UL),
+            useCustomApps = false,
+            networkScope = AppRuleScope.ALL,
+            enableVideoSaver = true,
+            scheduleEnabled = false,
+            scheduleStartMinute = 0,
+            scheduleEndMinute = 7 * 60,
+            autoTriggerOnCellular = false,
+            isCustomized = false,
+        )
+
+        SmartScenario.GAMING_PING -> SmartModeProfile(
+            id = scenario.name,
+            builtInScenario = scenario,
+            icon = SmartModeIcon.BOLT,
+            globalLimit = SpeedLimitConfig(
+                downloadBytesPerSec = BPS_300K_DL,
+                uploadBytesPerSec = BPS_300K_UL,
+                presetId = "ultra_saver_300k",
+            ),
+            defaultAppLimit = LimitPair(SpeedUnit.UNLIMITED, SpeedUnit.UNLIMITED),
+            useCustomApps = false,
+            networkScope = AppRuleScope.ALL,
+            enableVideoSaver = true,
+            scheduleEnabled = false,
+            scheduleStartMinute = 20 * 60,
+            scheduleEndMinute = 23 * 60,
+            autoTriggerOnCellular = false,
+            isCustomized = false,
+        )
+
+        SmartScenario.NIGHT_SLEEP -> SmartModeProfile(
+            id = scenario.name,
+            builtInScenario = scenario,
+            icon = SmartModeIcon.SHIELD,
+            globalLimit = SpeedLimitConfig(
+                downloadBytesPerSec = BPS_300K_DL,
+                uploadBytesPerSec = BPS_300K_UL,
+                presetId = "ultra_saver_300k",
+            ),
+            defaultAppLimit = LimitPair(SpeedUnit.BLOCKED, SpeedUnit.BLOCKED),
+            useCustomApps = false,
+            networkScope = AppRuleScope.ALL,
+            enableVideoSaver = true,
+            scheduleEnabled = false,
+            scheduleStartMinute = 0,
+            scheduleEndMinute = 7 * 60,
+            autoTriggerOnCellular = false,
+            isCustomized = false,
+        )
+    }
 
     fun resolveDefaultPackages(
         scenario: SmartScenario,
@@ -60,6 +131,74 @@ object SmartScenarioEngine {
         return result
     }
 
+    /**
+     * Resolves default app->limit pairs for a built-in scenario when the user hasn't customized apps yet.
+     */
+    fun resolveDefaultAppLimits(
+        scenario: SmartScenario,
+        installedApps: List<AppInfo>,
+        categorize: (AppInfo) -> AppCategory,
+    ): Map<String, LimitPair> {
+        val updates = LinkedHashMap<String, LimitPair>()
+        when (scenario) {
+            SmartScenario.DATA_SAVER -> {
+                for (app in installedApps) {
+                    when (categorize(app)) {
+                        AppCategory.MEDIA -> updates[app.packageName] = LimitPair(BPS_2M_DL, BPS_2M_UL)
+                        AppCategory.SOCIAL -> updates[app.packageName] = LimitPair(BPS_1M_DL, BPS_1M_UL)
+                        else -> Unit
+                    }
+                }
+            }
+
+            SmartScenario.GAMING_PING -> {
+                for (app in installedApps) {
+                    if (categorize(app) == AppCategory.GAMES) {
+                        updates[app.packageName] = LimitPair(SpeedUnit.UNLIMITED, SpeedUnit.UNLIMITED)
+                    }
+                }
+            }
+
+            SmartScenario.NIGHT_SLEEP -> {
+                for (app in installedApps) {
+                    when (categorize(app)) {
+                        AppCategory.MEDIA -> updates[app.packageName] = LimitPair(SpeedUnit.BLOCKED, SpeedUnit.BLOCKED)
+                        AppCategory.SOCIAL -> updates[app.packageName] = LimitPair(BPS_1M_DL, BPS_1M_UL)
+                        else -> Unit
+                    }
+                }
+            }
+        }
+        return updates
+    }
+
+    /**
+     * Builds an executable [SmartScenarioPlan] from a full [SmartModeProfile] (built-in or custom).
+     */
+    fun buildPlan(
+        profile: SmartModeProfile,
+        installedApps: List<AppInfo>,
+        categorize: (AppInfo) -> AppCategory,
+    ): SmartScenarioPlan {
+        val updates = if (profile.useCustomApps || profile.isCustomMode) {
+            LinkedHashMap(profile.appOverrides)
+        } else {
+            val scenario = profile.builtInScenario ?: SmartScenario.DATA_SAVER
+            LinkedHashMap(resolveDefaultAppLimits(scenario, installedApps, categorize))
+        }
+        return SmartScenarioPlan(
+            scenario = profile.builtInScenario,
+            modeId = profile.id,
+            activeLimit = profile.globalLimit,
+            perAppUpdates = updates,
+            networkScope = profile.networkScope,
+            enableVideoSaver = profile.enableVideoSaver,
+        )
+    }
+
+    /**
+     * Legacy overload retained for backward compatibility and existing tests.
+     */
     fun buildPlan(
         scenario: SmartScenario,
         installedApps: List<AppInfo>,
@@ -85,12 +224,14 @@ object SmartScenarioEngine {
                 }
                 SmartScenarioPlan(
                     scenario = scenario,
+                    modeId = scenario.name,
                     activeLimit = SpeedLimitConfig(
                         downloadBytesPerSec = BPS_4M_DL,
                         uploadBytesPerSec = BPS_4M_UL,
                         presetId = "data_saver",
                     ),
                     perAppUpdates = updates,
+                    networkScope = AppRuleScope.ALL,
                     enableVideoSaver = true,
                 )
             }
@@ -101,12 +242,14 @@ object SmartScenarioEngine {
                 }
                 SmartScenarioPlan(
                     scenario = scenario,
+                    modeId = scenario.name,
                     activeLimit = SpeedLimitConfig(
                         downloadBytesPerSec = BPS_300K_DL,
                         uploadBytesPerSec = BPS_300K_UL,
                         presetId = "ultra_saver_300k",
                     ),
                     perAppUpdates = updates,
+                    networkScope = AppRuleScope.ALL,
                     enableVideoSaver = true,
                 )
             }
@@ -124,15 +267,72 @@ object SmartScenarioEngine {
                 }
                 SmartScenarioPlan(
                     scenario = scenario,
+                    modeId = scenario.name,
                     activeLimit = SpeedLimitConfig(
                         downloadBytesPerSec = BPS_300K_DL,
                         uploadBytesPerSec = BPS_300K_UL,
                         presetId = "ultra_saver_300k",
                     ),
                     perAppUpdates = updates,
+                    networkScope = AppRuleScope.ALL,
                     enableVideoSaver = true,
                 )
             }
         }
+    }
+
+    /**
+     * Checks whether [nowMinuteOfDay] (0..1439) falls inside [startMinute, endMinute),
+     * supporting both same-day windows (e.g., 09:00..17:00) and overnight windows (e.g., 23:00..07:00).
+     */
+    fun isTimeWithinSchedule(
+        nowMinuteOfDay: Int,
+        startMinute: Int,
+        endMinute: Int,
+    ): Boolean {
+        val now = nowMinuteOfDay.coerceIn(0, 1439)
+        val start = startMinute.coerceIn(0, 1439)
+        val end = endMinute.coerceIn(0, 1439)
+        if (start == end) return false
+        return if (start < end) {
+            now in start until end
+        } else {
+            now >= start || now < end
+        }
+    }
+
+    /**
+     * Computes the next strictly-future epoch millis when local clock hits [targetMinuteOfDay].
+     */
+    fun computeNextTransitionEpochMs(
+        nowEpochMs: Long,
+        targetMinuteOfDay: Int,
+        timeZone: TimeZone = TimeZone.getDefault(),
+    ): Long {
+        val clamped = targetMinuteOfDay.coerceIn(0, 1439)
+        val cal = Calendar.getInstance(timeZone).apply {
+            timeInMillis = nowEpochMs
+            set(Calendar.HOUR_OF_DAY, clamped / 60)
+            set(Calendar.MINUTE, clamped % 60)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        if (cal.timeInMillis <= nowEpochMs) {
+            cal.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        return cal.timeInMillis
+    }
+
+    fun currentMinuteOfDay(
+        nowEpochMs: Long = System.currentTimeMillis(),
+        timeZone: TimeZone = TimeZone.getDefault(),
+    ): Int {
+        val cal = Calendar.getInstance(timeZone).apply { timeInMillis = nowEpochMs }
+        return cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+    }
+
+    fun formatMinuteOfDay(minuteOfDay: Int): String {
+        val clamped = minuteOfDay.coerceIn(0, 1439)
+        return String.format(Locale.ROOT, "%02d:%02d", clamped / 60, clamped % 60)
     }
 }

@@ -508,4 +508,65 @@
     <string name="settings_scenario_apps_saved">سمارٹ موڈ ایپس محفوظ ہو گئیں</string>
     <string name="settings_scenario_reset_auto_msg">موڈ خودکار شناخت پر بحال ہو گیا</string>
     <string name="action_save">محفوظ کریں</string>
+    <string name="rule_scope_all">سب</string>
+    <string name="rule_scope_wifi">Wi-Fi</string>
+    <string name="rule_scope_cellular">موبائل</string>
+    <string name="app_status_split_networks">نیٹ ورک کے مطابق</string>
+
+    <string name="smart_mode_custom_default_name">کسٹم موڈ</string>
+    <string name="smart_mode_new_btn">+ نیا</string>
+    <string name="smart_mode_tab_rules">اصول</string>
+    <string name="smart_mode_tab_apps">ایپس</string>
+    <string name="smart_mode_tab_auto">آٹو</string>
+    <string name="smart_mode_save_count_fmt">محفوظ کریں (%1$d)</string>
+    <string name="smart_mode_summary_speed_fmt">%1$s · %2$s</string>
+    <string name="smart_mode_name_hint">موڈ کا نام (مثلاً کام)</string>
+    <string name="smart_mode_global_speed">مجموعی رفتار</string>
+    <string name="smart_mode_capture_current">موجودہ لیں</string>
+    <string name="smart_mode_network_scope">نیٹ ورک</string>
+    <string name="smart_mode_default_app_speed">ڈیفالٹ:</string>
+    <string name="smart_mode_schedule_title">شیڈول</string>
+    <string name="smart_mode_schedule_desc">مقررہ وقت پر خود بخود چلتا ہے اور بعد میں آٹو پر لوٹ جاتا ہے۔</string>
+    <string name="smart_mode_schedule_start">آغاز</string>
+    <string name="smart_mode_schedule_end">اختتام</string>
+    <string name="smart_mode_auto_cellular_title">موبائل ڈیٹا پر آٹو</string>
+    <string name="smart_mode_auto_cellular_desc">موبائل ڈیٹا پر یہ موڈ چلتا ہے اور Wi-Fi پر آٹو پر واپس آتا ہے۔</string>
+    <string name="smart_mode_remove_app">ہٹائیں</string>
+    <string name="smart_mode_create_title">نیا کسٹم موڈ</string>
+    <string name="smart_mode_copy_current_toggle">موجودہ رفتار اور ایپ اصول کاپی کریں</string>
+    <string name="smart_mode_create_action">بنائیں</string>
+    <string name="smart_mode_delete_title">موڈ حذف کریں؟</string>
+    <string name="smart_mode_delete_desc">یہ کسٹم موڈ مستقل حذف ہو جائے گا۔</string>
+    <string name="smart_mode_delete_action">حذف کریں</string>
+    <string name="smart_mode_deleted_msg">موڈ حذف کر دیا گیا۔</string>
+    <string name="smart_mode_captured_msg">موجودہ ترتیبات کاپی ہو گئیں۔</string>
+
+    <string name="action_customize">کسٹم</string>
+    <string name="budget_configure_btn">ترتیب</string>
+    <string name="budget_sheet_title_wifi">Wi-Fi گارڈ</string>
+    <string name="budget_sheet_title_cellular">موبائل ڈیٹا گارڈ</string>
+    <string name="budget_remaining_fmt">باقی: %1$s</string>
+    <string name="budget_pace_safe_fmt">محفوظ اوسط: %1$s/دن (%2$d دن)</string>
+    <string name="budget_pace_over_fmt">اوسط سے زیادہ: %1$s/دن (%2$d دن)</string>
+    <string name="budget_reset_counter">ری سیٹ</string>
+    <string name="budget_extend_100mb">+100 MB</string>
+    <string name="budget_cycle_label">دورانیہ</string>
+    <string name="budget_cycle_daily">روزانہ</string>
+    <string name="budget_cycle_weekly">ہفتہ وار</string>
+    <string name="budget_cycle_monthly">ماہانہ</string>
+    <string name="budget_reset_day_fmt">ری سیٹ دن: %1$d</string>
+    <string name="budget_custom_size_label">کسٹم حد</string>
+    <string name="budget_custom_size_hint">مثلاً 15</string>
+    <string name="budget_offset_label">پہلے استعمال شدہ (MB)</string>
+    <string name="budget_warning_rule_label">وارننگ کی حد</string>
+    <string name="budget_exceeded_rule_label" formatted="false">100% پر عمل</string>
+    <string name="budget_action_alert_only">صرف الرٹ</string>
+    <string name="budget_action_block">بند (0)</string>
+    <string name="budget_override_unlimited_label" formatted="false">100% پر لا محدود (∞) ایپس بھی محدود کریں</string>
+    <string name="budget_exempt_apps_title">ہنگامی ایپس</string>
+    <string name="budget_exempt_apps_desc_fmt">%1$d ایپس 300 Kbps پر رہیں گی</string>
+    <string name="budget_top_apps_title">زیادہ استعمال</string>
+    <string name="budget_alert_channel_name">ڈیٹا الرٹس</string>
+    <string name="budget_alert_warning_title">ڈیٹا کی حد کے قریب</string>
+    <string name="budget_alert_exceeded_title">ڈیٹا حد ختم</string>
 </resources>

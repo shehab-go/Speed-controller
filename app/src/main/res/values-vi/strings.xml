@@ -508,4 +508,65 @@
     <string name="settings_scenario_apps_saved">Đã lưu ứng dụng cho chế độ thông minh</string>
     <string name="settings_scenario_reset_auto_msg">Đã khôi phục chế độ về tự động nhận diện</string>
     <string name="action_save">Lưu</string>
+    <string name="rule_scope_all">Tất cả</string>
+    <string name="rule_scope_wifi">Wi-Fi</string>
+    <string name="rule_scope_cellular">Di động</string>
+    <string name="app_status_split_networks">Tùy chỉnh theo mạng</string>
+
+    <string name="smart_mode_custom_default_name">Chế độ riêng</string>
+    <string name="smart_mode_new_btn">+ Mới</string>
+    <string name="smart_mode_tab_rules">Quy tắc</string>
+    <string name="smart_mode_tab_apps">Ứng dụng</string>
+    <string name="smart_mode_tab_auto">Tự động</string>
+    <string name="smart_mode_save_count_fmt">Lưu (%1$d)</string>
+    <string name="smart_mode_summary_speed_fmt">%1$s · %2$s</string>
+    <string name="smart_mode_name_hint">Tên chế độ (vd: Làm việc)</string>
+    <string name="smart_mode_global_speed">Tốc độ chung</string>
+    <string name="smart_mode_capture_current">Lấy hiện tại</string>
+    <string name="smart_mode_network_scope">Phạm vi mạng</string>
+    <string name="smart_mode_default_app_speed">Mặc định:</string>
+    <string name="smart_mode_schedule_title">Lịch trình</string>
+    <string name="smart_mode_schedule_desc">Tự bật trong khung giờ hàng ngày và quay lại Tự động.</string>
+    <string name="smart_mode_schedule_start">Bắt đầu</string>
+    <string name="smart_mode_schedule_end">Kết thúc</string>
+    <string name="smart_mode_auto_cellular_title">Tự bật khi dùng 4G/5G</string>
+    <string name="smart_mode_auto_cellular_desc">Chuyển sang chế độ này khi dùng dữ liệu và về Tự động khi Wi-Fi.</string>
+    <string name="smart_mode_remove_app">Gỡ</string>
+    <string name="smart_mode_create_title">Chế độ mới</string>
+    <string name="smart_mode_copy_current_toggle">Sao chép tốc độ &amp; quy tắc hiện tại</string>
+    <string name="smart_mode_create_action">Tạo</string>
+    <string name="smart_mode_delete_title">Xóa chế độ?</string>
+    <string name="smart_mode_delete_desc">Chế độ tùy chỉnh này sẽ bị xóa vĩnh viễn.</string>
+    <string name="smart_mode_delete_action">Xóa</string>
+    <string name="smart_mode_deleted_msg">Đã xóa chế độ.</string>
+    <string name="smart_mode_captured_msg">Đã sao chép cài đặt hiện tại.</string>
+
+    <string name="action_customize">Riêng</string>
+    <string name="budget_configure_btn">Cấu hình</string>
+    <string name="budget_sheet_title_wifi">Bảo vệ Wi-Fi</string>
+    <string name="budget_sheet_title_cellular">Bảo vệ dữ liệu</string>
+    <string name="budget_remaining_fmt">Còn lại: %1$s</string>
+    <string name="budget_pace_safe_fmt">Mức an toàn: %1$s/ngày (%2$d ngày)</string>
+    <string name="budget_pace_over_fmt">Vượt mức: %1$s/ngày (%2$d ngày)</string>
+    <string name="budget_reset_counter">Đặt lại</string>
+    <string name="budget_extend_100mb">+100 MB</string>
+    <string name="budget_cycle_label">Chu kỳ</string>
+    <string name="budget_cycle_daily">Ngày</string>
+    <string name="budget_cycle_weekly">Tuần</string>
+    <string name="budget_cycle_monthly">Tháng</string>
+    <string name="budget_reset_day_fmt">Ngày đặt lại: %1$d</string>
+    <string name="budget_custom_size_label">Hạn mức riêng</string>
+    <string name="budget_custom_size_hint">vd. 15</string>
+    <string name="budget_offset_label">Đã dùng trước đó (MB)</string>
+    <string name="budget_warning_rule_label">Mức cảnh báo</string>
+    <string name="budget_exceeded_rule_label" formatted="false">Khi đạt 100%</string>
+    <string name="budget_action_alert_only">Chỉ báo</string>
+    <string name="budget_action_block">Ngắt (0)</string>
+    <string name="budget_override_unlimited_label" formatted="false">Giới hạn cả ứng dụng vô hạn (∞) ở 100%</string>
+    <string name="budget_exempt_apps_title">Ứng dụng khẩn cấp</string>
+    <string name="budget_exempt_apps_desc_fmt">%1$d app giữ 300 Kbps</string>
+    <string name="budget_top_apps_title">Dùng nhiều nhất</string>
+    <string name="budget_alert_channel_name">Cảnh báo dữ liệu</string>
+    <string name="budget_alert_warning_title">Sắp đạt hạn mức</string>
+    <string name="budget_alert_exceeded_title">Đã đạt hạn mức</string>
 </resources>

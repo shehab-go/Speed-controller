@@ -508,4 +508,65 @@
     <string name="settings_scenario_apps_saved">Apl mod pintar disimpan</string>
     <string name="settings_scenario_reset_auto_msg">Mod dipulihkan ke pengesanan automatik</string>
     <string name="action_save">Simpan</string>
+    <string name="rule_scope_all">Semua</string>
+    <string name="rule_scope_wifi">Wi-Fi</string>
+    <string name="rule_scope_cellular">Mudah Alih</string>
+    <string name="app_status_split_networks">Tersuai ikut rangkaian</string>
+
+    <string name="smart_mode_custom_default_name">Mod Tersuai</string>
+    <string name="smart_mode_new_btn">+ Baharu</string>
+    <string name="smart_mode_tab_rules">Peraturan</string>
+    <string name="smart_mode_tab_apps">Aplikasi</string>
+    <string name="smart_mode_tab_auto">Auto</string>
+    <string name="smart_mode_save_count_fmt">Simpan (%1$d)</string>
+    <string name="smart_mode_summary_speed_fmt">%1$s · %2$s</string>
+    <string name="smart_mode_name_hint">Nama mod (cth. Kerja)</string>
+    <string name="smart_mode_global_speed">Kelajuan Umum</string>
+    <string name="smart_mode_capture_current">Salin Semasa</string>
+    <string name="smart_mode_network_scope">Skop Rangkaian</string>
+    <string name="smart_mode_default_app_speed">Lalai:</string>
+    <string name="smart_mode_schedule_title">Jadual Masa</string>
+    <string name="smart_mode_schedule_desc">Aktif automatik pada waktu dipilih dan kembali ke Auto.</string>
+    <string name="smart_mode_schedule_start">Mula</string>
+    <string name="smart_mode_schedule_end">Tamat</string>
+    <string name="smart_mode_auto_cellular_title">Auto pada Data</string>
+    <string name="smart_mode_auto_cellular_desc">Aktif pada data mudah alih dan kembali ke Auto di Wi-Fi.</string>
+    <string name="smart_mode_remove_app">Buang</string>
+    <string name="smart_mode_create_title">Mod Tersuai Baharu</string>
+    <string name="smart_mode_copy_current_toggle">Salin kelajuan &amp; peraturan semasa</string>
+    <string name="smart_mode_create_action">Cipta</string>
+    <string name="smart_mode_delete_title">Padam mod?</string>
+    <string name="smart_mode_delete_desc">Mod tersuai ini akan dipadam kekal.</string>
+    <string name="smart_mode_delete_action">Padam</string>
+    <string name="smart_mode_deleted_msg">Mod dipadam.</string>
+    <string name="smart_mode_captured_msg">Tetapan semasa disalin.</string>
+
+    <string name="action_customize">Tersuai</string>
+    <string name="budget_configure_btn">Tetapan</string>
+    <string name="budget_sheet_title_wifi">Pengawal Wi-Fi</string>
+    <string name="budget_sheet_title_cellular">Pengawal Data</string>
+    <string name="budget_remaining_fmt">Baki: %1$s</string>
+    <string name="budget_pace_safe_fmt">Selamat: %1$s/hari (%2$d hari)</string>
+    <string name="budget_pace_over_fmt">Melebihi: %1$s/hari (%2$d hari)</string>
+    <string name="budget_reset_counter">Set semula</string>
+    <string name="budget_extend_100mb">+100 MB</string>
+    <string name="budget_cycle_label">Kitaran</string>
+    <string name="budget_cycle_daily">Harian</string>
+    <string name="budget_cycle_weekly">Mingguan</string>
+    <string name="budget_cycle_monthly">Bulanan</string>
+    <string name="budget_reset_day_fmt">Hari reset: %1$d</string>
+    <string name="budget_custom_size_label">Had Tersuai</string>
+    <string name="budget_custom_size_hint">cth. 15</string>
+    <string name="budget_offset_label">Telah diguna (MB)</string>
+    <string name="budget_warning_rule_label">Amaran</string>
+    <string name="budget_exceeded_rule_label" formatted="false">Pada 100%</string>
+    <string name="budget_action_alert_only">Amaran Sahaja</string>
+    <string name="budget_action_block">Putus (0)</string>
+    <string name="budget_override_unlimited_label" formatted="false">Hadkan juga app tanpa had (∞) pada 100%</string>
+    <string name="budget_exempt_apps_title">Aplikasi Kecemasan</string>
+    <string name="budget_exempt_apps_desc_fmt">%1$d app kekal 300 Kbps</string>
+    <string name="budget_top_apps_title">Penggunaan Tertinggi</string>
+    <string name="budget_alert_channel_name">Amaran Kuota</string>
+    <string name="budget_alert_warning_title">Hampir Had Kuota</string>
+    <string name="budget_alert_exceeded_title">Had Kuota Dicapai</string>
 </resources>

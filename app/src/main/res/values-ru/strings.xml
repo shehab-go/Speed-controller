@@ -509,4 +509,65 @@
     <string name="settings_scenario_apps_saved">Приложения для режима сохранены</string>
     <string name="settings_scenario_reset_auto_msg">Восстановлено автоопределение режима</string>
     <string name="action_save">Сохранить</string>
+    <string name="rule_scope_all">Все</string>
+    <string name="rule_scope_wifi">Wi-Fi</string>
+    <string name="rule_scope_cellular">Мобильные</string>
+    <string name="app_status_split_networks">По типу сети</string>
+
+    <string name="smart_mode_custom_default_name">Свой режим</string>
+    <string name="smart_mode_new_btn">+ Новый</string>
+    <string name="smart_mode_tab_rules">Правила</string>
+    <string name="smart_mode_tab_apps">Прилож.</string>
+    <string name="smart_mode_tab_auto">Авто</string>
+    <string name="smart_mode_save_count_fmt">Сохранить (%1$d)</string>
+    <string name="smart_mode_summary_speed_fmt">%1$s · %2$s</string>
+    <string name="smart_mode_name_hint">Название (напр. Работа)</string>
+    <string name="smart_mode_global_speed">Общая скорость</string>
+    <string name="smart_mode_capture_current">Снять текущие</string>
+    <string name="smart_mode_network_scope">Сеть</string>
+    <string name="smart_mode_default_app_speed">По умолчанию:</string>
+    <string name="smart_mode_schedule_title">Расписание</string>
+    <string name="smart_mode_schedule_desc">Автоматически включается в заданные часы и возвращает Авто.</string>
+    <string name="smart_mode_schedule_start">Начало</string>
+    <string name="smart_mode_schedule_end">Конец</string>
+    <string name="smart_mode_auto_cellular_title">Авто на моб. сети</string>
+    <string name="smart_mode_auto_cellular_desc">Включается на мобильных данных и возвращает Авто на Wi-Fi.</string>
+    <string name="smart_mode_remove_app">Убрать</string>
+    <string name="smart_mode_create_title">Новый свой режим</string>
+    <string name="smart_mode_copy_current_toggle">Копировать текущие скорость и правила</string>
+    <string name="smart_mode_create_action">Создать</string>
+    <string name="smart_mode_delete_title">Удалить режим?</string>
+    <string name="smart_mode_delete_desc">Этот пользовательский режим будет удалён.</string>
+    <string name="smart_mode_delete_action">Удалить</string>
+    <string name="smart_mode_deleted_msg">Режим удалён.</string>
+    <string name="smart_mode_captured_msg">Текущие настройки сохранены.</string>
+
+    <string name="action_customize">Свой</string>
+    <string name="budget_configure_btn">Настроить</string>
+    <string name="budget_sheet_title_wifi">Контроль Wi-Fi</string>
+    <string name="budget_sheet_title_cellular">Контроль моб. сети</string>
+    <string name="budget_remaining_fmt">Остаток: %1$s</string>
+    <string name="budget_pace_safe_fmt">Безопасно: %1$s/дн (%2$d дн)</string>
+    <string name="budget_pace_over_fmt">Превышение: %1$s/дн (%2$d дн)</string>
+    <string name="budget_reset_counter">Сбросить</string>
+    <string name="budget_extend_100mb">+100 МБ</string>
+    <string name="budget_cycle_label">Цикл</string>
+    <string name="budget_cycle_daily">День</string>
+    <string name="budget_cycle_weekly">Неделя</string>
+    <string name="budget_cycle_monthly">Месяц</string>
+    <string name="budget_reset_day_fmt">День сброса: %1$d</string>
+    <string name="budget_custom_size_label">Свой лимит</string>
+    <string name="budget_custom_size_hint">напр. 15</string>
+    <string name="budget_offset_label">Уже потрачено (МБ)</string>
+    <string name="budget_warning_rule_label">Порог предупреждения</string>
+    <string name="budget_exceeded_rule_label" formatted="false">При 100% лимита</string>
+    <string name="budget_action_alert_only">Только увед.</string>
+    <string name="budget_action_block">Откл. (0)</string>
+    <string name="budget_override_unlimited_label" formatted="false">Ограничивать и безлимитные (∞) при 100%</string>
+    <string name="budget_exempt_apps_title">Экстренные приложения</string>
+    <string name="budget_exempt_apps_desc_fmt">%1$d прил. остаются на 300 Кбит/с</string>
+    <string name="budget_top_apps_title">Топ за цикл</string>
+    <string name="budget_alert_channel_name">Оповещения лимита</string>
+    <string name="budget_alert_warning_title">Скоро конец лимита</string>
+    <string name="budget_alert_exceeded_title">Лимит исчерпан</string>
 </resources>

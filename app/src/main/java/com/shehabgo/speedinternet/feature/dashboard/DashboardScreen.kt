@@ -34,7 +34,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.shape.CircleShape
+import com.shehabgo.speedinternet.core.model.SmartModeProfile
+import com.shehabgo.speedinternet.core.model.SmartModeTriggerSource
+import com.shehabgo.speedinternet.feature.smartmodes.smartModeDisplayName
+import com.shehabgo.speedinternet.feature.smartmodes.toDrawableRes
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
@@ -150,6 +156,7 @@ fun DashboardRoute(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     onSpeedTestCompleted: (isDashboardSheetOpen: () -> Boolean) -> Unit = {},
+    onOpenSmartModeEditor: (modeId: String?, openCreateNew: Boolean) -> Unit = { _, _ -> },
 ) {
     val resources by rememberUpdatedState(LocalResources.current)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -254,13 +261,12 @@ fun DashboardRoute(
                     }
                 }
                 is DashboardEffect.ShowScenarioApplied -> {
-                    val scenarioName = resources.getString(
-                        when (effect.scenario) {
-                            SmartScenario.DATA_SAVER -> R.string.scenario_data_saver
-                            SmartScenario.GAMING_PING -> R.string.scenario_gaming
-                            SmartScenario.NIGHT_SLEEP -> R.string.scenario_night
-                        },
-                    )
+                    val scenarioName = when (effect.scenario) {
+                        SmartScenario.DATA_SAVER -> resources.getString(R.string.scenario_data_saver)
+                        SmartScenario.GAMING_PING -> resources.getString(R.string.scenario_gaming)
+                        SmartScenario.NIGHT_SLEEP -> resources.getString(R.string.scenario_night)
+                        null -> effect.customModeName ?: resources.getString(R.string.smart_mode_custom_default_name)
+                    }
                     val msg = resources.getString(R.string.scenario_applied_fmt, scenarioName)
                     val result = snackbarHostState.showTopAlert(
                         message = msg,
@@ -316,6 +322,7 @@ fun DashboardRoute(
         loadIcon = appsRepository::loadAppIcon,
         loadLabel = appsRepository::loadAppLabel,
         onNavigateToProfiles = onNavigateToProfiles,
+        onOpenSmartModeEditor = onOpenSmartModeEditor,
         contentPadding = contentPadding,
         modifier = modifier,
     )
@@ -333,6 +340,7 @@ fun DashboardScreen(
     loadIcon: suspend (String) -> ImageBitmap? = { null },
     loadLabel: suspend (String) -> String = { it.substringAfterLast('.') },
     onNavigateToProfiles: () -> Unit = {},
+    onOpenSmartModeEditor: (modeId: String?, openCreateNew: Boolean) -> Unit = { _, _ -> },
 ) {
     val scheme = MaterialTheme.colorScheme
 
@@ -610,14 +618,22 @@ fun DashboardScreen(
                     managedProfileBadge = managedBadge,
                 )
 
-                // 4b. One-Tap Smart Scenarios strip (Auto · Data Saver · Gaming Ping · Night Sleep)
+                // 4b. One-Tap Smart Scenarios & Custom Modes strip (tap = activate, long-press = customize)
                 SmartScenariosStrip(
-                    activeScenario = uiState.activeScenario,
+                    modes = uiState.smartModes,
+                    activeModeId = uiState.activeModeId ?: uiState.activeScenario?.name,
+                    triggerSource = uiState.activeModeTriggerSource,
                     onSelectAuto = {
                         onEvent(DashboardEvent.OnRestoreAutoScenario)
                     },
-                    onSelectScenario = { scenario ->
-                        onEvent(DashboardEvent.OnApplySmartScenario(scenario))
+                    onSelectMode = { modeId ->
+                        onEvent(DashboardEvent.OnApplySmartMode(modeId))
+                    },
+                    onEditMode = { modeId ->
+                        onOpenSmartModeEditor(modeId, false)
+                    },
+                    onOpenCustomize = {
+                        onOpenSmartModeEditor(null, false)
                     },
                 )
 
@@ -631,6 +647,9 @@ fun DashboardScreen(
                         DataBudgetStatusBanner(
                             status = uiState.dataBudgetStatus,
                             onClick = onNavigateToProfiles,
+                            onExtendBonus100Mb = {
+                                onEvent(DashboardEvent.OnExtendBudgetBonus(uiState.dataBudgetStatus.transport, 100))
+                            },
                         )
                     }
                 }
@@ -747,17 +766,21 @@ fun DashboardScreen(
                         currentDlBps = editingApp.customDownloadBytesPerSec,
                         isUnlimitedOverride = editingApp.isUnlimitedOverride,
                         isBlocked = editingApp.isBlocked,
+                        unifiedLimit = uiState.editingActiveAppUnifiedLimit,
+                        wifiLimit = uiState.editingActiveAppWifiLimit,
+                        cellularLimit = uiState.editingActiveAppCellularLimit,
+                        currentTransport = uiState.physicalTransport,
                         unit = uiState.preferredUnit,
                         dlInput = uiState.activeAppDlInput,
                         ulInput = uiState.activeAppUlInput,
                         hasError = uiState.activeAppInputError,
-                        onSelect = { selection ->
-                            onEvent(DashboardEvent.OnSetActiveAppSpeedSelection(pkg, selection))
+                        onSelect = { selection, scope ->
+                            onEvent(DashboardEvent.OnSetActiveAppSpeedSelection(pkg, selection, scope))
                             onEvent(DashboardEvent.OnDismissActiveAppEditor)
                         },
                         onDlChanged = { onEvent(DashboardEvent.OnActiveAppDlChanged(it)) },
                         onUlChanged = { onEvent(DashboardEvent.OnActiveAppUlChanged(it)) },
-                        onApplyManual = { onEvent(DashboardEvent.OnApplyActiveAppManualLimit) },
+                        onApplyManual = { scope -> onEvent(DashboardEvent.OnApplyActiveAppManualLimit(scope)) },
                         onDismiss = { onEvent(DashboardEvent.OnDismissActiveAppEditor) },
                     )
                 }
@@ -1536,38 +1559,70 @@ private fun SmartConsumptionInsightCard(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SmartScenariosStrip(
-    activeScenario: SmartScenario?,
+    modes: List<SmartModeProfile>,
+    activeModeId: String?,
+    triggerSource: SmartModeTriggerSource,
     onSelectAuto: () -> Unit,
-    onSelectScenario: (SmartScenario) -> Unit,
+    onSelectMode: (String) -> Unit,
+    onEditMode: (String) -> Unit,
+    onOpenCustomize: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val haptic = LocalHapticFeedback.current
-    val items = listOf(
-        Triple<SmartScenario?, Int, Int>(null, R.string.scenario_auto_personal, R.drawable.ic_tune),
-        Triple(SmartScenario.DATA_SAVER, R.string.scenario_data_saver, R.drawable.ic_leaf),
-        Triple(SmartScenario.GAMING_PING, R.string.scenario_gaming, R.drawable.ic_bolt),
-        Triple(SmartScenario.NIGHT_SLEEP, R.string.scenario_night, R.drawable.ic_shield),
-    )
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        for ((scenario, labelRes, iconRes) in items) {
-            val isSelected = activeScenario == scenario
+        val isAutoSelected = activeModeId == null
+        Surface(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onSelectAuto()
+            },
+            shape = CircleShape,
+            color = if (isAutoSelected) scheme.primary else scheme.surface,
+            modifier = Modifier
+                .shadow(
+                    elevation = if (isAutoSelected) 4.dp else 2.dp,
+                    shape = CircleShape,
+                    ambientColor = scheme.cardShadowColor(),
+                    spotColor = scheme.cardShadowColor(),
+                )
+                .minimumInteractiveComponentSize(),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_tune),
+                    contentDescription = null,
+                    tint = if (isAutoSelected) scheme.onPrimary else scheme.accentForeground,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = stringResource(R.string.scenario_auto_personal),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isAutoSelected) scheme.onPrimary else scheme.onSurface,
+                    maxLines = 1,
+                )
+            }
+        }
+
+        for (profile in modes) {
+            val isSelected = activeModeId == profile.id
+            val baseLabel = smartModeDisplayName(profile)
+            val triggerDot = if (isSelected && triggerSource != SmartModeTriggerSource.MANUAL) " •" else ""
             Surface(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    if (scenario == null) {
-                        onSelectAuto()
-                    } else {
-                        onSelectScenario(scenario)
-                    }
-                },
                 shape = CircleShape,
                 color = if (isSelected) scheme.primary else scheme.surface,
                 modifier = Modifier
@@ -1577,6 +1632,17 @@ private fun SmartScenariosStrip(
                         ambientColor = scheme.cardShadowColor(),
                         spotColor = scheme.cardShadowColor(),
                     )
+                    .clip(CircleShape)
+                    .combinedClickable(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelectMode(profile.id)
+                        },
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onEditMode(profile.id)
+                        },
+                    )
                     .minimumInteractiveComponentSize(),
             ) {
                 Row(
@@ -1585,19 +1651,41 @@ private fun SmartScenariosStrip(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(
-                        painter = painterResource(iconRes),
+                        painter = painterResource(profile.icon.toDrawableRes()),
                         contentDescription = null,
                         tint = if (isSelected) scheme.onPrimary else scheme.accentForeground,
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = stringResource(labelRes),
+                        text = "$baseLabel$triggerDot",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = if (isSelected) scheme.onPrimary else scheme.onSurface,
                         maxLines = 1,
                     )
                 }
+            }
+        }
+
+        Surface(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onOpenCustomize()
+            },
+            shape = CircleShape,
+            color = scheme.primaryContainer,
+            modifier = Modifier.minimumInteractiveComponentSize(),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_tune),
+                    contentDescription = stringResource(R.string.settings_custom_scenarios_title),
+                    tint = scheme.accentForeground,
+                    modifier = Modifier.size(16.dp),
+                )
             }
         }
     }
@@ -1607,6 +1695,7 @@ private fun SmartScenariosStrip(
 private fun DataBudgetStatusBanner(
     status: DataBudgetStatus,
     onClick: () -> Unit,
+    onExtendBonus100Mb: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val barColor = when (status.stage) {
@@ -1670,17 +1759,45 @@ private fun DataBudgetStatusBanner(
                 trackColor = scheme.surfaceContainer,
             )
             val estMins = status.estimatedMinutesLeft
+            val safeDaily = status.dailySafeAllowanceBytes
             val subtitle = when {
                 status.stage == DataBudgetStage.EXCEEDED_100 -> stringResource(R.string.budget_stage_exceeded)
                 status.stage == DataBudgetStage.WARNING_80 -> stringResource(R.string.budget_stage_warning)
+                safeDaily != null -> stringResource(
+                    if (status.isOverDailyPace) R.string.budget_pace_over_fmt else R.string.budget_pace_safe_fmt,
+                    SpeedFormatter.formatBytes(safeDaily),
+                    status.daysRemainingInCycle,
+                )
                 estMins != null -> stringResource(R.string.budget_eta_mins_fmt, estMins)
                 else -> stringResource(R.string.budget_stage_normal)
             }
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (status.isOverDailyPace) scheme.error else scheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                if (status.stage == DataBudgetStage.EXCEEDED_100) {
+                    Surface(
+                        onClick = onExtendBonus100Mb,
+                        shape = CircleShape,
+                        color = scheme.primaryContainer,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.budget_extend_100mb),
+                            style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Ltr),
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.accentForeground,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+            }
         }
     }
 }

@@ -39,23 +39,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shehabgo.speedinternet.R
 import com.shehabgo.speedinternet.core.model.AppLanguage
-import com.shehabgo.speedinternet.ui.theme.Radius300
+import com.shehabgo.speedinternet.ui.theme.Radius400
 import com.shehabgo.speedinternet.ui.theme.Radius500
 import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.accentForeground
+import java.util.Locale
 
 /**
  * Reusable, borderless, searchable language picker bottom sheet supporting
- * System Auto-Detection + all 12 natively translated languages.
+ * System Auto-Detection + all 22 natively translated languages.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 // OptIn(ExperimentalMaterial3Api::class) is required for Material 3 ModalBottomSheet.
@@ -73,10 +77,14 @@ fun LanguagePickerBottomSheet(
     var query by remember { mutableStateOf("") }
 
     val systemLabel = stringResource(R.string.settings_lang_system)
+    val systemSubtitle = stringResource(R.string.settings_language_system)
+    val configuration = LocalConfiguration.current
+    val currentLocale = if (configuration.locales.isEmpty) Locale.ENGLISH else configuration.locales[0]
     val trimmedQuery = query.trim()
 
     val showSystemOption = trimmedQuery.isEmpty() ||
         systemLabel.contains(trimmedQuery, ignoreCase = true) ||
+        systemSubtitle.contains(trimmedQuery, ignoreCase = true) ||
         AppLanguage.SYSTEM.englishName.contains(trimmedQuery, ignoreCase = true) ||
         "auto".contains(trimmedQuery, ignoreCase = true)
 
@@ -198,13 +206,14 @@ fun LanguagePickerBottomSheet(
                     .fillMaxWidth()
                     .heightIn(max = 420.dp),
                 contentPadding = PaddingValues(bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (showSystemOption) {
                     item(key = AppLanguage.SYSTEM.code, contentType = "language_row") {
                         LanguageOptionRow(
+                            leadingCode = null,
                             primaryLabel = systemLabel,
-                            secondaryLabel = null,
+                            secondaryLabel = systemSubtitle,
                             isSelected = selectedLanguage == AppLanguage.SYSTEM,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -219,9 +228,24 @@ fun LanguagePickerBottomSheet(
                     key = { it.code },
                     contentType = { "language_row" },
                 ) { lang ->
+                    val leadingCode = remember(lang.code) {
+                        lang.code.substringBefore('-').uppercase(Locale.ROOT)
+                    }
+                    val secondaryLabel = remember(lang.code, currentLocale) {
+                        val targetLocale = Locale.forLanguageTag(lang.code)
+                        val display = targetLocale.getDisplayName(currentLocale).replaceFirstChar {
+                            if (it.isLowerCase()) it.titlecase(currentLocale) else it.toString()
+                        }
+                        when {
+                            display.isNotBlank() && !display.equals(lang.nativeName, ignoreCase = true) -> display
+                            !lang.englishName.equals(lang.nativeName, ignoreCase = true) -> lang.englishName
+                            else -> display.ifBlank { lang.englishName }
+                        }
+                    }
                     LanguageOptionRow(
+                        leadingCode = leadingCode,
                         primaryLabel = lang.nativeName,
-                        secondaryLabel = lang.englishName.takeIf { !it.equals(lang.nativeName, ignoreCase = true) },
+                        secondaryLabel = secondaryLabel,
                         isSelected = selectedLanguage == lang,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -238,28 +262,58 @@ fun LanguagePickerBottomSheet(
 
 @Composable
 private fun LanguageOptionRow(
+    leadingCode: String?,
     primaryLabel: String,
-    secondaryLabel: String?,
+    secondaryLabel: String,
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val badgeContainerColor = if (isSelected) scheme.primary else scheme.surface
+    val badgeContentColor = if (isSelected) scheme.onPrimary else scheme.onSurfaceVariant
+
     Surface(
-        shape = Radius300,
-        color = if (isSelected) scheme.primaryContainer else scheme.surfaceContainer.copy(alpha = 0.55f),
+        shape = Radius400,
+        color = if (isSelected) scheme.primaryContainer else scheme.surfaceContainer,
         modifier = Modifier
             .fillMaxWidth()
-            .minimumInteractiveComponentSize()
-            .clip(Radius300)
+            .heightIn(min = 64.dp)
+            .clip(Radius400)
+            .semantics { selected = isSelected }
             .clickable(role = Role.RadioButton, onClick = onClick),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Surface(
+                shape = CircleShape,
+                color = badgeContainerColor,
+                modifier = Modifier.size(38.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (leadingCode == null) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_language),
+                            contentDescription = null,
+                            tint = badgeContentColor,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    } else {
+                        Text(
+                            text = leadingCode,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = badgeContentColor,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -267,21 +321,20 @@ private fun LanguageOptionRow(
                 Text(
                     text = primaryLabel,
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                     color = if (isSelected) scheme.accentForeground else scheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (!secondaryLabel.isNullOrBlank()) {
-                    Text(
-                        text = secondaryLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Text(
+                    text = secondaryLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isSelected) scheme.accentForeground.copy(alpha = 0.80f) else scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
+
             if (isSelected) {
                 Surface(
                     shape = CircleShape,
@@ -297,6 +350,13 @@ private fun LanguageOptionRow(
                         )
                     }
                 }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .background(scheme.surface),
+                )
             }
         }
     }

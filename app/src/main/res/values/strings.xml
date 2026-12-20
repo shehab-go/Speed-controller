@@ -508,4 +508,65 @@
     <string name="settings_scenario_apps_saved">Smart mode apps saved</string>
     <string name="settings_scenario_reset_auto_msg">Mode restored to automatic detection</string>
     <string name="action_save">Save</string>
+    <string name="rule_scope_all">All</string>
+    <string name="rule_scope_wifi">Wi-Fi</string>
+    <string name="rule_scope_cellular">Mobile</string>
+    <string name="app_status_split_networks">Custom per network</string>
+
+    <string name="smart_mode_custom_default_name">Custom Mode</string>
+    <string name="smart_mode_new_btn">+ New</string>
+    <string name="smart_mode_tab_rules">Rules</string>
+    <string name="smart_mode_tab_apps">Apps</string>
+    <string name="smart_mode_tab_auto">Auto</string>
+    <string name="smart_mode_save_count_fmt">Save (%1$d)</string>
+    <string name="smart_mode_summary_speed_fmt">%1$s · %2$s</string>
+    <string name="smart_mode_name_hint">Mode name (e.g. Work, Study)</string>
+    <string name="smart_mode_global_speed">Global Speed</string>
+    <string name="smart_mode_capture_current">Capture Current</string>
+    <string name="smart_mode_network_scope">Network Scope</string>
+    <string name="smart_mode_default_app_speed">Default for new:</string>
+    <string name="smart_mode_schedule_title">Time Schedule</string>
+    <string name="smart_mode_schedule_desc">Activate automatically during a daily window and return to Auto.</string>
+    <string name="smart_mode_schedule_start">Start</string>
+    <string name="smart_mode_schedule_end">End</string>
+    <string name="smart_mode_auto_cellular_title">Auto on Mobile Data</string>
+    <string name="smart_mode_auto_cellular_desc">Switch to this mode on cellular and restore Auto on Wi-Fi.</string>
+    <string name="smart_mode_remove_app">Remove</string>
+    <string name="smart_mode_create_title">New Custom Mode</string>
+    <string name="smart_mode_copy_current_toggle">Copy current speed &amp; app rules</string>
+    <string name="smart_mode_create_action">Create</string>
+    <string name="smart_mode_delete_title">Delete Mode?</string>
+    <string name="smart_mode_delete_desc">This custom mode will be permanently removed.</string>
+    <string name="smart_mode_delete_action">Delete</string>
+    <string name="smart_mode_deleted_msg">Custom mode deleted.</string>
+    <string name="smart_mode_captured_msg">Current setup captured.</string>
+
+    <string name="action_customize">Custom</string>
+    <string name="budget_configure_btn">Configure</string>
+    <string name="budget_sheet_title_wifi">Wi-Fi Data Guard</string>
+    <string name="budget_sheet_title_cellular">Mobile Data Guard</string>
+    <string name="budget_remaining_fmt">Remaining: %1$s</string>
+    <string name="budget_pace_safe_fmt">Safe daily pace: %1$s (%2$d days left)</string>
+    <string name="budget_pace_over_fmt">Over daily pace: %1$s/day (%2$d days left)</string>
+    <string name="budget_reset_counter">Reset Counter</string>
+    <string name="budget_extend_100mb">+100 MB</string>
+    <string name="budget_cycle_label">Billing Cycle</string>
+    <string name="budget_cycle_daily">Daily</string>
+    <string name="budget_cycle_weekly">Weekly</string>
+    <string name="budget_cycle_monthly">Monthly</string>
+    <string name="budget_reset_day_fmt">Reset day: %1$d</string>
+    <string name="budget_custom_size_label">Custom Data Limit</string>
+    <string name="budget_custom_size_hint">e.g. 15</string>
+    <string name="budget_offset_label">Already used before now (MB)</string>
+    <string name="budget_warning_rule_label">Warning Threshold &amp; Action</string>
+    <string name="budget_exceeded_rule_label" formatted="false">When Limit Reaches 100%</string>
+    <string name="budget_action_alert_only">Alert Only</string>
+    <string name="budget_action_block">Cut (0)</string>
+    <string name="budget_override_unlimited_label" formatted="false">Also throttle Unlimited (∞) apps at 100%</string>
+    <string name="budget_exempt_apps_title">Emergency Exempt Apps</string>
+    <string name="budget_exempt_apps_desc_fmt">%1$d apps stay on 300 Kbps</string>
+    <string name="budget_top_apps_title">Top Cycle Consumers</string>
+    <string name="budget_alert_channel_name">Data Budget Alerts</string>
+    <string name="budget_alert_warning_title">Approaching Data Limit</string>
+    <string name="budget_alert_exceeded_title">Data Limit Reached</string>
 </resources>
