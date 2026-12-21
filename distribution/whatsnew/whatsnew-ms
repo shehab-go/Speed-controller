@@ -1,5 +1,5 @@
-v1.2.1-alpha.7:
-• Peraturan kelajuan aplikasi ikut rangkaian (Semua / Wi-Fi / Data) & kawalan pukal
-• Editor Mod Pintar penuh: kelajuan global & aplikasi, hingga 3 mod tersuai, jadual & pencetus auto data mudah alih
-• Pengawal Data Pintar: kitaran harian/mingguan/bulanan, had MB/GB, putus 100%, aplikasi kecemasan, +100 MB & amaran latar
-• Penyelarasan UI Tetapan & Bahasa 1:1
+v1.2.1-alpha.8 (Kemas kini kestabilan penting):
+• Penambahbaikan besar kestabilan VPN semasa bertukar Wi-Fi ↔ Data Mudah Alih tanpa terputus
+• Kunci mod pintar elak perubahan manual tersilap dengan 1 ketik kembali ke Auto
+• Cadangan ujian kelajuan lebih bijak yang menghormati had kelajuan aktif anda
+• Statistik 7 hari dan latar belakang tepat, pelancaran lebih pantas dan jimat RAM/CPU

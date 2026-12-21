@@ -17,8 +17,11 @@ import com.shehabgo.speedinternet.core.model.LimitPair
 import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.PerAppLimitsSnapshot
 import com.shehabgo.speedinternet.core.model.SpeedUnit
+import com.shehabgo.speedinternet.core.network.SmartModePolicy
+import com.shehabgo.speedinternet.core.network.SmartScenario
 import com.shehabgo.speedinternet.core.network.VpnStateHolder
 import com.shehabgo.speedinternet.ui.components.mbpsToBytesPerSec
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -74,7 +78,13 @@ sealed interface AppsUiState {
         val ulInput: String,
         val inputError: Boolean,
         val currentTransport: NetworkTransport = NetworkTransport.WIFI,
-    ) : AppsUiState
+        val activeModeId: String? = null,
+        val activeScenario: SmartScenario? = null,
+        val activeCustomModeName: String? = null,
+    ) : AppsUiState {
+        val isLockedBySmartMode: Boolean
+            get() = activeModeId != null || activeScenario != null
+    }
 
     @Immutable
     data class Empty(
@@ -175,6 +185,7 @@ sealed interface AppsEvent {
     data object OnOpenResetAllDialog : AppsEvent
     data object OnDismissResetAllDialog : AppsEvent
     data object OnConfirmResetAll : AppsEvent
+    data object OnRestoreAutoMode : AppsEvent
     data class OnOpenPerAppLimitEditor(val rule: AppThrottleRule) : AppsEvent
     data object OnDismissPerAppLimitEditor : AppsEvent
     data class OnDlInputChanged(val value: String) : AppsEvent
@@ -344,8 +355,14 @@ class AppsViewModel(
 
                 // Keep Content (with search bar & filters intact) even when filtered is empty,
                 // so the user can edit their search query without losing context.
-                val editingRule = draft.editingPackage?.let { pkg ->
-                    filtered.firstOrNull { it.packageName == pkg }
+                val isLockedBySmartMode = SmartModePolicy.isModeLockActive(prefs)
+                val activeProfile = SmartModePolicy.activeModeProfile(prefs)
+                val editingRule = if (isLockedBySmartMode) {
+                    null
+                } else {
+                    draft.editingPackage?.let { pkg ->
+                        filtered.firstOrNull { it.packageName == pkg }
+                    }
                 }
                 AppsUiState.Content(
                     apps = filtered,
@@ -362,17 +379,20 @@ class AppsViewModel(
                     preferredUnit = prefs.preferredUnit,
                     perAppCustomSupported = perAppCustomSupported,
                     isSelectionSheetOpen = draft.isSelectionSheetOpen,
-                    pendingBatchBlock = draft.pendingBatchBlock,
-                    isResetAllDialogOpen = draft.isResetAllDialogOpen,
+                    pendingBatchBlock = if (isLockedBySmartMode) null else draft.pendingBatchBlock,
+                    isResetAllDialogOpen = if (isLockedBySmartMode) false else draft.isResetAllDialogOpen,
                     editingRule = editingRule,
                     dlInput = draft.dlInput,
                     ulInput = draft.ulInput,
                     inputError = draft.inputError,
                     currentTransport = transport,
+                    activeModeId = prefs.activeSmartModeId,
+                    activeScenario = prefs.activeSmartScenario,
+                    activeCustomModeName = activeProfile?.customName?.takeIf { activeProfile.isCustomMode },
                 )
             }
         }
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = AppsUiState.Loading,
@@ -381,6 +401,9 @@ class AppsViewModel(
     init {
         loadApps()
     }
+
+    private fun isCurrentlyLockedBySmartMode(): Boolean =
+        (uiState.value as? AppsUiState.Content)?.isLockedBySmartMode == true
 
     fun onEvent(event: AppsEvent) {
         when (event) {
@@ -414,6 +437,7 @@ class AppsViewModel(
             AppsEvent.OnDiscardPendingRoutingChanges -> routingDraft.value = null
 
             is AppsEvent.OnSetAppSpeedSelection -> {
+                if (isCurrentlyLockedBySmartMode()) return
                 viewModelScope.launch {
                     preferencesRepository.setPerAppLimit(
                         packageName = event.packageName,
@@ -433,6 +457,7 @@ class AppsViewModel(
 
             is AppsEvent.OnBatchSetCategorySelection -> {
                 editorDraft.update { it.copy(isSelectionSheetOpen = false) }
+                if (isCurrentlyLockedBySmartMode()) return
                 val targets = targetAppsForCategory(event.category)
                 if (targets.isEmpty()) return
                 if (event.selection == AppSpeedSelection.Blocked && targets.size > 1) {
@@ -457,12 +482,14 @@ class AppsViewModel(
             }
 
             is AppsEvent.OnBatchSetSelectedAppsSelection -> {
+                if (isCurrentlyLockedBySmartMode()) return
                 handleBatchSetSelectedAppsSelection(event.selection, event.scope)
             }
 
             AppsEvent.OnConfirmBatchBlock -> {
                 val pending = editorDraft.value.pendingBatchBlock ?: return
                 editorDraft.update { it.copy(pendingBatchBlock = null) }
+                if (isCurrentlyLockedBySmartMode()) return
                 when (val target = pending.target) {
                     is BatchTarget.Category -> {
                         val packages = targetAppsForCategory(target.category).map { it.packageName }
@@ -488,6 +515,7 @@ class AppsViewModel(
             }
 
             AppsEvent.OnUndoLastBatch -> {
+                if (isCurrentlyLockedBySmartMode()) return
                 val backup = lastBatchBackup ?: return
                 lastBatchBackup = null
                 viewModelScope.launch {
@@ -496,6 +524,7 @@ class AppsViewModel(
             }
 
             AppsEvent.OnOpenResetAllDialog -> {
+                if (isCurrentlyLockedBySmartMode()) return
                 editorDraft.update { it.copy(isResetAllDialogOpen = true) }
             }
 
@@ -505,6 +534,7 @@ class AppsViewModel(
 
             AppsEvent.OnConfirmResetAll -> {
                 editorDraft.update { it.copy(isResetAllDialogOpen = false) }
+                if (isCurrentlyLockedBySmartMode()) return
                 viewModelScope.launch {
                     val current = preferencesRepository.preferencesFlow.first()
                     lastBatchBackup = current.perAppLimitsSnapshot()
@@ -514,8 +544,14 @@ class AppsViewModel(
                 }
             }
 
+            AppsEvent.OnRestoreAutoMode -> {
+                viewModelScope.launch {
+                    preferencesRepository.restoreAutoPersonalMode()
+                }
+            }
+
             is AppsEvent.OnOpenPerAppLimitEditor -> {
-                if (!perAppCustomSupported) return
+                if (!perAppCustomSupported || isCurrentlyLockedBySmartMode()) return
                 val unit = (uiState.value as? AppsUiState.Content)?.preferredUnit ?: SpeedUnit.MBPS
                 val dl = event.rule.customDownloadBytesPerSec
                     ?.takeIf { it != SpeedUnit.BLOCKED }
@@ -547,15 +583,15 @@ class AppsViewModel(
                 editorDraft.update { it.copy(ulInput = event.value, inputError = false) }
             }
 
-            is AppsEvent.OnApplyPerAppLimit -> applyPerAppLimit(event.scope)
-            is AppsEvent.OnResetPerAppLimit -> resetPerAppLimit(event.scope)
+            is AppsEvent.OnApplyPerAppLimit -> if (!isCurrentlyLockedBySmartMode()) applyPerAppLimit(event.scope)
+            is AppsEvent.OnResetPerAppLimit -> if (!isCurrentlyLockedBySmartMode()) resetPerAppLimit(event.scope)
             AppsEvent.OnClearFilters -> {
                 searchQuery.value = ""
                 selectedCategory.value = AppCategory.ALL
                 showModifiedOnly.value = false
             }
 
-            AppsEvent.OnRetryLoad -> loadApps()
+            AppsEvent.OnRetryLoad -> loadApps(forceRefresh = true)
         }
     }
 
@@ -821,10 +857,10 @@ class AppsViewModel(
         }
     }
 
-    private fun loadApps() {
+    private fun loadApps(forceRefresh: Boolean = false) {
         loadState.value = LoadState.Loading
         viewModelScope.launch {
-            appsRepository.loadLaunchableApps()
+            appsRepository.loadLaunchableApps(forceRefresh = forceRefresh)
                 .onSuccess { list -> loadState.value = LoadState.Loaded(list) }
                 .onFailure { loadState.value = LoadState.Failed }
         }

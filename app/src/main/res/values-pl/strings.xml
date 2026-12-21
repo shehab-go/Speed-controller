@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">Alerty limitu</string>
     <string name="budget_alert_warning_title">Blisko limitu danych</string>
     <string name="budget_alert_exceeded_title">Osiągnięto limit</string>
+
+    <string name="smart_mode_locked_by_fmt">Zablokowane przez: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">Prędkość i reguły podlegają temu trybowi.</string>
+    <string name="smart_mode_locked_apps_desc">Reguły aplikacji są zarządzane przez aktywny tryb.</string>
+    <string name="smart_mode_locked_profiles_desc">Sieci podlegają trybowi. Strażnik Danych działa nadal.</string>
+    <string name="smart_mode_action_edit">Edytuj tryb</string>
+    <string name="smart_mode_action_unlock_auto">Tryb Auto</string>
+    <string name="smart_mode_locked_badge">Blokada</string>
 </resources>

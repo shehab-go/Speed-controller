@@ -25,7 +25,7 @@ sealed interface SmartInsight {
         val packageName: String,
         val appName: String,
         val drainedBytes: Long,
-        val suggestedCapMbps: Float,
+        val suggestedCapMbps: Float?,
     ) : SmartInsight {
         override val id: String = "screen_off:$packageName"
     }
@@ -48,7 +48,7 @@ sealed interface SmartInsight {
         val packageName: String,
         val appName: String,
         val uploadedBytes: Long,
-        val suggestedCapMbps: Float,
+        val suggestedCapMbps: Float?,
     ) : SmartInsight {
         override val id: String = "upload:$packageName"
     }
@@ -66,7 +66,7 @@ sealed interface SmartInsight {
         val appName: String,
         val todayBytes: Long,
         val multiplierRounded: Int,
-        val suggestedCapMbps: Float,
+        val suggestedCapMbps: Float?,
     ) : SmartInsight {
         override val id: String = "anomaly:$packageName"
     }
@@ -108,6 +108,22 @@ object SmartConsumptionAnalyzer {
         -> 1f
     }
 
+    /**
+     * Ensures an insight never suggests a per-app cap faster than or equal to the user's active
+     * global limit (which would actually speed the app up instead of throttling it).
+     * Returns null when the global limit is already at minimum (<= 300 Kbps) or blocked.
+     */
+    fun resolveStricterCapMbps(
+        desiredCapMbps: Float,
+        globalLimit: SpeedLimitConfig,
+    ): Float? {
+        if (globalLimit.isBlocked) return null
+        if (globalLimit.downloadBytesPerSec <= SpeedUnit.UNLIMITED) return desiredCapMbps
+        val globalDlMbps = globalLimit.downloadBytesPerSec / 125_000f
+        if (desiredCapMbps < globalDlMbps - 0.05f) return desiredCapMbps
+        return if (globalDlMbps > 0.35f) 0.3f else null
+    }
+
     fun analyzeSession(
         samples: List<UidTrafficSample>,
         descriptors: Map<Int, SmartAppDescriptor>,
@@ -117,7 +133,10 @@ object SmartConsumptionAnalyzer {
         blockQuicUdp443: Boolean,
         totalSessionDownloadBytes: Long,
         dismissedIds: Set<String>,
+        globalLimit: SpeedLimitConfig = SpeedLimitConfig(),
     ): SmartInsight? {
+        if (globalLimit.isBlocked) return null
+
         // 1. Highest priority: Silent screen-off background drain
         if (screenOffDrains.isNotEmpty()) {
             val topScreenOff = screenOffDrains.entries
@@ -133,7 +152,7 @@ object SmartConsumptionAnalyzer {
                         packageName = pkg,
                         appName = desc.displayName.ifBlank { pkg },
                         drainedBytes = drainedBytes,
-                        suggestedCapMbps = 1f,
+                        suggestedCapMbps = resolveStricterCapMbps(1f, globalLimit),
                     )
                     if (insight.id in dismissedIds) null else insight
                 }
@@ -156,7 +175,7 @@ object SmartConsumptionAnalyzer {
                     packageName = pkg,
                     appName = desc.displayName.ifBlank { pkg },
                     uploadedBytes = sample.uploadedBytes,
-                    suggestedCapMbps = 1f,
+                    suggestedCapMbps = resolveStricterCapMbps(1f, globalLimit),
                 )
                 if (insight.id in dismissedIds) null else insight
             }
@@ -176,13 +195,15 @@ object SmartConsumptionAnalyzer {
                     val desc = descriptors[sample.uid] ?: return@mapNotNull null
                     val pkg = desc.packageName ?: return@mapNotNull null
                     if (pkg in perAppLimits || desc.category == AppCategory.GAMES) return@mapNotNull null
+                    val stricterCap = resolveStricterCapMbps(suggestedCapMbpsFor(desc.category), globalLimit)
+                        ?: return@mapNotNull null
                     val insight = SmartInsight.DominantDrainer(
                         uid = sample.uid,
                         packageName = pkg,
                         appName = desc.displayName.ifBlank { pkg },
                         sessionBytes = sample.totalBytes,
                         sharePercent = share,
-                        suggestedCapMbps = suggestedCapMbpsFor(desc.category),
+                        suggestedCapMbps = stricterCap,
                     )
                     if (insight.id in dismissedIds) null else insight
                 }
@@ -206,17 +227,35 @@ object SmartConsumptionAnalyzer {
         measuredDownloadMbps: Float,
         transport: NetworkTransport,
         currentLimit: SpeedLimitConfig,
+        measuredViaVpn: Boolean = false,
+        isBudgetStepdownActive: Boolean = false,
     ): SmartSpeedTestRecommendation? {
-        if (measuredDownloadMbps <= 0f) return null
+        if (measuredDownloadMbps <= 0f || currentLimit.isBlocked || isBudgetStepdownActive) return null
 
-        // Slow line: don't choke it further with a tight cap
-        if (measuredDownloadMbps < 3f && currentLimit.downloadBytesPerSec > SpeedUnit.UNLIMITED) {
-            return SmartSpeedTestRecommendation(
-                kind = SpeedTestRecommendationKind.SLOW_LINE_UNLIMITED,
-                measuredMbps = measuredDownloadMbps,
-                suggestedDlMbps = 0f,
-                suggestedUlMbps = 0f,
-            )
+        val activeCapMbps = if (currentLimit.downloadBytesPerSec > SpeedUnit.UNLIMITED) {
+            currentLimit.downloadBytesPerSec / 125_000f
+        } else {
+            0f
+        }
+
+        // Slow line: never confuse the user's own active VPN throttle (e.g. 300 Kbps / 1 Mbps)
+        // with a slow ISP line.
+        if (activeCapMbps > 0f) {
+            val shouldSuggestUnlimited = if (measuredViaVpn) {
+                activeCapMbps >= 5f &&
+                    measuredDownloadMbps < 2.5f &&
+                    measuredDownloadMbps < activeCapMbps * 0.55f
+            } else {
+                measuredDownloadMbps < 3f && activeCapMbps >= 1f
+            }
+            if (shouldSuggestUnlimited) {
+                return SmartSpeedTestRecommendation(
+                    kind = SpeedTestRecommendationKind.SLOW_LINE_UNLIMITED,
+                    measuredMbps = measuredDownloadMbps,
+                    suggestedDlMbps = 0f,
+                    suggestedUlMbps = 0f,
+                )
+            }
         }
 
         // Fast Cellular: suggest balanced 4 Mbps cap to save mobile data

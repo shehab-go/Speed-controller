@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">แจ้งเตือนดาต้า</string>
     <string name="budget_alert_warning_title">ใกล้ครบขีดจำกัด</string>
     <string name="budget_alert_exceeded_title">ครบขีดจำกัดแล้ว</string>
+
+    <string name="smart_mode_locked_by_fmt">ล็อกโดย: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">ความเร็วและกฎแอปเป็นไปตามโหมดนี้</string>
+    <string name="smart_mode_locked_apps_desc">กฎแอปถูกจัดการโดยโหมดที่ใช้อยู่</string>
+    <string name="smart_mode_locked_profiles_desc">ความเร็วเครือข่ายตามโหมด ตัวคุ้มกันดาต้ายังใช้งานได้</string>
+    <string name="smart_mode_action_edit">แก้ไขโหมด</string>
+    <string name="smart_mode_action_unlock_auto">กลับเป็นอัตโนมัติ</string>
+    <string name="smart_mode_locked_badge">ล็อก</string>
 </resources>

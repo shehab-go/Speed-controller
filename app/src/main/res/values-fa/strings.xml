@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">هشدارهای بسته</string>
     <string name="budget_alert_warning_title">نزدیک به پایان بسته</string>
     <string name="budget_alert_exceeded_title">بسته به پایان رسید</string>
+
+    <string name="smart_mode_locked_by_fmt">قفل‌شده توسط: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">سرعت و قوانین برنامه‌ها از این حالت پیروی می‌کنند.</string>
+    <string name="smart_mode_locked_apps_desc">قوانین برنامه‌ها توسط حالت فعال مدیریت می‌شوند.</string>
+    <string name="smart_mode_locked_profiles_desc">سرعت شبکه‌ها تابع حالت فعال است. محافظ بسته فعال می‌ماند.</string>
+    <string name="smart_mode_action_edit">ویرایش حالت</string>
+    <string name="smart_mode_action_unlock_auto">بازگشت به خودکار</string>
+    <string name="smart_mode_locked_badge">قفل</string>
 </resources>

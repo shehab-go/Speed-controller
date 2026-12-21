@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">Amaran Kuota</string>
     <string name="budget_alert_warning_title">Hampir Had Kuota</string>
     <string name="budget_alert_exceeded_title">Had Kuota Dicapai</string>
+
+    <string name="smart_mode_locked_by_fmt">Dikunci oleh: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">Kelajuan &amp; peraturan aplikasi ikut mod ini.</string>
+    <string name="smart_mode_locked_apps_desc">Peraturan aplikasi diurus oleh mod aktif.</string>
+    <string name="smart_mode_locked_profiles_desc">Kelajuan rangkaian ikut mod aktif. Pengawal Data kekal aktif.</string>
+    <string name="smart_mode_action_edit">Edit Mod</string>
+    <string name="smart_mode_action_unlock_auto">Kembali ke Auto</string>
+    <string name="smart_mode_locked_badge">Dikunci</string>
 </resources>

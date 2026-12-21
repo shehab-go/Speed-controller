@@ -1,5 +1,5 @@
-v1.2.1-alpha.7:
-• Aturan kecepatan per aplikasi & jaringan (Semua / Wi-Fi / Seluler) + kontrol massal
-• Editor Mode Pintar lengkap: kecepatan global & per aplikasi, hingga 3 mode kustom, jadwal & pemicu otomatis seluler
-• Penjaga Kuota Pintar: siklus harian/mingguan/bulanan, batas MB/GB kustom, putus 100%, aplikasi darurat, +100 MB & peringatan latar
-• UI Pengaturan & Bahasa lebih selaras 1:1
+v1.2.1-alpha.8 (Pembaruan stabilitas penting):
+• Perbaikan besar stabilitas VPN saat berpindah Wi-Fi ↔ Data Seluler tanpa terputus
+• Kunci mode pintar mencegah perubahan manual tak sengaja dengan 1 ketukan kembali ke Otomatis
+• Rekomendasi tes kecepatan lebih cerdas yang menghormati batas kecepatan aktif
+• Statistik 7 hari dan latar belakang akurat, buka lebih cepat, serta hemat RAM/CPU

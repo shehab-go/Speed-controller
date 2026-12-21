@@ -29,10 +29,12 @@ import com.shehabgo.speedinternet.core.model.TrafficSnapshot
 import com.shehabgo.speedinternet.core.model.UidTrafficSample
 import com.shehabgo.speedinternet.core.model.VpnConnectionState
 import com.shehabgo.speedinternet.core.network.DataBudgetPolicy
+import com.shehabgo.speedinternet.core.network.DataBudgetStage
 import com.shehabgo.speedinternet.core.network.DataBudgetStatus
 import com.shehabgo.speedinternet.core.network.SmartAppDescriptor
 import com.shehabgo.speedinternet.core.network.SmartConsumptionAnalyzer
 import com.shehabgo.speedinternet.core.network.SmartInsight
+import com.shehabgo.speedinternet.core.network.SmartModePolicy
 import com.shehabgo.speedinternet.core.network.SmartScenario
 import com.shehabgo.speedinternet.core.network.SmartScenarioEngine
 import com.shehabgo.speedinternet.core.network.SmartSpeedTestRecommendation
@@ -45,6 +47,7 @@ import com.shehabgo.speedinternet.core.network.VpnStateHolder
 import com.shehabgo.speedinternet.feature.apps.AppSpeedSelection
 import com.shehabgo.speedinternet.feature.apps.toLimitPair
 import com.shehabgo.speedinternet.ui.components.mbpsToBytesPerSec
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -56,6 +59,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -245,7 +249,10 @@ sealed interface DashboardUiState {
         val activeModeTriggerSource: SmartModeTriggerSource = SmartModeTriggerSource.MANUAL,
         val dataBudgetStatus: DataBudgetStatus = DataBudgetStatus(),
         val weeklyTopApps: List<WeeklyAppUsage> = emptyList(),
-    ) : DashboardUiState
+    ) : DashboardUiState {
+        val isLockedBySmartMode: Boolean
+            get() = activeModeId != null || activeScenario != null
+    }
 }
 
 sealed interface DashboardEvent {
@@ -399,10 +406,11 @@ class DashboardViewModel(
     ) { prefs, connState, (snapTriple, screenOffDrains), (transport, history, liveBudget), (draft, testState) ->
         val (snapshot, lastSummary, resolved) = snapTriple
         val elapsed = if (connState is VpnConnectionState.Connected) {
-            (System.currentTimeMillis() - connState.connectedSinceEpochMs).coerceAtLeast(0L)
+            ((System.currentTimeMillis() - connState.connectedSinceEpochMs).coerceAtLeast(0L) / 1_000L) * 1_000L
         } else {
             0L
         }
+        val isLockedBySmartMode = SmartModePolicy.isModeLockActive(prefs)
         val activeLimit = if (connState is VpnConnectionState.Connected) {
             SpeedLimitConfig(
                 downloadBytesPerSec = connState.activeDownloadLimitBytesPerSec,
@@ -413,14 +421,8 @@ class DashboardViewModel(
                     prefs.activeLimit.presetId
                 },
             )
-        } else if (prefs.networkProfiles.usePerNetworkProfiles) {
-            when (transport) {
-                NetworkTransport.WIFI -> prefs.networkProfiles.wifiLimit
-                NetworkTransport.CELLULAR -> prefs.networkProfiles.cellularLimit
-                NetworkTransport.OTHER, NetworkTransport.NONE -> prefs.activeLimit
-            }
         } else {
-            prefs.activeLimit
+            SmartModePolicy.resolveBaseGlobalLimit(prefs, transport)
         }
 
         val effectivePerApp = prefs.effectivePerAppLimits(transport)
@@ -494,6 +496,7 @@ class DashboardViewModel(
                 blockQuicUdp443 = prefs.blockQuicUdp443,
                 totalSessionDownloadBytes = snapshot.totalDownloadedBytes,
                 dismissedIds = draft.dismissedInsightIds,
+                globalLimit = activeLimit,
             ) ?: DailyUsageAnalyzer.detectAnomaly(
                 history = history,
                 todayKey = todayKey,
@@ -501,6 +504,7 @@ class DashboardViewModel(
                 descriptorsByPackage = descriptorsByPkg,
                 perAppLimits = effectivePerApp,
                 dismissedIds = draft.dismissedInsightIds,
+                globalLimit = activeLimit,
             )
         } else {
             DailyUsageAnalyzer.detectAnomaly(
@@ -510,6 +514,7 @@ class DashboardViewModel(
                 descriptorsByPackage = descriptorsByPkg,
                 perAppLimits = effectivePerApp,
                 dismissedIds = draft.dismissedInsightIds,
+                globalLimit = activeLimit,
             )
         }
 
@@ -530,13 +535,19 @@ class DashboardViewModel(
             }
         }
 
+        val isBudgetStepdownActive = effectiveBudgetStatus.stage == DataBudgetStage.WARNING_80 ||
+            effectiveBudgetStatus.stage == DataBudgetStage.EXCEEDED_100
         val speedTestRecommendation = if (
-            testState.phase == SpeedTestPhase.COMPLETED && !draft.dismissedSpeedTestRecommendation
+            !isLockedBySmartMode &&
+            testState.phase == SpeedTestPhase.COMPLETED &&
+            !draft.dismissedSpeedTestRecommendation
         ) {
             SmartConsumptionAnalyzer.recommendAfterSpeedTest(
                 measuredDownloadMbps = testState.downloadMbps,
                 transport = transport,
                 currentLimit = activeLimit,
+                measuredViaVpn = testState.measuredViaVpn,
+                isBudgetStepdownActive = isBudgetStepdownActive,
             )
         } else {
             null
@@ -559,12 +570,12 @@ class DashboardViewModel(
             usePerNetworkProfiles = prefs.networkProfiles.usePerNetworkProfiles,
             blockQuicUdp443 = prefs.blockQuicUdp443,
             isVideoSaverDismissed = prefs.isVideoSaverDismissed,
-            isCustomSheetOpen = draft.isCustomSheetOpen,
+            isCustomSheetOpen = !isLockedBySmartMode && draft.isCustomSheetOpen,
             isDisclosureDialogOpen = false,
             customDlInput = draft.customDlInput,
             customUlInput = draft.customUlInput,
             customInputError = draft.customInputError,
-            editingActiveApp = freshEditingApp,
+            editingActiveApp = if (isLockedBySmartMode) null else freshEditingApp,
             editingActiveAppUnifiedLimit = editingPkg?.let { prefs.perAppLimits[it] },
             editingActiveAppWifiLimit = editingPkg?.let { prefs.perAppWifiLimits[it] },
             editingActiveAppCellularLimit = editingPkg?.let { prefs.perAppCellularLimits[it] },
@@ -582,11 +593,14 @@ class DashboardViewModel(
             dataBudgetStatus = effectiveBudgetStatus,
             weeklyTopApps = weeklyTopApps,
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = DashboardUiState.Loading,
     )
+
+    private fun isCurrentlyLockedBySmartMode(): Boolean =
+        (uiState.value as? DashboardUiState.Content)?.isLockedBySmartMode == true
 
     fun onEvent(event: DashboardEvent) {
         when (event) {
@@ -599,9 +613,9 @@ class DashboardViewModel(
             DashboardEvent.OnStartSpeedTest -> startSpeedTest()
             DashboardEvent.OnCancelSpeedTest -> cancelSpeedTest()
 
-            is DashboardEvent.OnSelectPreset -> applyPreset(event.preset)
-            is DashboardEvent.OnApplySpeedMbps -> applySpeedMbps(event.dlMbps, event.ulMbps)
-            DashboardEvent.OnOpenCustomSheet -> openCustomSheet()
+            is DashboardEvent.OnSelectPreset -> if (!isCurrentlyLockedBySmartMode()) applyPreset(event.preset)
+            is DashboardEvent.OnApplySpeedMbps -> if (!isCurrentlyLockedBySmartMode()) applySpeedMbps(event.dlMbps, event.ulMbps)
+            DashboardEvent.OnOpenCustomSheet -> if (!isCurrentlyLockedBySmartMode()) openCustomSheet()
             DashboardEvent.OnDismissCustomSheet -> {
                 draftState.update { it.copy(isCustomSheetOpen = false, customInputError = false) }
             }
@@ -631,11 +645,11 @@ class DashboardViewModel(
                 draftState.update { it.copy(customUlInput = nextUl, customInputError = false) }
             }
 
-            DashboardEvent.OnApplyCustomSpeed -> applyCustomSpeed()
+            DashboardEvent.OnApplyCustomSpeed -> if (!isCurrentlyLockedBySmartMode()) applyCustomSpeed()
             is DashboardEvent.OnSelectActiveAppsFilter -> {
                 draftState.update { it.copy(activeAppsFilter = event.filter) }
             }
-            is DashboardEvent.OnOpenActiveAppEditor -> openActiveAppEditor(event.item)
+            is DashboardEvent.OnOpenActiveAppEditor -> if (!isCurrentlyLockedBySmartMode()) openActiveAppEditor(event.item)
             DashboardEvent.OnDismissActiveAppEditor -> {
                 draftState.update {
                     it.copy(
@@ -647,6 +661,7 @@ class DashboardViewModel(
                 }
             }
             is DashboardEvent.OnSetActiveAppSpeedSelection -> {
+                if (isCurrentlyLockedBySmartMode()) return
                 viewModelScope.launch {
                     preferencesRepository.setPerAppLimit(
                         packageName = event.packageName,
@@ -661,7 +676,7 @@ class DashboardViewModel(
             is DashboardEvent.OnActiveAppUlChanged -> {
                 draftState.update { it.copy(activeAppUlInput = event.value, activeAppInputError = false) }
             }
-            is DashboardEvent.OnApplyActiveAppManualLimit -> applyActiveAppManualLimit(event.scope)
+            is DashboardEvent.OnApplyActiveAppManualLimit -> if (!isCurrentlyLockedBySmartMode()) applyActiveAppManualLimit(event.scope)
             DashboardEvent.OnDismissError -> {
                 if (vpnStateHolder.connectionState.value is VpnConnectionState.Error) {
                     vpnStateHolder.setDisconnected()
@@ -670,12 +685,14 @@ class DashboardViewModel(
             }
 
             DashboardEvent.OnEnableVideoSaver -> {
+                if (isCurrentlyLockedBySmartMode()) return
                 viewModelScope.launch {
                     runCatching { preferencesRepository.setBlockQuicUdp443(true) }
                 }
             }
 
             DashboardEvent.OnDisableVideoSaver -> {
+                if (isCurrentlyLockedBySmartMode()) return
                 viewModelScope.launch {
                     runCatching { preferencesRepository.setBlockQuicUdp443(false) }
                 }
@@ -692,6 +709,7 @@ class DashboardViewModel(
             }
 
             is DashboardEvent.OnApplySmartInsightLimit -> {
+                if (isCurrentlyLockedBySmartMode()) return
                 val dlBps = mbpsToBytesPerSec(event.dlMbps)
                 val ulBps = mbpsToBytesPerSec(event.ulMbps)
                 viewModelScope.launch {
@@ -707,6 +725,7 @@ class DashboardViewModel(
             }
 
             is DashboardEvent.OnBlockSmartInsightApp -> {
+                if (isCurrentlyLockedBySmartMode()) return
                 viewModelScope.launch {
                     runCatching {
                         preferencesRepository.setPerAppLimit(
@@ -724,6 +743,7 @@ class DashboardViewModel(
             }
 
             is DashboardEvent.OnApplySpeedTestRecommendation -> {
+                if (isCurrentlyLockedBySmartMode()) return
                 draftState.update { it.copy(dismissedSpeedTestRecommendation = true) }
                 applySpeedMbps(event.dlMbps, event.ulMbps)
             }
@@ -817,6 +837,10 @@ class DashboardViewModel(
         viewModelScope.launch {
             runCatching {
                 val currentPrefs = preferencesRepository.preferencesFlow.first()
+                if (SmartModePolicy.isModeLockActive(currentPrefs)) {
+                    // Race-proof guard: never allow manual speed writes to override an active Smart Mode
+                    return@launch
+                }
                 if (currentPrefs.networkProfiles.usePerNetworkProfiles) {
                     val transport = vpnStateHolder.physicalTransport.value
                     val updatedProfiles = when (transport) {
@@ -863,7 +887,8 @@ class DashboardViewModel(
         speedTestJob = viewModelScope.launch {
             val prefs = preferencesRepository.preferencesFlow.first()
             val isVpnActive = vpnStateHolder.connectionState.value.isActive
-            val measuredViaVpn = isVpnActive && prefs.filterMode != AppFilterMode.ONLY_SELECTED
+            val measuredViaVpn = isVpnActive &&
+                (prefs.filterMode != AppFilterMode.ONLY_SELECTED || prefs.selectedPackages.isEmpty())
             speedTestEngine.runTest(measuredViaVpn = measuredViaVpn).collect { state ->
                 speedTestState.value = state
                 if (state.phase == SpeedTestPhase.ERROR && state.error != null) {
@@ -984,7 +1009,6 @@ class DashboardViewModel(
 
     override fun onCleared() {
         speedTestJob?.cancel()
-        super.onCleared()
     }
 
     class Factory(

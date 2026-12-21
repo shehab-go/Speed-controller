@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">Alertes forfait</string>
     <string name="budget_alert_warning_title">Proche de la limite</string>
     <string name="budget_alert_exceeded_title">Limite atteinte</string>
+
+    <string name="smart_mode_locked_by_fmt">Verrouillé par : %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">Le débit et les règles suivent ce mode.</string>
+    <string name="smart_mode_locked_apps_desc">Les règles d\'applis sont gérées par le mode actif.</string>
+    <string name="smart_mode_locked_profiles_desc">Les réseaux suivent le mode actif. Garde-données reste actif.</string>
+    <string name="smart_mode_action_edit">Modifier le mode</string>
+    <string name="smart_mode_action_unlock_auto">Passer en Auto</string>
+    <string name="smart_mode_locked_badge">Verrouillé</string>
 </resources>

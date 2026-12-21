@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">تنبيهات حارس الباقة</string>
     <string name="budget_alert_warning_title">اقتربت من حد الباقة</string>
     <string name="budget_alert_exceeded_title">تم استنفاد حد الباقة</string>
+
+    <string name="smart_mode_locked_by_fmt">مقفول بواسطة: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">السرعة وقواعد التطبيقات تتبع هذا الوضع.</string>
+    <string name="smart_mode_locked_apps_desc">قواعد التطبيقات مُدارة بواسطة الوضع النشط.</string>
+    <string name="smart_mode_locked_profiles_desc">سرعة الشبكات تتبع الوضع النشط وحارس الباقة يبقى متاحاً.</string>
+    <string name="smart_mode_action_edit">تعديل الوضع</string>
+    <string name="smart_mode_action_unlock_auto">العودة للتلقائي</string>
+    <string name="smart_mode_locked_badge">مقفول</string>
 </resources>

@@ -1,5 +1,5 @@
-v1.2.1-alpha.7:
-• Bilis ng app bawat network (Lahat / Wi-Fi / Mobile Data) at batch controls
-• Buong Smart Modes editor: custom na bilis, hanggang 3 custom mode, iskedyul at auto-trigger sa mobile data
-• Smart Data Budget Guard: arawan/lingguhan/buwanan, custom MB/GB, putol sa 100%, emergency exempt apps, +100 MB boost at alerto sa background
-• Mas maayos at pantay na 1:1 UI sa Settings at Wika
+v1.2.1-alpha.8 (Mahalagang update sa katatagan):
+• Mas matatag na VPN sa paglipat ng Wi-Fi ↔ Mobile Data nang walang putol
+• Lock sa smart mode para iwas maling pagbago, 1-tap balik sa Auto
+• Mas matalinong speed-test tips na sumusunod sa aktibong limit
+• Tumpak na 7-araw at background stats, mas mabilis na pagbukas, at mas tipid sa RAM/CPU

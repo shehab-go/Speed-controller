@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">Datenlimits</string>
     <string name="budget_alert_warning_title">Datenlimit fast erreicht</string>
     <string name="budget_alert_exceeded_title">Datenlimit erreicht</string>
+
+    <string name="smart_mode_locked_by_fmt">Gesperrt durch: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">Tempo &amp; App-Regeln folgen diesem Modus.</string>
+    <string name="smart_mode_locked_apps_desc">App-Regeln werden vom aktiven Modus verwaltet.</string>
+    <string name="smart_mode_locked_profiles_desc">Netzwerktempo folgt dem Modus. Datenwächter bleibt aktiv.</string>
+    <string name="smart_mode_action_edit">Modus bearbeiten</string>
+    <string name="smart_mode_action_unlock_auto">Zu Auto</string>
+    <string name="smart_mode_locked_badge">Gesperrt</string>
 </resources>

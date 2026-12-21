@@ -1,5 +1,5 @@
-v1.2.1-alpha.7:
-• Ağ bazlı uygulama hız kuralları (Tümü / Wi-Fi / Mobil Veri) ve toplu kontrol
-• Tam Akıllı Mod düzenleyici: genel ve uygulama hızları, 3 özel mod, zamanlama ve mobil veri oto-tetikleyici
-• Akıllı Veri Koruyucu: günlük/haftalık/aylık döngü, özel MB/GB, %100'de kesme, acil durum istisnaları, +100 MB ve arka plan uyarıları
-• Ayarlar ve Dil arayüzünde 1:1 bütünlük
+v1.2.1-alpha.8 (Önemli kararlılık güncellemesi):
+• Wi-Fi ↔ Mobil Veri geçişlerinde kesintisiz büyük VPN kararlılık iyileştirmesi
+• Akıllı mod etkinken yanlışlıkla elle değiştirmeyi önleyen kilit ve tek dokunuşla Otomatik
+• Mevcut hız sınırlarınıza saygı duyan daha akıllı hız testi önerileri
+• Doğru 7 günlük ve arka plan istatistikleri, daha hızlı açılış ve daha düşük bellek/CPU kullanımı

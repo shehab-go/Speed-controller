@@ -1,5 +1,5 @@
-v1.2.1-alpha.7:
-• Regole velocità per app e rete (Tutte / Wi-Fi / Dati) con azioni di gruppo
-• Editor completo Modalità Smart: limiti globali e per app, fino a 3 modalità custom, pianificazione e avvio auto su dati
-• Guardia Dati Smart: cicli giorno/settimana/mese, soglia MB/GB, blocco al 100%, app di emergenza, +100 MB e avvisi in background
-• Interfaccia Impostazioni e Lingua uniforme 1:1
+v1.2.1-alpha.8 (Aggiornamento importante di stabilità):
+• Maggiore stabilità VPN nel passaggio Wi-Fi ↔ dati mobili senza interruzioni
+• Blocco modifiche manuali in modalità smart con ritorno ad Auto in un tocco
+• Suggerimenti dello speed test più intelligenti che rispettano i limiti attivi
+• Statistiche precise su 7 giorni e in background, avvio più rapido e minor uso di RAM/CPU

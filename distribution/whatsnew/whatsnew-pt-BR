@@ -1,5 +1,5 @@
-v1.2.1-alpha.7:
-• Regras de velocidade por app e rede (Todas / Wi-Fi / Dados) e ações em lote
-• Editor completo de Modos Inteligentes: velocidades globais/por app, até 3 modos próprios, agenda e gatilho automático móvel
-• Guardião de Dados Inteligente: ciclos diário/semanal/mensal, limite MB/GB, corte em 100%, apps de emergência, +100 MB e alertas em segundo plano
-• Visual 1:1 unificado em Ajustes e Idioma
+v1.2.1-alpha.8 (Atualização importante de estabilidade):
+• Grande melhoria de estabilidade VPN ao alternar entre Wi-Fi e dados móveis sem quedas
+• Bloqueio nos modos inteligentes contra alterações acidentais, com volta ao Auto em 1 toque
+• Dicas de teste de velocidade mais precisas que respeitam seus limites atuais
+• Estatísticas exatas de 7 dias e em segundo plano, início mais rápido e menor uso de memória

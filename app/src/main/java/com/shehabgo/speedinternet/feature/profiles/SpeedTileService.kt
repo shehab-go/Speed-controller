@@ -7,7 +7,6 @@ import android.net.VpnService
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import com.shehabgo.speedinternet.MainActivity
 import com.shehabgo.speedinternet.R
@@ -114,7 +113,6 @@ internal fun resolveTileDisplayState(
     }
 }
 
-@RequiresApi(Build.VERSION_CODES.N)
 class SpeedTileService : TileService() {
 
     private val tileScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

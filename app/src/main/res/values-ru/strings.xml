@@ -570,4 +570,12 @@
     <string name="budget_alert_channel_name">Оповещения лимита</string>
     <string name="budget_alert_warning_title">Скоро конец лимита</string>
     <string name="budget_alert_exceeded_title">Лимит исчерпан</string>
+
+    <string name="smart_mode_locked_by_fmt">Заблокировано: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">Скорость и правила приложений подчинены режиму.</string>
+    <string name="smart_mode_locked_apps_desc">Правила приложений управляются активным режимом.</string>
+    <string name="smart_mode_locked_profiles_desc">Сети подчинены режиму. Контроль трафика активен.</string>
+    <string name="smart_mode_action_edit">Изменить режим</string>
+    <string name="smart_mode_action_unlock_auto">В режим Авто</string>
+    <string name="smart_mode_locked_badge">Заблокировано</string>
 </resources>

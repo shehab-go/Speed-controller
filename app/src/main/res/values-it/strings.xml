@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">Avvisi soglia</string>
     <string name="budget_alert_warning_title">Vicino al limite dati</string>
     <string name="budget_alert_exceeded_title">Limite dati raggiunto</string>
+
+    <string name="smart_mode_locked_by_fmt">Bloccato da: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">Velocità e regole app seguono questa modalità.</string>
+    <string name="smart_mode_locked_apps_desc">Le regole app sono gestite dalla modalità attiva.</string>
+    <string name="smart_mode_locked_profiles_desc">Le reti seguono la modalità attiva. Guardia Dati resta attiva.</string>
+    <string name="smart_mode_action_edit">Modifica modalità</string>
+    <string name="smart_mode_action_unlock_auto">Torna ad Auto</string>
+    <string name="smart_mode_locked_badge">Bloccato</string>
 </resources>

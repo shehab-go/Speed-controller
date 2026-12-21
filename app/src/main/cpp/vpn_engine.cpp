@@ -14,6 +14,7 @@
 #include <netinet/tcp.h>
 #include <sys/epoll.h>
 #include <sys/eventfd.h>
+#include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
@@ -22,6 +23,9 @@
 #include <vector>
 
 extern "C" {
+#include "lwip/icmp.h"
+#include "lwip/icmp6.h"
+#include "lwip/inet_chksum.h"
 #include "lwip/init.h"
 #include "lwip/ip.h"
 #include "lwip/ip4_frag.h"
@@ -31,6 +35,11 @@ extern "C" {
 #include "lwip/netif.h"
 #include "lwip/pbuf.h"
 #include "lwip/priv/tcp_priv.h"
+#include "lwip/prot/icmp.h"
+#include "lwip/prot/icmp6.h"
+#include "lwip/prot/ip4.h"
+#include "lwip/prot/ip6.h"
+#include "lwip/prot/udp.h"
 #include "lwip/tcp.h"
 #include "lwip/udp.h"
 }
@@ -83,6 +92,8 @@ public:
     }
 
     uint64_t rate_bps() const { return rate_bps_; }
+
+    size_t capacity_bytes() const { return static_cast<size_t>(capacity_); }
 
     size_t min_pacing_bytes() const {
         if (rate_bps_ == 0) return 1;
@@ -141,8 +152,8 @@ public:
     }
 
 private:
-    static constexpr double MIN_BURST_BYTES = 1500.0;
-    static constexpr double INITIAL_BURST_CAP_BYTES = 1500.0;
+    static constexpr double MIN_BURST_BYTES = 3072.0; // 2x MTU so full UDP datagrams never deadlock
+    static constexpr double INITIAL_BURST_CAP_BYTES = 3072.0;
 
     double compute_capacity(uint64_t rate_bps) const {
         if (rate_bps == 0) return 1e15;
@@ -169,6 +180,7 @@ private:
 };
 
 constexpr size_t TCP_MSS_BYTES = 1460;
+constexpr size_t MIN_TCP_SNDBUF_SPACE = 1360; // Safe floor for MTU 1420 IPv4/IPv6
 
 inline size_t tcp_header_bytes(bool is_v6) {
     return is_v6 ? 60 : 40;
@@ -237,22 +249,55 @@ private:
     size_t head_ = 0;
 };
 
+struct UidCacheKey {
+    int32_t proto = 0;
+    u16_t src_port = 0;
+    u16_t dst_port = 0;
+    uint32_t dst_ip_hash = 0;
+
+    bool operator==(const UidCacheKey &other) const {
+        return proto == other.proto &&
+               src_port == other.src_port &&
+               dst_port == other.dst_port &&
+               dst_ip_hash == other.dst_ip_hash;
+    }
+};
+
+struct UidCacheKeyHash {
+    size_t operator()(const UidCacheKey &k) const noexcept {
+        uint64_t v = (static_cast<uint64_t>(static_cast<uint16_t>(k.proto)) << 48) |
+                     (static_cast<uint64_t>(k.src_port) << 32) |
+                     (static_cast<uint64_t>(k.dst_port) << 16) |
+                     static_cast<uint64_t>(k.dst_ip_hash & 0xFFFFu);
+        uint64_t h = v ^ (static_cast<uint64_t>(k.dst_ip_hash) * 0x9e3779b97f4a7c15ULL);
+        return static_cast<size_t>(h);
+    }
+};
+
 struct UidCacheEntry {
     int32_t uid = -1;
     int64_t expires_ns = 0;
 };
 
-constexpr int64_t UID_CACHE_TTL_NS = 5LL * 1000LL * 1000LL * 1000LL;
+constexpr int64_t UID_CACHE_TTL_NS = 2LL * 1000LL * 1000LL * 1000LL;
 constexpr size_t MAX_UID_CACHE_ENTRIES = 128;
 
-inline uint64_t make_uid_cache_key(int proto, u16_t src_port, u16_t dst_port) {
-    return (static_cast<uint64_t>(static_cast<uint16_t>(proto)) << 32) |
-           (static_cast<uint64_t>(src_port) << 16) |
-           static_cast<uint64_t>(dst_port);
+inline uint32_t hash_ip_addr(const ip_addr_t *ip) {
+    if (!ip) return 0u;
+    if (IP_IS_V4(ip)) {
+        return ip_2_ip4(ip)->addr;
+    }
+    if (IP_IS_V6(ip)) {
+        const auto *a = ip_2_ip6(ip)->addr;
+        return a[0] ^ a[1] ^ a[2] ^ a[3];
+    }
+    return 0u;
 }
 
 inline bool has_tcp_snd_space(struct tcp_pcb *pcb) {
-    return pcb != nullptr && tcp_sndbuf(pcb) >= TCP_MSS_BYTES;
+    return pcb != nullptr &&
+           tcp_sndbuf(pcb) >= MIN_TCP_SNDBUF_SPACE &&
+           tcp_sndqueuelen(pcb) < (TCP_SND_QUEUELEN - 4);
 }
 
 struct EpollTag {
@@ -279,6 +324,7 @@ struct TcpSession {
     bool tx_epoll_enabled = false;
     uint32_t current_events = 0;
     LinearByteQueue tx_queue;
+    LinearByteQueue rx_queue;
     size_t unacked_local_bytes = 0;
     int64_t created_ns = 0;
 };
@@ -324,6 +370,8 @@ struct VpnEngineContext {
     jmethodID resolve_uid_mid = nullptr;
 
     std::atomic<bool> stop_requested{false};
+    std::atomic<bool> reset_connections_pending{false};
+    bool fatal_error = false;
     int wake_fd = -1;
     int epoll_fd = -1;
     int tun_fd = -1;
@@ -356,7 +404,7 @@ struct VpnEngineContext {
     std::vector<UdpSession *> pending_udp_delete;
     std::vector<TcpSession *> scratch_tcp;
     std::vector<UdpSession *> scratch_udp;
-    std::unordered_map<uint64_t, UidCacheEntry> uid_cache;
+    std::unordered_map<UidCacheKey, UidCacheEntry, UidCacheKeyHash> uid_cache;
     size_t tcp_rr_cursor = 0;
 
     std::atomic<uint64_t> total_rx_bytes{0};
@@ -374,6 +422,7 @@ struct VpnEngineContext {
     int64_t last_uid_publish_ns = 0;
     std::mutex uid_stats_mutex;
     std::vector<UidTrafficEntry> published_uid_stats;
+    uint8_t io_scratch_buf[65536]{};
 };
 
 // Forward declarations
@@ -382,6 +431,8 @@ void close_udp_session(UdpSession *s);
 void update_tcp_epoll(TcpSession *s);
 void drain_tcp_tx(TcpSession *s);
 void drain_tcp_rx(TcpSession *s);
+BucketPair &buckets_for_uid(VpnEngineContext *ctx, int32_t uid);
+void flush_pending_deletes(VpnEngineContext *ctx);
 
 constexpr uint64_t BLOCKED_RATE_SENTINEL_BPS = 1ULL;
 
@@ -411,6 +462,109 @@ bool is_uid_blocked(VpnEngineContext *ctx, int32_t uid) {
         }
     }
     return ctx->global_blocked;
+}
+
+inline bool is_dns_allowed_during_global_block(VpnEngineContext *ctx, int32_t uid, u16_t dst_port) {
+    return dst_port == 53 &&
+           ctx->global_blocked &&
+           !ctx->uid_buckets.empty() &&
+           (uid < 0 || ctx->blocked_uids.find(uid) == ctx->blocked_uids.end());
+}
+
+bool should_block_quic(VpnEngineContext *ctx, int32_t uid) {
+    if (!ctx->block_quic_udp443) return false;
+    BucketPair &bp = buckets_for_uid(ctx, uid);
+    // Do NOT drop QUIC UDP:443 for apps or global sessions running Unlimited (0)
+    return bp.dl.rate_bps() > 0 || bp.ul.rate_bps() > 0;
+}
+
+// Forward-declare enqueue_tun_packet for RFC-compliant ICMP Port Unreachable builder
+err_t enqueue_tun_packet(VpnEngineContext *ctx, struct pbuf *p);
+
+void send_icmp_port_unreachable(VpnEngineContext *ctx, struct pbuf *p) {
+    if (!ctx || !p) return;
+    struct netif *inp = ip_current_netif();
+    const ip_addr_t *dest_addr = ip_current_dest_addr();
+    if (!inp || !dest_addr) return;
+    if (ip_addr_isbroadcast(dest_addr, inp) || ip_addr_ismulticast(dest_addr)) return;
+
+    // Move payload back to IP header so we can quote the original IP header + first 8+ bytes
+    const s16_t hdr_back = static_cast<s16_t>(ip_current_header_tot_len() + UDP_HLEN);
+    if (pbuf_header_force(p, hdr_back) != 0) return;
+
+    if (!ip_current_is_v6()) {
+        const u16_t quote_len = std::min<u16_t>(
+            p->tot_len,
+            static_cast<u16_t>(ip_current_header_tot_len() + 8)
+        );
+        const u16_t total_len = static_cast<u16_t>(IP_HLEN + sizeof(struct icmp_hdr) + quote_len);
+        struct pbuf *reply = pbuf_alloc(PBUF_RAW, total_len, PBUF_RAM);
+        if (!reply) return;
+
+        auto *raw = static_cast<uint8_t *>(reply->payload);
+        std::memset(raw, 0, total_len);
+        auto *iphdr = reinterpret_cast<struct ip_hdr *>(raw);
+        IPH_VHL_SET(iphdr, 4, IP_HLEN / 4);
+        IPH_TOS_SET(iphdr, 0);
+        IPH_LEN_SET(iphdr, lwip_htons(total_len));
+        IPH_ID_SET(iphdr, 0);
+        IPH_OFFSET_SET(iphdr, 0);
+        IPH_TTL_SET(iphdr, 64);
+        IPH_PROTO_SET(iphdr, IP_PROTO_ICMP);
+        ip4_addr_copy(iphdr->src, *ip4_current_dest_addr());
+        ip4_addr_copy(iphdr->dest, *ip4_current_src_addr());
+        IPH_CHKSUM_SET(iphdr, 0);
+        IPH_CHKSUM_SET(iphdr, inet_chksum(iphdr, IP_HLEN));
+
+        auto *icmphdr = reinterpret_cast<struct icmp_hdr *>(raw + IP_HLEN);
+        icmphdr->type = ICMP_DUR;
+        icmphdr->code = ICMP_DUR_PORT;
+        icmphdr->data = 0;
+        pbuf_copy_partial(p, raw + IP_HLEN + sizeof(struct icmp_hdr), quote_len, 0);
+        icmphdr->chksum = 0;
+        icmphdr->chksum = inet_chksum(icmphdr, static_cast<u16_t>(sizeof(struct icmp_hdr) + quote_len));
+
+        enqueue_tun_packet(ctx, reply);
+        pbuf_free(reply);
+    } else {
+        const u16_t max_quote = static_cast<u16_t>(IP6_MIN_MTU_LENGTH - IP6_HLEN - sizeof(struct icmp6_hdr));
+        const u16_t quote_len = std::min<u16_t>(p->tot_len, max_quote);
+        const u16_t icmp6_len = static_cast<u16_t>(sizeof(struct icmp6_hdr) + quote_len);
+        const u16_t total_len = static_cast<u16_t>(IP6_HLEN + icmp6_len);
+        struct pbuf *reply = pbuf_alloc(PBUF_RAW, total_len, PBUF_RAM);
+        if (!reply) return;
+
+        auto *raw = static_cast<uint8_t *>(reply->payload);
+        std::memset(raw, 0, total_len);
+        auto *ip6hdr = reinterpret_cast<struct ip6_hdr *>(raw);
+        IP6H_VTCFL_SET(ip6hdr, 6, 0, 0);
+        IP6H_PLEN_SET(ip6hdr, icmp6_len);
+        IP6H_NEXTH_SET(ip6hdr, IP6_NEXTH_ICMP6);
+        IP6H_HOPLIM_SET(ip6hdr, 64);
+        ip6_addr_t src6, dst6;
+        ip6_addr_copy(src6, *ip6_current_dest_addr());
+        ip6_addr_copy(dst6, *ip6_current_src_addr());
+        ip6_addr_copy_to_packed(ip6hdr->src, src6);
+        ip6_addr_copy_to_packed(ip6hdr->dest, dst6);
+
+        auto *icmp6hdr = reinterpret_cast<struct icmp6_hdr *>(raw + IP6_HLEN);
+        icmp6hdr->type = ICMP6_TYPE_DUR;
+        icmp6hdr->code = ICMP6_DUR_PORT;
+        icmp6hdr->data = 0;
+        pbuf_copy_partial(p, raw + IP6_HLEN + sizeof(struct icmp6_hdr), quote_len, 0);
+
+        struct pbuf icmp_view{};
+        icmp_view.next = nullptr;
+        icmp_view.payload = raw + IP6_HLEN;
+        icmp_view.tot_len = icmp6_len;
+        icmp_view.len = icmp6_len;
+        icmp_view.ref = 1;
+        icmp6hdr->chksum = 0;
+        icmp6hdr->chksum = ip6_chksum_pseudo(&icmp_view, IP6_NEXTH_ICMP6, icmp6_len, &src6, &dst6);
+
+        enqueue_tun_packet(ctx, reply);
+        pbuf_free(reply);
+    }
 }
 
 BucketPair &buckets_for_uid(VpnEngineContext *ctx, int32_t uid) {
@@ -501,7 +655,12 @@ int32_t resolve_connection_uid(
     }
 
     int64_t now_ns = monotonic_ns();
-    uint64_t cache_key = make_uid_cache_key(proto, src_port, dst_port);
+    UidCacheKey cache_key{
+        static_cast<int32_t>(proto),
+        src_port,
+        dst_port,
+        hash_ip_addr(dst_ip),
+    };
     auto cached = ctx->uid_cache.find(cache_key);
     if (cached != ctx->uid_cache.end() && now_ns < cached->second.expires_ns) {
         return cached->second.uid;
@@ -646,7 +805,7 @@ void update_tcp_epoll(TcpSession *s) {
     int64_t now_ns = (need_dl_clock || need_ul_clock) ? monotonic_ns() : 0;
 
     bool want_in = false;
-    if (!s->connecting && !s->remote_eof_received && has_tcp_snd_space(s->pcb)) {
+    if (!s->connecting && !s->remote_eof_received && s->rx_queue.empty() && has_tcp_snd_space(s->pcb)) {
         if (!need_dl_clock) {
             want_in = true;
         } else {
@@ -671,7 +830,8 @@ void update_tcp_epoll(TcpSession *s) {
         }
     }
 
-    uint32_t desired = EPOLLERR | EPOLLHUP | EPOLLRDHUP;
+    // Omit EPOLLRDHUP so a remote half-close never triggers an un-cleared 100% CPU busy-spin
+    uint32_t desired = EPOLLERR | EPOLLHUP;
     if (want_in) desired |= EPOLLIN;
     if (want_out) desired |= EPOLLOUT;
 
@@ -796,8 +956,46 @@ void drain_tcp_tx(TcpSession *s) {
     update_tcp_epoll(s);
 }
 
+bool flush_tcp_rx_queue(TcpSession *s) {
+    bool wrote_any = false;
+    while (!s->closed && s->pcb && !s->rx_queue.empty()) {
+        if (tcp_sndqueuelen(s->pcb) >= (TCP_SND_QUEUELEN - 2)) break;
+        u16_t snd_space = tcp_sndbuf(s->pcb);
+        if (snd_space == 0) break;
+        size_t chunk = std::min<size_t>(s->rx_queue.size(), snd_space);
+        err_t err = tcp_write(s->pcb, s->rx_queue.data(), static_cast<u16_t>(chunk), TCP_WRITE_FLAG_COPY);
+        if (err == ERR_OK) {
+            s->rx_queue.consume(chunk);
+            wrote_any = true;
+        } else if (err == ERR_MEM) {
+            break;
+        } else {
+            close_tcp_session(s, true);
+            return false;
+        }
+    }
+    if (wrote_any && !s->closed && s->pcb) {
+        tcp_output(s->pcb);
+    }
+    if (!s->closed && s->rx_queue.empty() && s->remote_eof_received) {
+        if (s->local_fin_received && s->tx_queue.empty()) {
+            close_tcp_session(s, false);
+        } else if (s->pcb && !s->shutdown_wr_sent) {
+            tcp_shutdown(s->pcb, 0, 1);
+        }
+    }
+    return wrote_any;
+}
+
 void drain_tcp_rx(TcpSession *s) {
     if (s->closed || s->sock_fd < 0 || s->connecting || !s->pcb) return;
+
+    bool wrote_any = flush_tcp_rx_queue(s);
+    if (s->closed || !s->pcb) return;
+    if (!s->rx_queue.empty()) {
+        update_tcp_epoll(s);
+        return;
+    }
 
     BucketPair &bp = buckets_for_uid(s->ctx, s->uid);
     uint8_t buf[16384];
@@ -805,13 +1003,12 @@ void drain_tcp_rx(TcpSession *s) {
     const bool multi_flow = (rate > 0 && s->ctx->tcp_sessions.size() > 1);
     const size_t turn_limit = multi_flow ? std::max<size_t>(3000, static_cast<size_t>(rate / 20ULL)) : SIZE_MAX;
     size_t rcvd_this_turn = 0;
-    bool wrote_any = false;
 
-    while (!s->closed && s->pcb && !s->remote_eof_received) {
+    while (!s->closed && s->pcb && !s->remote_eof_received && s->rx_queue.empty()) {
         if (rcvd_this_turn >= turn_limit) break;
 
+        if (!has_tcp_snd_space(s->pcb)) break;
         u16_t snd_space = tcp_sndbuf(s->pcb);
-        if (snd_space < TCP_MSS_BYTES) break;
 
         size_t max_payload = sizeof(buf);
         if (snd_space < max_payload) max_payload = snd_space;
@@ -843,14 +1040,20 @@ void drain_tcp_rx(TcpSession *s) {
             if (rate > 0 && allowed_wire > actual_wire) {
                 bp.dl.refund(allowed_wire - actual_wire);
             }
+            uint64_t counted_rx = rate > 0 ? actual_wire : static_cast<uint64_t>(bytes_read);
             u16_t len = static_cast<u16_t>(bytes_read);
             err_t err = tcp_write(s->pcb, buf, len, TCP_WRITE_FLAG_COPY);
             if (err == ERR_OK) {
-                uint64_t counted_rx = rate > 0 ? actual_wire : static_cast<uint64_t>(len);
                 s->ctx->total_rx_bytes.fetch_add(counted_rx, std::memory_order_relaxed);
                 record_uid_rx(s->ctx, s->uid, counted_rx);
                 rcvd_this_turn += actual_wire;
                 wrote_any = true;
+            } else if (err == ERR_MEM) {
+                // Transient lwIP pbuf/queue pressure: queue bytes instead of aborting healthy TCP stream
+                s->rx_queue.append(buf, bytes_read);
+                s->ctx->total_rx_bytes.fetch_add(counted_rx, std::memory_order_relaxed);
+                record_uid_rx(s->ctx, s->uid, counted_rx);
+                break;
             } else {
                 close_tcp_session(s, true);
                 return;
@@ -862,10 +1065,12 @@ void drain_tcp_rx(TcpSession *s) {
                 wrote_any = false;
             }
             s->remote_eof_received = true;
-            if (s->local_fin_received && s->tx_queue.empty()) {
-                close_tcp_session(s, false);
-            } else if (s->pcb) {
-                tcp_shutdown(s->pcb, 0, 1);
+            if (s->rx_queue.empty()) {
+                if (s->local_fin_received && s->tx_queue.empty()) {
+                    close_tcp_session(s, false);
+                } else if (s->pcb) {
+                    tcp_shutdown(s->pcb, 0, 1);
+                }
             }
             return;
         } else {
@@ -920,7 +1125,12 @@ err_t tcp_recv_cb(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err) {
 err_t tcp_sent_cb(void *arg, struct tcp_pcb *pcb, u16_t len) {
     auto *s = static_cast<TcpSession *>(arg);
     if (!s || s->closed) return ERR_OK;
-    drain_tcp_rx(s);
+    if (!s->rx_queue.empty()) {
+        flush_tcp_rx_queue(s);
+    }
+    if (!s->closed) {
+        drain_tcp_rx(s);
+    }
     return ERR_OK;
 }
 
@@ -936,6 +1146,9 @@ err_t tcp_poll_cb(void *arg, struct tcp_pcb *pcb) {
     auto *s = static_cast<TcpSession *>(arg);
     if (!s || s->closed) return ERR_OK;
     drain_tcp_tx(s);
+    if (!s->closed && !s->rx_queue.empty()) {
+        flush_tcp_rx_queue(s);
+    }
     if (!s->closed) drain_tcp_rx(s);
     return ERR_OK;
 }
@@ -964,7 +1177,7 @@ err_t tcp_accept_cb(void *arg, struct tcp_pcb *pcb, err_t err) {
         &pcb->remote_ip, pcb->remote_port,
         &pcb->local_ip, pcb->local_port
     );
-    if (is_uid_blocked(ctx, uid)) {
+    if (is_uid_blocked(ctx, uid) && !is_dns_allowed_during_global_block(ctx, uid, pcb->local_port)) {
         tcp_abort(pcb);
         return ERR_ABRT;
     }
@@ -1012,7 +1225,7 @@ err_t tcp_accept_cb(void *arg, struct tcp_pcb *pcb, err_t err) {
     s->uid = uid;
 
     struct epoll_event ev {};
-    ev.events = EPOLLERR | EPOLLHUP | EPOLLRDHUP | (s->connecting ? EPOLLOUT : EPOLLIN);
+    ev.events = EPOLLERR | EPOLLHUP | (s->connecting ? EPOLLOUT : EPOLLIN);
     ev.data.ptr = &s->tag;
     if (epoll_ctl(ctx->epoll_fd, EPOLL_CTL_ADD, sock_fd, &ev) < 0) {
         close(sock_fd);
@@ -1065,9 +1278,11 @@ void drain_udp_tx(UdpSession *s) {
     while (!s->tx_queue.empty()) {
         const UdpPacket &pkt = s->tx_queue.front();
         const size_t wire_cost = pkt.data.size() + udp_hdr;
-        // Fast-path DNS (port 53) without bandwidth throttling
-        if (pkt.port != 53 && bp.ul.rate_bps() > 0) {
-            if (!bp.ul.try_consume_exact(wire_cost, monotonic_ns())) {
+        const bool throttle_ul = (pkt.port != 53 && bp.ul.rate_bps() > 0);
+        const size_t token_cost = throttle_ul ? std::min(wire_cost, bp.ul.capacity_bytes()) : 0;
+        // Fast-path DNS (port 53) without bandwidth throttling; clamp token cost to bucket capacity
+        if (throttle_ul) {
+            if (!bp.ul.try_consume_exact(token_cost, monotonic_ns())) {
                 break;
             }
         }
@@ -1078,16 +1293,28 @@ void drain_udp_tx(UdpSession *s) {
             ssize_t sent = sendto(s->sock_fd, pkt.data.data(), pkt.data.size(), 0,
                                   reinterpret_cast<struct sockaddr *>(&ss), len);
             if (sent > 0) {
-                uint64_t counted = (pkt.port != 53 && bp.ul.rate_bps() > 0)
+                uint64_t counted = throttle_ul
                     ? static_cast<uint64_t>(wire_cost)
                     : static_cast<uint64_t>(sent);
                 s->ctx->total_tx_bytes.fetch_add(counted, std::memory_order_relaxed);
                 record_uid_tx(s->ctx, s->uid, counted);
-            } else if (errno == EAGAIN || errno == EWOULDBLOCK) {
-                if (pkt.port != 53 && bp.ul.rate_bps() > 0) {
-                    bp.ul.refund(wire_cost);
+            } else if (sent < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+                if (throttle_ul) {
+                    bp.ul.refund(token_cost);
                 }
                 break;
+            } else if (sent < 0 && errno == EINTR) {
+                if (throttle_ul) {
+                    bp.ul.refund(token_cost);
+                }
+                continue;
+            } else if (sent < 0) {
+                // Fatal routing/network error (ENETUNREACH, EHOSTUNREACH, ENETDOWN, EINVAL, etc.)
+                if (throttle_ul) {
+                    bp.ul.refund(token_cost);
+                }
+                close_udp_session(s);
+                return;
             }
         }
         s->tx_queue.pop_front();
@@ -1109,7 +1336,8 @@ void udp_session_recv_cb(
     }
 
     u16_t dest_port = pcb->local_port;
-    if (s->ctx->block_quic_udp443 && (dest_port == 443 || port == 443)) {
+    if (dest_port == 443 && should_block_quic(s->ctx, s->uid)) {
+        send_icmp_port_unreachable(s->ctx, p);
         s->ctx->dropped_udp_packets.fetch_add(1, std::memory_order_relaxed);
         pbuf_free(p);
         return;
@@ -1145,6 +1373,9 @@ static void udp_drop_recv_cb(
     auto *ctx = static_cast<VpnEngineContext *>(arg);
     if (ctx) {
         ctx->dropped_udp_packets.fetch_add(1, std::memory_order_relaxed);
+        if (p) {
+            send_icmp_port_unreachable(ctx, p);
+        }
     }
     if (p) {
         pbuf_free(p);
@@ -1167,12 +1398,6 @@ void udp_accept_cb(
         return;
     }
 
-    u16_t dest_port = pcb->local_port;
-    if (ctx->block_quic_udp443 && (dest_port == 443 || port == 443)) {
-        udp_recv(pcb, udp_drop_recv_cb, ctx);
-        return;
-    }
-
     JNIEnv *env = nullptr;
     if (ctx->jvm) {
         ctx->jvm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6);
@@ -1188,7 +1413,13 @@ void udp_accept_cb(
             dst_ip, dst_port_resolved
         );
     }
-    if (is_uid_blocked(ctx, uid)) {
+
+    if (is_uid_blocked(ctx, uid) && !is_dns_allowed_during_global_block(ctx, uid, dst_port_resolved)) {
+        udp_recv(pcb, udp_drop_recv_cb, ctx);
+        return;
+    }
+
+    if (dst_port_resolved == 443 && should_block_quic(ctx, uid)) {
         udp_recv(pcb, udp_drop_recv_cb, ctx);
         return;
     }
@@ -1240,14 +1471,15 @@ void handle_udp_socket_readable(UdpSession *s) {
     if (!s || s->closed || s->sock_fd < 0 || !s->pcb) return;
     BucketPair &bp = buckets_for_uid(s->ctx, s->uid);
     const size_t udp_hdr = udp_header_bytes(s->is_ipv6);
-    uint8_t buf[65536];
+    uint8_t *buf = s->ctx->io_scratch_buf;
+    constexpr size_t buf_size = sizeof(s->ctx->io_scratch_buf);
 
     for (int iter = 0; iter < 16; ++iter) {
         if (s->closed || !s->pcb) break;
 
         struct sockaddr_storage from_ss {};
         socklen_t from_len = sizeof(from_ss);
-        ssize_t n = recvfrom(s->sock_fd, buf, sizeof(buf), 0,
+        ssize_t n = recvfrom(s->sock_fd, buf, buf_size, 0,
                              reinterpret_cast<struct sockaddr *>(&from_ss), &from_len);
         if (n < 0) {
             if (errno == EAGAIN || errno == EWOULDBLOCK) break;
@@ -1264,9 +1496,10 @@ void handle_udp_socket_readable(UdpSession *s) {
         s->last_active_ns = now_ns;
         const size_t wire_cost = static_cast<size_t>(n) + udp_hdr;
 
-        // DNS bypasses download rate-limit; non-DNS UDP uses TokenBucket tail-drop (wire-cost accounted)
+        // DNS bypasses download rate-limit; non-DNS UDP uses TokenBucket tail-drop (clamped to bucket capacity)
         if (from_port != 53 && bp.dl.rate_bps() > 0) {
-            if (!bp.dl.try_consume_exact(wire_cost, now_ns)) {
+            size_t token_cost = std::min(wire_cost, bp.dl.capacity_bytes());
+            if (!bp.dl.try_consume_exact(token_cost, now_ns)) {
                 s->ctx->dropped_udp_packets.fetch_add(1, std::memory_order_relaxed);
                 continue;
             }
@@ -1311,10 +1544,16 @@ void backfill_session_uids(VpnEngineContext *ctx, JNIEnv *env) {
     }
 }
 
-void maybe_publish_uid_stats(VpnEngineContext *ctx, int64_t now_ns, bool force = false) {
-    if (!ctx->uid_traffic_dirty) return;
-    if (!ctx->monitor_uid_traffic.load(std::memory_order_relaxed)) return;
+void maybe_publish_uid_stats(
+    VpnEngineContext *ctx,
+    int64_t now_ns,
+    bool force = false,
+    bool ignore_monitor_flag = false
+) {
+    if (!force && !ctx->uid_traffic_dirty) return;
+    if (!ignore_monitor_flag && !ctx->monitor_uid_traffic.load(std::memory_order_relaxed)) return;
     if (!force && (now_ns - ctx->last_uid_publish_ns < UID_STATS_PUBLISH_INTERVAL_NS)) return;
+    if (ctx->uid_traffic.empty() && !ctx->uid_traffic_dirty) return;
     ctx->last_uid_publish_ns = now_ns;
     ctx->uid_traffic_dirty = false;
 
@@ -1330,6 +1569,26 @@ void maybe_publish_uid_stats(VpnEngineContext *ctx, int64_t now_ns, bool force =
     }
 }
 
+void reset_all_connections(VpnEngineContext *ctx) {
+    if (!ctx) return;
+    LOGI("reset_all_connections: resetting %zu tcp and %zu udp sessions",
+         ctx->tcp_sessions.size(), ctx->udp_sessions.size());
+    std::vector<TcpSession *> active_tcp(ctx->tcp_sessions.begin(), ctx->tcp_sessions.end());
+    for (TcpSession *s : active_tcp) {
+        if (!s->closed) {
+            close_tcp_session(s, true);
+        }
+    }
+    std::vector<UdpSession *> active_udp(ctx->udp_sessions.begin(), ctx->udp_sessions.end());
+    for (UdpSession *s : active_udp) {
+        if (!s->closed) {
+            close_udp_session(s);
+        }
+    }
+    ctx->uid_cache.clear();
+    flush_pending_deletes(ctx);
+}
+
 void apply_pending_config(VpnEngineContext *ctx, int64_t now_ns) {
     RuntimeConfig snapshot;
     {
@@ -1339,6 +1598,7 @@ void apply_pending_config(VpnEngineContext *ctx, int64_t now_ns) {
         ctx->applied_config_version = snapshot.version;
     }
 
+    ctx->uid_cache.clear();
     ctx->global_blocked = (snapshot.global_dl_bps == BLOCKED_RATE_SENTINEL_BPS ||
                            snapshot.global_ul_bps == BLOCKED_RATE_SENTINEL_BPS);
     ctx->global_buckets.dl.update_rate(ctx->global_blocked ? 0ULL : snapshot.global_dl_bps, now_ns);
@@ -1404,14 +1664,18 @@ void apply_pending_config(VpnEngineContext *ctx, int64_t now_ns) {
 }
 
 void handle_tun_readable(VpnEngineContext *ctx) {
-    uint8_t buf[65536];
+    uint8_t *buf = ctx->io_scratch_buf;
+    constexpr size_t buf_size = sizeof(ctx->io_scratch_buf);
     for (int i = 0; i < 64; ++i) {
-        ssize_t n = read(ctx->tun_fd, buf, sizeof(buf));
+        ssize_t n = read(ctx->tun_fd, buf, buf_size);
         if (n < 0) {
             if (errno == EAGAIN || errno == EWOULDBLOCK) break;
             if (errno == EINTR) continue;
             LOGE("TUN read failed: errno=%d", errno);
-            ctx->stop_requested.store(true);
+            if (!ctx->stop_requested.load(std::memory_order_acquire)) {
+                ctx->fatal_error = true;
+                ctx->stop_requested.store(true, std::memory_order_release);
+            }
             break;
         }
         if (n == 0) break;
@@ -1459,7 +1723,7 @@ int compute_epoll_timeout_ms(VpnEngineContext *ctx, int64_t next_tcp_tmr_ns, int
         if (s->closed || s->connecting) continue;
         if (s->rx_epoll_enabled && (s->tx_epoll_enabled || s->tx_queue.empty())) continue;
         BucketPair &bp = buckets_for_uid(ctx, s->uid);
-        if (!s->rx_epoll_enabled && !s->remote_eof_received && has_tcp_snd_space(s->pcb) && bp.dl.rate_bps() > 0) {
+        if (!s->rx_epoll_enabled && !s->remote_eof_received && s->rx_queue.empty() && has_tcp_snd_space(s->pcb) && bp.dl.rate_bps() > 0) {
             size_t min_wire = rx_min_wire_needed(s, bp.dl);
             int64_t dl_wait = bp.dl.nanos_until_available(now_ns, min_wire);
             if (dl_wait < wait_ns) wait_ns = dl_wait;
@@ -1474,8 +1738,9 @@ int compute_epoll_timeout_ms(VpnEngineContext *ctx, int64_t next_tcp_tmr_ns, int
     for (UdpSession *s : ctx->udp_sessions) {
         if (s->closed || s->tx_queue.empty()) continue;
         BucketPair &bp = buckets_for_uid(ctx, s->uid);
-        if (bp.ul.rate_bps() > 0) {
-            size_t min_wire = s->tx_queue.front().data.size() + udp_header_bytes(s->is_ipv6);
+        if (bp.ul.rate_bps() > 0 && s->tx_queue.front().port != 53) {
+            size_t raw_wire = s->tx_queue.front().data.size() + udp_header_bytes(s->is_ipv6);
+            size_t min_wire = std::min(raw_wire, bp.ul.capacity_bytes());
             int64_t ul_wait = bp.ul.nanos_until_available(now_ns, min_wire);
             if (ul_wait < wait_ns) wait_ns = ul_wait;
         }
@@ -1609,9 +1874,9 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
     lwip_init();
 
     ip4_addr_t ip4, mask4, gw4;
-    IP4_ADDR(&ip4, 10, 0, 0, 2);
+    IP4_ADDR(&ip4, 10, 254, 254, 2);
     IP4_ADDR(&mask4, 255, 255, 255, 255);
-    IP4_ADDR(&gw4, 10, 0, 0, 1);
+    IP4_ADDR(&gw4, 10, 254, 254, 1);
 
     netif_add(&ctx->tun_netif, &ip4, &mask4, &gw4, ctx, tun_netif_init, ip_input);
 #if LWIP_IPV6
@@ -1672,6 +1937,8 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
         int nfds = epoll_wait(ctx->epoll_fd, events, MAX_EPOLL_EVENTS, timeout_ms);
         if (nfds < 0) {
             if (errno == EINTR) continue;
+            LOGE("epoll_wait failed: errno=%d", errno);
+            ctx->fatal_error = true;
             break;
         }
         if (timeout_ms < 0) {
@@ -1692,6 +1959,9 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
                     while (read(ctx->wake_fd, &val, sizeof(val)) > 0) {}
                     int64_t wake_now_ns = monotonic_ns();
                     apply_pending_config(ctx, wake_now_ns);
+                    if (ctx->reset_connections_pending.exchange(false, std::memory_order_acq_rel)) {
+                        reset_all_connections(ctx);
+                    }
                     if (ctx->uid_backfill_pending.exchange(false, std::memory_order_acq_rel)) {
                         backfill_session_uids(ctx, env);
                         maybe_publish_uid_stats(ctx, wake_now_ns, true);
@@ -1722,8 +1992,17 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
                     if (!s->closed && (ev & EPOLLOUT)) {
                         drain_tcp_tx(s);
                     }
-                    if (!s->closed && (ev & (EPOLLERR | EPOLLHUP))) {
+                    if (!s->closed && (ev & EPOLLERR)) {
                         close_tcp_session(s, true);
+                    } else if (!s->closed && (ev & EPOLLHUP)) {
+                        int pending = 0;
+                        ioctl(s->sock_fd, FIONREAD, &pending);
+                        if (!s->remote_eof_received) {
+                            // Drain remaining readable bytes / EOF gracefully instead of RSTing healthy data
+                            drain_tcp_rx(s);
+                        } else if (pending <= 0 && s->rx_queue.empty() && s->tx_queue.empty()) {
+                            close_tcp_session(s, false);
+                        }
                     }
                     break;
                 }
@@ -1745,7 +2024,7 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
         ctx->scratch_tcp.clear();
         for (TcpSession *s : ctx->tcp_sessions) {
             if (s->closed || s->connecting) continue;
-            bool need_rx = !s->rx_epoll_enabled && !s->remote_eof_received && has_tcp_snd_space(s->pcb);
+            bool need_rx = !s->rx_epoll_enabled && !s->remote_eof_received && s->rx_queue.empty() && has_tcp_snd_space(s->pcb);
             bool need_tx = !s->tx_epoll_enabled && !s->tx_queue.empty();
             if (need_rx || need_tx) {
                 ctx->scratch_tcp.push_back(s);
@@ -1760,7 +2039,7 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
                 TcpSession *s = ctx->scratch_tcp[(start_idx + offset) % count];
                 if (s->closed || s->connecting) continue;
                 BucketPair &bp = buckets_for_uid(ctx, s->uid);
-                if (!s->rx_epoll_enabled && !s->remote_eof_received && has_tcp_snd_space(s->pcb)) {
+                if (!s->rx_epoll_enabled && !s->remote_eof_received && s->rx_queue.empty() && has_tcp_snd_space(s->pcb)) {
                     size_t min_wire = rx_min_wire_needed(s, bp.dl);
                     if (bp.dl.rate_bps() == 0 || bp.dl.nanos_until_available(rr_now_ns, min_wire) == 0) {
                         drain_tcp_rx(s);
@@ -1788,6 +2067,9 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
             }
         }
 
+        if (ctx->reset_connections_pending.exchange(false, std::memory_order_acq_rel)) {
+            reset_all_connections(ctx);
+        }
         if (ctx->uid_backfill_pending.exchange(false, std::memory_order_acq_rel)) {
             backfill_session_uids(ctx, env);
         }
@@ -1837,6 +2119,9 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
     std::vector<UdpSession *> rem_udp(ctx->udp_sessions.begin(), ctx->udp_sessions.end());
     for (UdpSession *s : rem_udp) close_udp_session(s);
     flush_pending_deletes(ctx);
+    if (!ctx->uid_traffic.empty()) {
+        maybe_publish_uid_stats(ctx, monotonic_ns(), true, true);
+    }
 
     if (ctx->tcp_listener) {
         tcp_close(ctx->tcp_listener);
@@ -1854,8 +2139,23 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
         ctx->epoll_fd = -1;
     }
 
-    LOGI("Native VPN engine loop stopped");
-    return 0;
+    LOGI("Native VPN engine loop stopped (fatal_error=%d)", ctx->fatal_error ? 1 : 0);
+    return ctx->fatal_error ? -4 : 0;
+}
+
+JNIEXPORT void JNICALL
+Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeResetConnections(
+    JNIEnv * /* env */,
+    jobject /* thiz */,
+    jlong handle
+) {
+    auto *ctx = reinterpret_cast<VpnEngineContext *>(handle);
+    if (!ctx) return;
+    ctx->reset_connections_pending.store(true, std::memory_order_release);
+    if (ctx->wake_fd >= 0) {
+        uint64_t one = 1;
+        write(ctx->wake_fd, &one, sizeof(one));
+    }
 }
 
 JNIEXPORT void JNICALL

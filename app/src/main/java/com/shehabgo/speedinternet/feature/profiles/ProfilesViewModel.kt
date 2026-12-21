@@ -18,14 +18,18 @@ import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.network.DataBudgetPolicy
 import com.shehabgo.speedinternet.core.network.DataBudgetStatus
+import com.shehabgo.speedinternet.core.network.SmartModePolicy
+import com.shehabgo.speedinternet.core.network.SmartScenario
 import com.shehabgo.speedinternet.core.network.VpnStateHolder
 import com.shehabgo.speedinternet.ui.components.mbpsToBytesPerSec
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -60,7 +64,13 @@ sealed interface ProfilesUiState {
         val cellularCycleTopApps: List<WeeklyAppUsage> = emptyList(),
         val budgetEditorTarget: ProfileTargetNetwork? = null,
         val installedApps: List<AppInfo> = emptyList(),
-    ) : ProfilesUiState
+        val activeModeId: String? = null,
+        val activeScenario: SmartScenario? = null,
+        val activeCustomModeName: String? = null,
+    ) : ProfilesUiState {
+        val isLockedBySmartMode: Boolean
+            get() = activeModeId != null || activeScenario != null
+    }
 }
 
 sealed interface ProfilesEvent {
@@ -91,6 +101,7 @@ sealed interface ProfilesEvent {
         val target: ProfileTargetNetwork,
         val bonusMb: Int,
     ) : ProfilesEvent
+    data object OnRestoreAutoMode : ProfilesEvent
 }
 
 class ProfilesViewModel(
@@ -163,11 +174,13 @@ class ProfilesViewModel(
             emptyList()
         }
 
+        val isLockedBySmartMode = SmartModePolicy.isModeLockActive(prefs)
+        val activeProfile = SmartModePolicy.activeModeProfile(prefs)
         ProfilesUiState.Content(
             rules = prefs.networkProfiles,
             currentTransport = transport,
             preferredUnit = prefs.preferredUnit,
-            editingTarget = d.editingTarget,
+            editingTarget = if (isLockedBySmartMode) null else d.editingTarget,
             dlInput = d.dlInput,
             ulInput = d.ulInput,
             inputError = d.inputError,
@@ -182,8 +195,11 @@ class ProfilesViewModel(
             cellularCycleTopApps = cellTop,
             budgetEditorTarget = d.budgetEditorTarget,
             installedApps = d.installedApps,
+            activeModeId = prefs.activeSmartModeId,
+            activeScenario = prefs.activeSmartScenario,
+            activeCustomModeName = activeProfile?.customName?.takeIf { activeProfile.isCustomMode },
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = ProfilesUiState.Loading,
@@ -193,12 +209,12 @@ class ProfilesViewModel(
         val current = uiState.value as? ProfilesUiState.Content
         when (event) {
             is ProfilesEvent.OnTogglePerNetwork -> {
-                if (current == null) return
+                if (current == null || current.isLockedBySmartMode) return
                 saveRules(current.rules.copy(usePerNetworkProfiles = event.enabled))
             }
 
             is ProfilesEvent.OnSelectSpeedMbps -> {
-                if (current == null) return
+                if (current == null || current.isLockedBySmartMode) return
                 val dlBytes = mbpsToBytesPerSec(event.dlMbps)
                 val ulBytes = mbpsToBytesPerSec(event.ulMbps)
                 val newLimit = SpeedLimitConfig(
@@ -218,7 +234,7 @@ class ProfilesViewModel(
             }
 
             is ProfilesEvent.OnEditProfile -> {
-                if (current == null) return
+                if (current == null || current.isLockedBySmartMode) return
                 val limit = when (event.target) {
                     ProfileTargetNetwork.WIFI -> current.rules.wifiLimit
                     ProfileTargetNetwork.CELLULAR -> current.rules.cellularLimit
@@ -234,7 +250,7 @@ class ProfilesViewModel(
             ProfilesEvent.OnDismissEditor -> draft.update { it.copy(editingTarget = null, inputError = false) }
             is ProfilesEvent.OnDlChanged -> draft.update { it.copy(dlInput = event.value, inputError = false) }
             is ProfilesEvent.OnUlChanged -> draft.update { it.copy(ulInput = event.value, inputError = false) }
-            ProfilesEvent.OnApplyProfile -> applyProfile(current)
+            ProfilesEvent.OnApplyProfile -> if (current != null && !current.isLockedBySmartMode) applyProfile(current)
             ProfilesEvent.OnDismissSaveError -> draft.update { it.copy(saveError = false) }
 
             is ProfilesEvent.OnSelectDailyBudget -> {
@@ -315,6 +331,13 @@ class ProfilesViewModel(
                         )
                         preferencesRepository.addNetworkBudgetBonusMb(transport, event.bonusMb, window.cycleKey)
                     }.onFailure { draft.update { it.copy(saveError = true) } }
+                }
+            }
+
+            ProfilesEvent.OnRestoreAutoMode -> {
+                viewModelScope.launch {
+                    runCatching { preferencesRepository.restoreAutoPersonalMode() }
+                        .onFailure { draft.update { it.copy(saveError = true) } }
                 }
             }
         }

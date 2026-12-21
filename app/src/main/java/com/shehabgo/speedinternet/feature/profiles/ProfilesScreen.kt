@@ -92,9 +92,11 @@ import com.shehabgo.speedinternet.core.network.DataBudgetStatus
 import com.shehabgo.speedinternet.ui.components.DsAlertVariant
 import com.shehabgo.speedinternet.ui.components.ShimmerListPlaceholder
 import com.shehabgo.speedinternet.ui.components.SignalStrengthBars
+import com.shehabgo.speedinternet.ui.components.SmartModeLockedBanner
 import com.shehabgo.speedinternet.ui.components.SpeedGaugeTopHeader
 import com.shehabgo.speedinternet.ui.components.SpeedTierStepperControls
 import com.shehabgo.speedinternet.ui.components.bytesPerSecToStepperMbps
+import com.shehabgo.speedinternet.ui.components.resolveSmartModeDisplayName
 import com.shehabgo.speedinternet.ui.components.showTopAlert
 import com.shehabgo.speedinternet.ui.theme.Radius200
 import com.shehabgo.speedinternet.ui.theme.Radius400
@@ -113,6 +115,7 @@ fun ProfilesRoute(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     loadAppIcon: suspend (String) -> ImageBitmap? = { null },
+    onOpenSmartModeEditor: (modeId: String?) -> Unit = {},
 ) {
     val resources by rememberUpdatedState(LocalResources.current)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -137,6 +140,7 @@ fun ProfilesRoute(
         contentPadding = contentPadding,
         modifier = modifier,
         loadAppIcon = loadAppIcon,
+        onOpenSmartModeEditor = onOpenSmartModeEditor,
     )
 }
 
@@ -147,6 +151,7 @@ fun ProfilesScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     loadAppIcon: suspend (String) -> ImageBitmap? = { null },
+    onOpenSmartModeEditor: (modeId: String?) -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val shadowTint = scheme.cardShadowColor()
@@ -183,19 +188,45 @@ fun ProfilesScreen(
                 verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing300),
             ) {
                 val isAutoEnabled = uiState.rules.usePerNetworkProfiles
+                val isLockedByMode = uiState.isLockedBySmartMode
+                val lockedModeName = resolveSmartModeDisplayName(
+                    activeModeId = uiState.activeModeId,
+                    activeScenario = uiState.activeScenario,
+                    customModeName = uiState.activeCustomModeName,
+                )
                 SpeedGaugeTopHeader(
                     title = stringResource(R.string.profiles_title),
+                )
+
+                if (lockedModeName != null) {
+                    SmartModeLockedBanner(
+                        modeName = lockedModeName,
+                        description = stringResource(R.string.smart_mode_locked_profiles_desc),
+                        onEditMode = {
+                            onOpenSmartModeEditor(uiState.activeModeId ?: uiState.activeScenario?.name)
+                        },
+                        onSwitchToAuto = {
+                            onEvent(ProfilesEvent.OnRestoreAutoMode)
+                        },
+                    )
+                }
+
+                val toggleCardAlpha by animateFloatAsState(
+                    targetValue = if (isLockedByMode) 0.55f else 1f,
+                    animationSpec = tween(200),
+                    label = "profilesToggleAlpha",
                 )
 
                 // Floating White Auto-Switch Card (Tangerine Accent when active)
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .alpha(toggleCardAlpha)
                         .shadow(
                             elevation = SpacingTokens.CardElevation,
                             shape = Radius500,
-                            ambientColor = if (isAutoEnabled) scheme.primary.copy(alpha = 0.14f) else shadowTint,
-                            spotColor = if (isAutoEnabled) scheme.primary.copy(alpha = 0.14f) else shadowTint,
+                            ambientColor = if (isAutoEnabled && !isLockedByMode) scheme.primary.copy(alpha = 0.14f) else shadowTint,
+                            spotColor = if (isAutoEnabled && !isLockedByMode) scheme.primary.copy(alpha = 0.14f) else shadowTint,
                         ),
                     colors = CardDefaults.cardColors(containerColor = scheme.surface),
                     shape = Radius500,
@@ -207,6 +238,7 @@ fun ProfilesScreen(
                             .clip(Radius500)
                             .toggleable(
                                 value = isAutoEnabled,
+                                enabled = !isLockedByMode,
                                 role = Role.Switch,
                                 onValueChange = { onEvent(ProfilesEvent.OnTogglePerNetwork(it)) },
                             )
@@ -298,10 +330,11 @@ fun ProfilesScreen(
                     iconRes = R.drawable.ic_wifi,
                     title = stringResource(R.string.profiles_wifi_title),
                     subtitle = stringResource(R.string.profiles_wifi_subtitle),
-                    isCurrentNetwork = isAutoEnabled && uiState.currentTransport == NetworkTransport.WIFI,
+                    isCurrentNetwork = isAutoEnabled && !isLockedByMode && uiState.currentTransport == NetworkTransport.WIFI,
                     limit = uiState.rules.wifiLimit,
                     unit = uiState.preferredUnit,
                     unlimitedLabel = unlimitedLabel,
+                    speedControlsEnabled = !isLockedByMode,
                     selectedBudgetMb = uiState.dailyWifiBudgetMb,
                     budgetStatus = uiState.wifiBudgetStatus,
                     onSelectBudgetMb = { mb ->
@@ -325,10 +358,11 @@ fun ProfilesScreen(
                     iconRes = R.drawable.ic_cellular,
                     title = stringResource(R.string.profiles_cellular_title),
                     subtitle = stringResource(R.string.profiles_cellular_subtitle),
-                    isCurrentNetwork = isAutoEnabled && uiState.currentTransport == NetworkTransport.CELLULAR,
+                    isCurrentNetwork = isAutoEnabled && !isLockedByMode && uiState.currentTransport == NetworkTransport.CELLULAR,
                     limit = uiState.rules.cellularLimit,
                     unit = uiState.preferredUnit,
                     unlimitedLabel = unlimitedLabel,
+                    speedControlsEnabled = !isLockedByMode,
                     selectedBudgetMb = uiState.dailyCellularBudgetMb,
                     budgetStatus = uiState.cellularBudgetStatus,
                     onSelectBudgetMb = { mb ->
@@ -407,6 +441,7 @@ private fun SmartNetworkProfileCard(
     onSpeedChange: (dlMbps: Float, ulMbps: Float) -> Unit,
     onCustomClick: () -> Unit,
     modifier: Modifier = Modifier,
+    speedControlsEnabled: Boolean = true,
 ) {
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
@@ -505,14 +540,22 @@ private fun SmartNetworkProfileCard(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     SignalStrengthBars(level = signalBars)
+                    val speedAlpha by animateFloatAsState(
+                        targetValue = if (speedControlsEnabled) 1f else 0.45f,
+                        animationSpec = tween(200),
+                        label = "profileSpeedAlpha",
+                    )
                     Surface(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onCustomClick()
                         },
+                        enabled = speedControlsEnabled,
                         shape = CircleShape,
                         color = scheme.surfaceContainer,
-                        modifier = Modifier.minimumInteractiveComponentSize(),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .alpha(speedAlpha),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -537,11 +580,18 @@ private fun SmartNetworkProfileCard(
                 }
             }
 
+            val stepperAlpha by animateFloatAsState(
+                targetValue = if (speedControlsEnabled) 1f else 0.48f,
+                animationSpec = tween(200),
+                label = "profileStepperAlpha",
+            )
             SpeedTierStepperControls(
                 currentDlMbps = currentDlMbps,
                 onSpeedChange = onSpeedChange,
+                enabled = speedControlsEnabled,
                 compact = true,
                 showDescription = false,
+                modifier = Modifier.alpha(stepperAlpha),
             )
 
             HorizontalDivider(

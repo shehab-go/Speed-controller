@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">データ上限通知</string>
     <string name="budget_alert_warning_title">上限に近づいています</string>
     <string name="budget_alert_exceeded_title">上限に達しました</string>
+
+    <string name="smart_mode_locked_by_fmt">ロック中: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">速度とアプリ設定はこのモードに従います。</string>
+    <string name="smart_mode_locked_apps_desc">アプリ設定は現在のモードで管理中です。</string>
+    <string name="smart_mode_locked_profiles_desc">ネットワーク速度はモードに従います。通信量ガードは有効です。</string>
+    <string name="smart_mode_action_edit">モード編集</string>
+    <string name="smart_mode_action_unlock_auto">自動に戻す</string>
+    <string name="smart_mode_locked_badge">ロック</string>
 </resources>

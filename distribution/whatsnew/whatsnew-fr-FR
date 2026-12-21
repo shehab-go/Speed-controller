@@ -1,5 +1,5 @@
-v1.2.1-alpha.7 :
-• Règles de débit par appli et réseau (Tous / Wi-Fi / Données) avec actions groupées
-• Éditeur complet des Modes intelligents : débits globaux/par appli, 3 modes perso, horaires et déclenchement auto mobile
-• Garde-données intelligent : cycle jour/semaine/mois, limite Mo/Go, coupure à 100 %, applis d'urgence, boost +100 MB et alertes en arrière-plan
-• Interface Paramètres et Langue harmonisée 1:1
+v1.2.1-alpha.8 (Mise à jour importante de stabilité) :
+• Stabilité VPN renforcée lors du passage Wi-Fi ↔ données mobiles sans coupure
+• Verrouillage des modes intelligents contre les modifications accidentelles (retour Auto en 1 geste)
+• Conseils de test plus pertinents respectant vos limites de débit actives
+• Statistiques sur 7 jours et en arrière-plan fiables, démarrage plus rapide et moins de mémoire

@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">Data Alerts</string>
     <string name="budget_alert_warning_title">Malapit na sa limit</string>
     <string name="budget_alert_exceeded_title">Naabot na ang limit</string>
+
+    <string name="smart_mode_locked_by_fmt">Naka-lock sa: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">Sumusunod ang bilis at panuntunan sa mode na ito.</string>
+    <string name="smart_mode_locked_apps_desc">Pinamamahalaan ng aktibong mode ang mga app rule.</string>
+    <string name="smart_mode_locked_profiles_desc">Sumusunod ang bilis ng network sa mode. Aktibo pa rin ang Data Guard.</string>
+    <string name="smart_mode_action_edit">I-edit ang mode</string>
+    <string name="smart_mode_action_unlock_auto">Bumalik sa Auto</string>
+    <string name="smart_mode_locked_badge">Naka-lock</string>
 </resources>

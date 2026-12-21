@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">Peringatan Kuota</string>
     <string name="budget_alert_warning_title">Mendekati Batas Kuota</string>
     <string name="budget_alert_exceeded_title">Batas Kuota Habis</string>
+
+    <string name="smart_mode_locked_by_fmt">Dikunci oleh: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">Kecepatan &amp; aturan aplikasi mengikuti mode ini.</string>
+    <string name="smart_mode_locked_apps_desc">Aturan aplikasi dikelola oleh mode aktif.</string>
+    <string name="smart_mode_locked_profiles_desc">Kecepatan jaringan mengikuti mode aktif. Penjaga Kuota tetap aktif.</string>
+    <string name="smart_mode_action_edit">Edit Mode</string>
+    <string name="smart_mode_action_unlock_auto">Ke Auto</string>
+    <string name="smart_mode_locked_badge">Terkunci</string>
 </resources>

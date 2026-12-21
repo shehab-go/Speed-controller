@@ -133,6 +133,7 @@ import com.shehabgo.speedinternet.ui.components.SplitSpeedMetricCard
 import com.shehabgo.speedinternet.ui.components.TactileSpeedStepper
 import com.shehabgo.speedinternet.ui.components.VpnDisclosureDialog
 import com.shehabgo.speedinternet.ui.components.bytesPerSecToStepperMbps
+import com.shehabgo.speedinternet.ui.components.formatStepperSpeedLabel
 import com.shehabgo.speedinternet.ui.components.showTopAlert
 import com.shehabgo.speedinternet.ui.theme.MotionTokens
 import com.shehabgo.speedinternet.ui.theme.Radius300
@@ -597,8 +598,14 @@ fun DashboardScreen(
                     }
                 }
 
-                // 4. Tactile Instant Speed Stepper (Single Preset Selector + 1-Tap Quick Modes + Custom)
-                val managedBadge = if (uiState.usePerNetworkProfiles) {
+                // 4. Tactile Instant Speed Stepper (Locked while a Smart Mode is active)
+                val activeModeKey = uiState.activeModeId ?: uiState.activeScenario?.name
+                val activeModeName = com.shehabgo.speedinternet.ui.components.resolveSmartModeDisplayName(
+                    activeModeId = uiState.activeModeId,
+                    activeScenario = uiState.activeScenario,
+                    modes = uiState.smartModes,
+                )
+                val managedBadge = if (!uiState.isLockedBySmartMode && uiState.usePerNetworkProfiles) {
                     when (uiState.physicalTransport) {
                         NetworkTransport.WIFI -> stringResource(R.string.dashboard_managed_by_wifi)
                         NetworkTransport.CELLULAR -> stringResource(R.string.dashboard_managed_by_cellular)
@@ -608,33 +615,50 @@ fun DashboardScreen(
                     null
                 }
 
+                val onApplySpeed = remember(onEvent) {
+                    { dlMbps: Float, ulMbps: Float ->
+                        onEvent(DashboardEvent.OnApplySpeedMbps(dlMbps, ulMbps))
+                    }
+                }
+                val onOpenCustomSheet = remember(onEvent) {
+                    { onEvent(DashboardEvent.OnOpenCustomSheet) }
+                }
+                val onEditLockedMode = remember(onOpenSmartModeEditor, activeModeKey) {
+                    { onOpenSmartModeEditor(activeModeKey, false) }
+                }
+                val onSwitchToAuto = remember(onEvent) {
+                    { onEvent(DashboardEvent.OnRestoreAutoScenario) }
+                }
+                val onSelectMode = remember(onEvent) {
+                    { modeId: String -> onEvent(DashboardEvent.OnApplySmartMode(modeId)) }
+                }
+                val onEditMode = remember(onOpenSmartModeEditor) {
+                    { modeId: String -> onOpenSmartModeEditor(modeId, false) }
+                }
+                val onOpenCustomize = remember(onOpenSmartModeEditor) {
+                    { onOpenSmartModeEditor(null, false) }
+                }
+
                 TactileSpeedStepper(
                     currentDlMbps = bytesPerSecToStepperMbps(uiState.activeLimit.downloadBytesPerSec),
                     preferredUnit = uiState.preferredUnit,
-                    onSpeedChange = { dlMbps, ulMbps ->
-                        onEvent(DashboardEvent.OnApplySpeedMbps(dlMbps, ulMbps))
-                    },
-                    onCustomClick = { onEvent(DashboardEvent.OnOpenCustomSheet) },
+                    onSpeedChange = onApplySpeed,
+                    onCustomClick = onOpenCustomSheet,
                     managedProfileBadge = managedBadge,
+                    lockedByModeName = activeModeName,
+                    onEditLockedMode = onEditLockedMode,
+                    onSwitchToAuto = onSwitchToAuto,
                 )
 
                 // 4b. One-Tap Smart Scenarios & Custom Modes strip (tap = activate, long-press = customize)
                 SmartScenariosStrip(
                     modes = uiState.smartModes,
-                    activeModeId = uiState.activeModeId ?: uiState.activeScenario?.name,
+                    activeModeId = activeModeKey,
                     triggerSource = uiState.activeModeTriggerSource,
-                    onSelectAuto = {
-                        onEvent(DashboardEvent.OnRestoreAutoScenario)
-                    },
-                    onSelectMode = { modeId ->
-                        onEvent(DashboardEvent.OnApplySmartMode(modeId))
-                    },
-                    onEditMode = { modeId ->
-                        onOpenSmartModeEditor(modeId, false)
-                    },
-                    onOpenCustomize = {
-                        onOpenSmartModeEditor(null, false)
-                    },
+                    onSelectAuto = onSwitchToAuto,
+                    onSelectMode = onSelectMode,
+                    onEditMode = onEditMode,
+                    onOpenCustomize = onOpenCustomize,
                 )
 
                 // 4c. Live Daily Cellular Data Budget Guard banner (when enabled on Cellular)
@@ -665,8 +689,8 @@ fun DashboardScreen(
                     }
                 }
 
-                // 5b. On-Device Smart Consumption Insight (screen-off drain, dominant app, upload spike, cellular tip)
-                val insight = uiState.smartInsight
+                // 5b. On-Device Smart Consumption Insight (hidden while a Smart Mode locks rules)
+                val insight = if (uiState.isLockedBySmartMode) null else uiState.smartInsight
                 AnimatedVisibility(
                     visible = insight != null,
                     enter = expandVertically(MotionTokens.SpatialSizeSpring) + fadeIn(tween(200)),
@@ -680,7 +704,7 @@ fun DashboardScreen(
                                     DashboardEvent.OnApplySmartInsightLimit(
                                         packageName = pkg,
                                         dlMbps = dlMbps,
-                                        ulMbps = (dlMbps * 0.5f).coerceAtLeast(0.5f),
+                                        ulMbps = (dlMbps * 0.5f).coerceAtLeast(0.15f),
                                     ),
                                 )
                             },
@@ -721,7 +745,9 @@ fun DashboardScreen(
                                         onEvent(DashboardEvent.OnSelectActiveAppsFilter(filter))
                                     },
                                     onAppClick = { item ->
-                                        onEvent(DashboardEvent.OnOpenActiveAppEditor(item))
+                                        if (!uiState.isLockedBySmartMode) {
+                                            onEvent(DashboardEvent.OnOpenActiveAppEditor(item))
+                                        }
                                     },
                                 )
                             }
@@ -1263,7 +1289,8 @@ private fun SmartSpeedTestRecommendationCard(
     onDismiss: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val measuredText = String.format(Locale.US, "%.1f Mbps", recommendation.measuredMbps)
+    val (measuredValue, measuredUnit) = SpeedTestEngine.formatSpeedDisplay(recommendation.measuredMbps)
+    val measuredText = "$measuredValue $measuredUnit"
     val message = when (recommendation.kind) {
         SpeedTestRecommendationKind.CELLULAR_SAVER ->
             stringResource(R.string.smart_rec_cellular_fmt, measuredText)
@@ -1467,53 +1494,77 @@ private fun SmartConsumptionInsightCard(
                 color = scheme.onSurface,
             )
 
+            val openLabel = stringResource(R.string.stepper_open)
+            val blockedLabel = stringResource(R.string.stepper_blocked)
             when (insight) {
                 is SmartInsight.ScreenOffDrain -> {
-                    val capText = "${insight.suggestedCapMbps.toInt()} Mbps"
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        DsButton(
-                            text = stringResource(R.string.smart_insight_action_limit_fmt, capText),
-                            onClick = { onApplyAppCap(insight.packageName, insight.suggestedCapMbps) },
-                            variant = DsButtonVariant.Filled,
-                            size = DsButtonSize.Small,
-                            modifier = Modifier.weight(1f),
-                        )
+                    val cap = insight.suggestedCapMbps
+                    if (cap != null) {
+                        val capText = formatStepperSpeedLabel(cap, openLabel, blockedLabel)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            DsButton(
+                                text = stringResource(R.string.smart_insight_action_limit_fmt, capText),
+                                onClick = { onApplyAppCap(insight.packageName, cap) },
+                                variant = DsButtonVariant.Filled,
+                                size = DsButtonSize.Small,
+                                modifier = Modifier.weight(1f),
+                            )
+                            DsButton(
+                                text = stringResource(R.string.smart_insight_action_block),
+                                onClick = { onBlockApp(insight.packageName) },
+                                variant = DsButtonVariant.Destructive,
+                                size = DsButtonSize.Small,
+                            )
+                        }
+                    } else {
                         DsButton(
                             text = stringResource(R.string.smart_insight_action_block),
                             onClick = { onBlockApp(insight.packageName) },
                             variant = DsButtonVariant.Destructive,
                             size = DsButtonSize.Small,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
 
                 is SmartInsight.UploadSpike -> {
-                    val capText = "${insight.suggestedCapMbps.toInt()} Mbps"
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        DsButton(
-                            text = stringResource(R.string.smart_insight_action_limit_fmt, capText),
-                            onClick = { onApplyAppCap(insight.packageName, insight.suggestedCapMbps) },
-                            variant = DsButtonVariant.Filled,
-                            size = DsButtonSize.Small,
-                            modifier = Modifier.weight(1f),
-                        )
+                    val cap = insight.suggestedCapMbps
+                    if (cap != null) {
+                        val capText = formatStepperSpeedLabel(cap, openLabel, blockedLabel)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            DsButton(
+                                text = stringResource(R.string.smart_insight_action_limit_fmt, capText),
+                                onClick = { onApplyAppCap(insight.packageName, cap) },
+                                variant = DsButtonVariant.Filled,
+                                size = DsButtonSize.Small,
+                                modifier = Modifier.weight(1f),
+                            )
+                            DsButton(
+                                text = stringResource(R.string.smart_insight_action_block),
+                                onClick = { onBlockApp(insight.packageName) },
+                                variant = DsButtonVariant.Destructive,
+                                size = DsButtonSize.Small,
+                            )
+                        }
+                    } else {
                         DsButton(
                             text = stringResource(R.string.smart_insight_action_block),
                             onClick = { onBlockApp(insight.packageName) },
                             variant = DsButtonVariant.Destructive,
                             size = DsButtonSize.Small,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
 
                 is SmartInsight.DominantDrainer -> {
-                    val capText = "${insight.suggestedCapMbps.toInt()} Mbps"
+                    val capText = formatStepperSpeedLabel(insight.suggestedCapMbps, openLabel, blockedLabel)
                     DsButton(
                         text = stringResource(R.string.smart_insight_action_limit_fmt, capText),
                         onClick = { onApplyAppCap(insight.packageName, insight.suggestedCapMbps) },
@@ -1534,23 +1585,34 @@ private fun SmartConsumptionInsightCard(
                 }
 
                 is SmartInsight.AnomalySpike -> {
-                    val capText = "${insight.suggestedCapMbps.toInt()} Mbps"
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        DsButton(
-                            text = stringResource(R.string.smart_insight_action_limit_fmt, capText),
-                            onClick = { onApplyAppCap(insight.packageName, insight.suggestedCapMbps) },
-                            variant = DsButtonVariant.Filled,
-                            size = DsButtonSize.Small,
-                            modifier = Modifier.weight(1f),
-                        )
+                    val cap = insight.suggestedCapMbps
+                    if (cap != null) {
+                        val capText = formatStepperSpeedLabel(cap, openLabel, blockedLabel)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            DsButton(
+                                text = stringResource(R.string.smart_insight_action_limit_fmt, capText),
+                                onClick = { onApplyAppCap(insight.packageName, cap) },
+                                variant = DsButtonVariant.Filled,
+                                size = DsButtonSize.Small,
+                                modifier = Modifier.weight(1f),
+                            )
+                            DsButton(
+                                text = stringResource(R.string.smart_insight_action_block),
+                                onClick = { onBlockApp(insight.packageName) },
+                                variant = DsButtonVariant.Destructive,
+                                size = DsButtonSize.Small,
+                            )
+                        }
+                    } else {
                         DsButton(
                             text = stringResource(R.string.smart_insight_action_block),
                             onClick = { onBlockApp(insight.packageName) },
                             variant = DsButtonVariant.Destructive,
                             size = DsButtonSize.Small,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }

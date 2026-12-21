@@ -159,4 +159,145 @@ class SmartConsumptionAnalyzerTest {
         )
         assertNull(alreadyOptimal)
     }
+
+    @Test
+    fun measuredViaVpnDoesNotConfuseUserThrottleWithSlowLine() {
+        val cap300k = SpeedLimitConfig(300L * 125L, 150L * 125L)
+        val cap1m = SpeedLimitConfig(1L * SpeedUnit.BYTES_PER_MBIT, 62_500L)
+        val cap2m = SpeedLimitConfig(2L * SpeedUnit.BYTES_PER_MBIT, 1L * SpeedUnit.BYTES_PER_MBIT)
+
+        assertNull(
+            SmartConsumptionAnalyzer.recommendAfterSpeedTest(
+                measuredDownloadMbps = 0.29f,
+                transport = NetworkTransport.CELLULAR,
+                currentLimit = cap300k,
+                measuredViaVpn = true,
+            ),
+        )
+        assertNull(
+            SmartConsumptionAnalyzer.recommendAfterSpeedTest(
+                measuredDownloadMbps = 0.95f,
+                transport = NetworkTransport.WIFI,
+                currentLimit = cap1m,
+                measuredViaVpn = true,
+            ),
+        )
+        assertNull(
+            SmartConsumptionAnalyzer.recommendAfterSpeedTest(
+                measuredDownloadMbps = 1.9f,
+                transport = NetworkTransport.CELLULAR,
+                currentLimit = cap2m,
+                measuredViaVpn = true,
+            ),
+        )
+
+        // High cap (15 Mbps) but genuinely slow ISP line (1.2 Mbps) -> recommend ∞ Open
+        val slowOnHighCap = SmartConsumptionAnalyzer.recommendAfterSpeedTest(
+            measuredDownloadMbps = 1.2f,
+            transport = NetworkTransport.WIFI,
+            currentLimit = SpeedLimitConfig(15L * SpeedUnit.BYTES_PER_MBIT, 5L * SpeedUnit.BYTES_PER_MBIT),
+            measuredViaVpn = true,
+        )
+        assertEquals(SpeedTestRecommendationKind.SLOW_LINE_UNLIMITED, slowOnHighCap?.kind)
+    }
+
+    @Test
+    fun offlineUltraSaverAndBlockedOrBudgetStatesSuppressContradictoryRecommendations() {
+        val cap300k = SpeedLimitConfig(300L * 125L, 150L * 125L)
+        assertNull(
+            SmartConsumptionAnalyzer.recommendAfterSpeedTest(
+                measuredDownloadMbps = 2.0f,
+                transport = NetworkTransport.CELLULAR,
+                currentLimit = cap300k,
+                measuredViaVpn = false,
+            ),
+        )
+        assertNull(
+            SmartConsumptionAnalyzer.recommendAfterSpeedTest(
+                measuredDownloadMbps = 1.0f,
+                transport = NetworkTransport.CELLULAR,
+                currentLimit = SpeedLimitConfig(SpeedUnit.BLOCKED, SpeedUnit.BLOCKED),
+                measuredViaVpn = false,
+            ),
+        )
+        assertNull(
+            SmartConsumptionAnalyzer.recommendAfterSpeedTest(
+                measuredDownloadMbps = 25f,
+                transport = NetworkTransport.CELLULAR,
+                currentLimit = SpeedLimitConfig(SpeedUnit.UNLIMITED, SpeedUnit.UNLIMITED),
+                measuredViaVpn = false,
+                isBudgetStepdownActive = true,
+            ),
+        )
+    }
+
+    @Test
+    fun insightsNeverSuggestCapFasterThanGlobalLimit() {
+        val cap300k = SpeedLimitConfig(300L * 125L, 150L * 125L)
+        val cap1m = SpeedLimitConfig(1L * SpeedUnit.BYTES_PER_MBIT, 62_500L)
+        val blocked = SpeedLimitConfig(SpeedUnit.BLOCKED, SpeedUnit.BLOCKED)
+
+        val descriptors = mapOf(
+            101 to SmartAppDescriptor("com.video.app", "VideoApp", AppCategory.MEDIA),
+        )
+        val dominantSamples = listOf(
+            UidTrafficSample(101, 0, 0, 25 * mb, 0, isActiveNow = true),
+        )
+
+        // At 300 Kbps global: DominantDrainer suppressed; ScreenOffDrain becomes Block-only (null cap)
+        assertNull(
+            SmartConsumptionAnalyzer.analyzeSession(
+                samples = dominantSamples,
+                descriptors = descriptors,
+                screenOffDrains = emptyMap(),
+                perAppLimits = emptyMap(),
+                transport = NetworkTransport.WIFI,
+                blockQuicUdp443 = true,
+                totalSessionDownloadBytes = 25 * mb,
+                dismissedIds = emptySet(),
+                globalLimit = cap300k,
+            ),
+        )
+        val screenOffAt300k = SmartConsumptionAnalyzer.analyzeSession(
+            samples = dominantSamples,
+            descriptors = descriptors,
+            screenOffDrains = mapOf(101 to 12 * mb),
+            perAppLimits = emptyMap(),
+            transport = NetworkTransport.WIFI,
+            blockQuicUdp443 = true,
+            totalSessionDownloadBytes = 25 * mb,
+            dismissedIds = emptySet(),
+            globalLimit = cap300k,
+        ) as? SmartInsight.ScreenOffDrain
+        assertNull(screenOffAt300k?.suggestedCapMbps)
+
+        // At 1 Mbps global: DominantDrainer & ScreenOffDrain step down strictly to 300 Kbps (0.3f)
+        val dominantAt1m = SmartConsumptionAnalyzer.analyzeSession(
+            samples = dominantSamples,
+            descriptors = descriptors,
+            screenOffDrains = emptyMap(),
+            perAppLimits = emptyMap(),
+            transport = NetworkTransport.WIFI,
+            blockQuicUdp443 = true,
+            totalSessionDownloadBytes = 25 * mb,
+            dismissedIds = emptySet(),
+            globalLimit = cap1m,
+        ) as? SmartInsight.DominantDrainer
+        assertEquals(0.3f, dominantAt1m?.suggestedCapMbps)
+
+        // At Blocked (0) global: all session insights suppressed
+        assertNull(
+            SmartConsumptionAnalyzer.analyzeSession(
+                samples = dominantSamples,
+                descriptors = descriptors,
+                screenOffDrains = mapOf(101 to 12 * mb),
+                perAppLimits = emptyMap(),
+                transport = NetworkTransport.WIFI,
+                blockQuicUdp443 = true,
+                totalSessionDownloadBytes = 25 * mb,
+                dismissedIds = emptySet(),
+                globalLimit = blocked,
+            ),
+        )
+    }
 }

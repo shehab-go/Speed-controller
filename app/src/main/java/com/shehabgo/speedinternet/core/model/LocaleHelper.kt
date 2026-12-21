@@ -3,10 +3,10 @@ package com.shehabgo.speedinternet.core.model
 import android.content.Context
 import android.content.res.Configuration
 import android.os.LocaleList
-import android.text.TextUtils
 import android.view.View
 import androidx.core.os.ConfigurationCompat
 import androidx.core.os.LocaleListCompat
+import androidx.core.text.layoutDirection
 import java.util.Locale
 
 private val SUPPORTED_LANGUAGE_PREFIXES = setOf(
@@ -60,7 +60,7 @@ fun resolveAppLocale(
 }
 
 fun isRtlLocale(locale: Locale): Boolean {
-    return TextUtils.getLayoutDirectionFromLocale(locale) == View.LAYOUT_DIRECTION_RTL
+    return locale.layoutDirection == View.LAYOUT_DIRECTION_RTL
 }
 
 fun Context.createLocalizedContext(appLanguage: AppLanguage): Context {

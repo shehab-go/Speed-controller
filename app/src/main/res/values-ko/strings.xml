@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">데이터 한도 알림</string>
     <string name="budget_alert_warning_title">한도 임박</string>
     <string name="budget_alert_exceeded_title">한도 도달</string>
+
+    <string name="smart_mode_locked_by_fmt">잠금 모드: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">속도와 앱 규칙이 이 모드를 따릅니다.</string>
+    <string name="smart_mode_locked_apps_desc">앱 규칙은 현재 모드에서 관리됩니다.</string>
+    <string name="smart_mode_locked_profiles_desc">네트워크 속도는 모드를 따르며 데이터 가드는 유지됩니다.</string>
+    <string name="smart_mode_action_edit">모드 편집</string>
+    <string name="smart_mode_action_unlock_auto">자동으로 전환</string>
+    <string name="smart_mode_locked_badge">잠김</string>
 </resources>

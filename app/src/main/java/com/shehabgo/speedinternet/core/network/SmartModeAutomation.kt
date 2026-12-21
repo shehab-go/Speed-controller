@@ -4,7 +4,6 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import com.shehabgo.speedinternet.SpeedInternetApplication
 import com.shehabgo.speedinternet.core.model.AppCategorizer
 import com.shehabgo.speedinternet.core.model.SmartModeTriggerSource
@@ -155,10 +154,6 @@ object SmartModeScheduleManager {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi)
-        } else {
-            alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAtMs, pi)
-        }
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi)
     }
 }

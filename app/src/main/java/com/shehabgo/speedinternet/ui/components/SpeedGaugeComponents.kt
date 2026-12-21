@@ -831,8 +831,8 @@ private fun GaugeActionPill(
 @Composable
 fun SignalStrengthBars(
     level: Int,
-    isInverted: Boolean = false,
     modifier: Modifier = Modifier,
+    isInverted: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val activeColor = if (isInverted) scheme.onPrimary else scheme.accentForeground

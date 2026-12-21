@@ -56,6 +56,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -300,7 +301,7 @@ fun SpeedAppScaffold(
     val latestConnectionState by rememberUpdatedState(connectionState)
     val latestAutoTrigger by rememberUpdatedState(autoTriggerVpnStart)
     var hasRunInitialUpdateCheck by rememberSaveable { mutableStateOf(false) }
-    var lastRecordedSessionEndedAtMs by rememberSaveable { mutableStateOf(-1L) }
+    var lastRecordedSessionEndedAtMs by rememberSaveable { mutableLongStateOf(-1L) }
     var lastRecordedErrorType by remember { mutableStateOf<VpnErrorType?>(null) }
 
     LaunchedEffect(lastSessionSummary, connectionState) {
@@ -536,6 +537,9 @@ fun SpeedAppScaffold(
                         appsRepository = installedAppsRepository,
                         snackbarHostState = snackbarHostState,
                         contentPadding = innerPadding,
+                        onOpenSmartModeEditor = { modeId ->
+                            smartModeEditorVm.onEvent(SmartModeEditorEvent.Open(modeId, false))
+                        },
                     )
                 }
 
@@ -552,6 +556,9 @@ fun SpeedAppScaffold(
                         snackbarHostState = snackbarHostState,
                         contentPadding = innerPadding,
                         loadAppIcon = { pkg -> installedAppsRepository.loadAppIcon(pkg) },
+                        onOpenSmartModeEditor = { modeId ->
+                            smartModeEditorVm.onEvent(SmartModeEditorEvent.Open(modeId, false))
+                        },
                     )
                 }
 

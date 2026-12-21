@@ -57,16 +57,7 @@ object StandbyNotificationManager {
     fun resolveSavedLimit(
         prefs: AppPreferences,
         transport: NetworkTransport,
-    ): SpeedLimitConfig {
-        if (!prefs.networkProfiles.usePerNetworkProfiles) {
-            return prefs.activeLimit
-        }
-        return when (transport) {
-            NetworkTransport.WIFI -> prefs.networkProfiles.wifiLimit
-            NetworkTransport.CELLULAR -> prefs.networkProfiles.cellularLimit
-            NetworkTransport.OTHER, NetworkTransport.NONE -> prefs.activeLimit
-        }
-    }
+    ): SpeedLimitConfig = SmartModePolicy.resolveBaseGlobalLimit(prefs, transport)
 
     @SuppressLint("MissingPermission")
     fun sync(

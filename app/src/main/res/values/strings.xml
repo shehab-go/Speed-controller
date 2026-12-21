@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">Data Budget Alerts</string>
     <string name="budget_alert_warning_title">Approaching Data Limit</string>
     <string name="budget_alert_exceeded_title">Data Limit Reached</string>
+
+    <string name="smart_mode_locked_by_fmt">Locked by: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">Speed &amp; app rules follow this mode.</string>
+    <string name="smart_mode_locked_apps_desc">App rules are managed by the active mode.</string>
+    <string name="smart_mode_locked_profiles_desc">Network speeds follow the active mode. Data Guard stays active.</string>
+    <string name="smart_mode_action_edit">Edit Mode</string>
+    <string name="smart_mode_action_unlock_auto">Switch to Auto</string>
+    <string name="smart_mode_locked_badge">Locked</string>
 </resources>

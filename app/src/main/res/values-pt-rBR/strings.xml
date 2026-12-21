@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">Alertas de dados</string>
     <string name="budget_alert_warning_title">Perto do limite de dados</string>
     <string name="budget_alert_exceeded_title">Limite de dados atingido</string>
+
+    <string name="smart_mode_locked_by_fmt">Bloqueado por: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">Velocidade e regras seguem este modo.</string>
+    <string name="smart_mode_locked_apps_desc">As regras de apps são geridas pelo modo ativo.</string>
+    <string name="smart_mode_locked_profiles_desc">As redes seguem o modo ativo. O Guardião segue ativo.</string>
+    <string name="smart_mode_action_edit">Editar modo</string>
+    <string name="smart_mode_action_unlock_auto">Voltar ao Auto</string>
+    <string name="smart_mode_locked_badge">Bloqueado</string>
 </resources>

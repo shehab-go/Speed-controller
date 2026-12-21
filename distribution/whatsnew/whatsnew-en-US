@@ -1,5 +1,5 @@
-v1.2.1-alpha.7:
-• Per-network app speed rules (All Networks / Wi-Fi / Mobile Data) & batch controls
-• Full Smart Modes editor: custom global & per-app speeds, up to 3 custom modes, schedules & cellular auto-trigger
-• Smart Data Budget Guard: daily/weekly/monthly cycles, custom MB/GB, cut at 100%, emergency exempt apps, +100 MB boost & background alerts
-• Unified 1:1 Settings & Language UI polish
+v1.2.1-alpha.8 (Important stability update):
+• Major VPN stability fix for seamless Wi-Fi ↔ Mobile Data handoffs with zero stalls
+• Smart Mode lock prevents accidental manual overrides with 1-tap return to Auto
+• Smarter speed-test insights that respect your active speed limits
+• Accurate 7-day top apps, complete background session stats, faster startup, and lower CPU/RAM usage

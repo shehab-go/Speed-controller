@@ -129,4 +129,60 @@ class SmartScenariosHistoryBudgetTest {
         assertEquals(DataBudgetStage.NORMAL, wifiStatus.stage)
         assertEquals(50, wifiStatus.percentUsed)
     }
+
+    @Test
+    fun computeWeeklyTopAppsStrictlyFiltersLastSevenDays() {
+        val history = DailyUsageHistory(
+            appBytesByDay = mapOf(
+                "20261201" to mapOf("com.old.app" to 50 * mb, "com.mixed.app" to 40 * mb),
+                "20261211" to mapOf("com.boundary.out" to 30 * mb),
+                "20261212" to mapOf("com.boundary.in" to 12 * mb),
+                "20261218" to mapOf("com.mixed.app" to 10 * mb),
+            ),
+        )
+        val weekly = DailyUsageAnalyzer.computeWeeklyTopApps(
+            history = history,
+            todayKey = "20261218",
+            liveSessionBytesByPackage = emptyMap(),
+        ).associate { it.packageName to it.totalBytes }
+
+        assertNull(weekly["com.old.app"])
+        assertNull(weekly["com.boundary.out"])
+        assertEquals(12 * mb, weekly["com.boundary.in"])
+        assertEquals(10 * mb, weekly["com.mixed.app"])
+
+        val fullCycle = DailyUsageAnalyzer.computeCycleTopApps(
+            history = history,
+            startDayKey = "20261201",
+            todayKey = "20261218",
+        ).associate { it.packageName to it.totalBytes }
+        assertEquals(50 * mb, fullCycle["com.old.app"])
+        assertEquals(30 * mb, fullCycle["com.boundary.out"])
+        assertEquals(50 * mb, fullCycle["com.mixed.app"])
+    }
+
+    @Test
+    fun dayKeyForEpochMsMatchesAcrossDifferentDatesAndRepeatedCalls() {
+        val cal = java.util.Calendar.getInstance().apply {
+            clear()
+            set(2026, java.util.Calendar.DECEMBER, 18, 9, 30, 0)
+        }
+        val dec18Morning = cal.timeInMillis
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 23)
+        val dec18Night = cal.timeInMillis
+        cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
+        cal.set(java.util.Calendar.MINUTE, 1)
+        val dec19Start = cal.timeInMillis
+
+        val key1 = DailyUsageAnalyzer.dayKeyForEpochMs(dec18Morning)
+        val key2 = DailyUsageAnalyzer.dayKeyForEpochMs(dec18Night)
+        val key3 = DailyUsageAnalyzer.dayKeyForEpochMs(dec19Start)
+        val key4 = DailyUsageAnalyzer.dayKeyForEpochMs(dec18Morning)
+
+        assertEquals("20261218", key1)
+        assertEquals("20261218", key2)
+        assertEquals("20261219", key3)
+        assertEquals("20261218", key4)
+    }
 }

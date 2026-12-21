@@ -11,6 +11,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Process
+import android.os.SystemClock
 import android.util.LruCache
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
@@ -20,6 +21,8 @@ import com.shehabgo.speedinternet.core.model.AppCategory
 import com.shehabgo.speedinternet.core.model.AppInfo
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
@@ -39,64 +42,93 @@ class InstalledAppsRepository(
     private val iconCache = LruCache<String, ImageBitmap>(MAX_CACHED_ICONS)
     private val labelCache = ConcurrentHashMap<String, String>()
     private val uidCache = ConcurrentHashMap<Int, ResolvedUidApp>()
+    private val launchableCacheMutex = Mutex()
+    private var cachedLaunchableApps: List<AppInfo>? = null
+    private var cachedLaunchableAppsAtMs: Long = 0L
 
-    suspend fun loadLaunchableApps(): Result<List<AppInfo>> = withContext(ioDispatcher) {
-        runCatching {
-            val pm = context.packageManager
-            val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-            val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.queryIntentActivities(
-                    launcherIntent,
-                    PackageManager.ResolveInfoFlags.of(0L),
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                pm.queryIntentActivities(launcherIntent, 0)
+    fun invalidateCache() {
+        cachedLaunchableApps = null
+        cachedLaunchableAppsAtMs = 0L
+    }
+
+    suspend fun loadLaunchableApps(forceRefresh: Boolean = false): Result<List<AppInfo>> = withContext(ioDispatcher) {
+        val nowMs = SystemClock.elapsedRealtime()
+        if (!forceRefresh) {
+            val cached = cachedLaunchableApps
+            if (cached != null && (nowMs - cachedLaunchableAppsAtMs) < LAUNCHABLE_CACHE_TTL_MS) {
+                return@withContext Result.success(cached)
             }
-
-            val seenPackages = HashSet<String>(resolved.size)
-            val apps = ArrayList<AppInfo>(resolved.size)
-
-            for (info in resolved) {
-                val activityInfo = info.activityInfo ?: continue
-                val pkgName = activityInfo.packageName ?: continue
-                if (pkgName == context.packageName || !seenPackages.add(pkgName)) continue
-
-                val appInfo = activityInfo.applicationInfo
-                val label = info.loadLabel(pm)?.toString()?.takeIf { it.isNotBlank() } ?: pkgName
-                val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-                val sysCategory = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    appInfo.category
+        }
+        launchableCacheMutex.withLock {
+            val lockedNowMs = SystemClock.elapsedRealtime()
+            if (!forceRefresh) {
+                val cached = cachedLaunchableApps
+                if (cached != null && (lockedNowMs - cachedLaunchableAppsAtMs) < LAUNCHABLE_CACHE_TTL_MS) {
+                    return@withLock Result.success(cached)
+                }
+            }
+            val result = runCatching {
+                val pm = context.packageManager
+                val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    pm.queryIntentActivities(
+                        launcherIntent,
+                        PackageManager.ResolveInfoFlags.of(0L),
+                    )
                 } else {
-                    -1
+                    @Suppress("DEPRECATION")
+                    pm.queryIntentActivities(launcherIntent, 0)
                 }
 
-                val hasInternet = pm.checkPermission(
-                    Manifest.permission.INTERNET,
-                    pkgName,
-                ) == PackageManager.PERMISSION_GRANTED
+                val seenPackages = HashSet<String>(resolved.size)
+                val apps = ArrayList<AppInfo>(resolved.size)
 
-                apps += AppInfo(
-                    packageName = pkgName,
-                    uid = appInfo.uid,
-                    displayName = label,
-                    isSystemApp = isSystem,
-                    systemCategory = sysCategory,
-                    hasInternetPermission = hasInternet,
-                )
-                uidCache.putIfAbsent(
-                    appInfo.uid,
-                    ResolvedUidApp(
-                        uid = appInfo.uid,
+                for (info in resolved) {
+                    val activityInfo = info.activityInfo ?: continue
+                    val pkgName = activityInfo.packageName ?: continue
+                    if (pkgName == context.packageName || !seenPackages.add(pkgName)) continue
+
+                    val appInfo = activityInfo.applicationInfo
+                    val label = info.loadLabel(pm)?.toString()?.takeIf { it.isNotBlank() } ?: pkgName
+                    val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                    val sysCategory = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        appInfo.category
+                    } else {
+                        -1
+                    }
+
+                    val hasInternet = pm.checkPermission(
+                        Manifest.permission.INTERNET,
+                        pkgName,
+                    ) == PackageManager.PERMISSION_GRANTED
+
+                    apps += AppInfo(
                         packageName = pkgName,
+                        uid = appInfo.uid,
                         displayName = label,
                         isSystemApp = isSystem,
-                    ),
-                )
-            }
+                        systemCategory = sysCategory,
+                        hasInternetPermission = hasInternet,
+                    )
+                    uidCache.putIfAbsent(
+                        appInfo.uid,
+                        ResolvedUidApp(
+                            uid = appInfo.uid,
+                            packageName = pkgName,
+                            displayName = label,
+                            isSystemApp = isSystem,
+                        ),
+                    )
+                }
 
-            apps.sortBy { it.displayName.lowercase() }
-            apps
+                apps.sortBy { it.displayName.lowercase() }
+                apps
+            }
+            result.onSuccess { list ->
+                cachedLaunchableApps = list
+                cachedLaunchableAppsAtMs = SystemClock.elapsedRealtime()
+            }
+            result
         }
     }
 
@@ -226,5 +258,6 @@ class InstalledAppsRepository(
     private companion object {
         const val MAX_CACHED_ICONS = 120
         const val ICON_SIZE_PX = 96
+        const val LAUNCHABLE_CACHE_TTL_MS = 60_000L
     }
 }

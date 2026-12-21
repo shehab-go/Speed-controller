@@ -3,6 +3,7 @@
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,6 +14,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -53,8 +57,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shehabgo.speedinternet.R
+import com.shehabgo.speedinternet.core.model.SmartModeProfile
 import com.shehabgo.speedinternet.core.model.SpeedUnit
+import com.shehabgo.speedinternet.core.network.SmartScenario
 import com.shehabgo.speedinternet.ui.theme.MotionTokens
+import com.shehabgo.speedinternet.ui.theme.Radius400
 import com.shehabgo.speedinternet.ui.theme.Radius500
 import com.shehabgo.speedinternet.ui.theme.SpacingTokens
 import com.shehabgo.speedinternet.ui.theme.SpeedInternetTheme
@@ -295,218 +302,399 @@ fun SpeedTierStepperControls(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            val minusBg by animateColorAsState(
-                targetValue = if (canDecrement) scheme.surfaceContainer else scheme.surfaceContainer.copy(alpha = 0.45f),
-                label = "minusBg",
-            )
-            val minusContentColor by animateColorAsState(
-                targetValue = if (canDecrement) scheme.onSurface else scheme.onSurfaceVariant.copy(alpha = 0.35f),
-                label = "minusColor",
-            )
-
-            val minusInteraction = remember { MutableInteractionSource() }
-            Surface(
-                onClick = {
-                    if (canDecrement) {
-                        val newTier = tiers[displayIndex - 1]
-                        haptics.performHapticFeedback(
-                            if (newTier.dlMbps < 0f) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove,
-                        )
-                        onSpeedChange(newTier.dlMbps, newTier.ulMbps)
-                    }
-                },
-                interactionSource = minusInteraction,
+            StepperCircleActionButton(
+                symbol = "−",
+                contentDescription = decreaseCd,
                 enabled = canDecrement,
-                shape = CircleShape,
-                color = minusBg,
-                shadowElevation = 0.dp,
-                tonalElevation = 0.dp,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .tactilePressScale(minusInteraction, pressedScale = 0.90f, enabled = canDecrement)
-                    .size(48.dp)
-                    .semantics {
-                        role = Role.Button
-                        contentDescription = decreaseCd
-                    },
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "−",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = minusContentColor,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
+                isPrimary = false,
+                onClick = {
+                    val newTier = tiers[displayIndex - 1]
+                    haptics.performHapticFeedback(
+                        if (newTier.dlMbps < 0f) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove,
                     )
-                }
-            }
+                    onSpeedChange(newTier.dlMbps, newTier.ulMbps)
+                },
+            )
 
-            Column(
+            StepperSpeedReadout(
+                displayedDlMbps = displayedDlMbps,
+                descRes = activeTier.descRes,
+                openLabel = openLabel,
+                blockedLabel = blockedLabel,
+                compact = compact,
+                showDescription = showDescription,
+                isBlocked = isBlocked,
+                readoutNumberColor = readoutNumberColor,
+                readoutUnitColor = readoutUnitColor,
+                blockedInk = blockedInk,
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                AnimatedContent(
-                    targetState = displayedDlMbps,
-                    transitionSpec = {
-                        fun orderKey(v: Float): Float = when {
-                            v < 0f -> -1f
-                            v == 0f -> Float.MAX_VALUE
-                            else -> v
-                        }
-                        if (orderKey(targetState) > orderKey(initialState)) {
-                            (slideInVertically { height -> height / 3 } + fadeIn(tween(140))) togetherWith
-                                (slideOutVertically { height -> -height / 3 } + fadeOut(tween(100)))
-                        } else {
-                            (slideInVertically { height -> -height / 3 } + fadeIn(tween(140))) togetherWith
-                                (slideOutVertically { height -> height / 3 } + fadeOut(tween(100)))
-                        }
-                    },
-                    label = "stepperDigit",
-                ) { targetDlMbps ->
-                    val (numberText, unitText) = formatStepperSpeedParts(targetDlMbps, openLabel, blockedLabel)
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        Text(
-                            text = numberText,
-                            style = (
-                                if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayMedium
-                                ).copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.Bold,
-                            color = readoutNumberColor,
-                            maxLines = 1,
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        Text(
-                            text = unitText,
-                            style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = readoutUnitColor,
-                            maxLines = 1,
-                            modifier = Modifier.padding(bottom = if (compact) 3.dp else 4.dp),
-                        )
-                    }
-                }
+            )
 
-                if (showDescription) {
+            StepperCircleActionButton(
+                symbol = "+",
+                contentDescription = increaseCd,
+                enabled = canIncrement,
+                isPrimary = true,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val newTier = tiers[displayIndex + 1]
+                    onSpeedChange(newTier.dlMbps, newTier.ulMbps)
+                },
+            )
+        }
+
+        StepperMilestoneSlider(
+            displayIndex = displayIndex,
+            tierCount = tiers.size,
+            enabled = enabled,
+            sliderCd = sliderCd,
+            sliderAccent = sliderAccent,
+            trackAccent = trackAccent,
+            isBlocked = isBlocked,
+            blockedInk = blockedInk,
+            milestones = milestones,
+            onValueChange = { raw ->
+                val snapped = raw.roundToInt().coerceIn(0, tiers.lastIndex)
+                val previous = draggingIndex ?: settledIndex
+                val previewTier = tiers[snapped]
+                if (snapped != previous) {
+                    haptics.performHapticFeedback(
+                        if (previewTier.dlMbps < 0f) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove,
+                    )
+                }
+                draggingIndex = snapped
+                onDraggingSpeedPreview?.invoke(previewTier.dlMbps, previewTier.ulMbps)
+            },
+            onValueChangeFinished = {
+                val committed = draggingIndex
+                draggingIndex = null
+                if (committed != null) {
+                    val tier = tiers[committed.coerceIn(0, tiers.lastIndex)]
+                    onSpeedChange(tier.dlMbps, tier.ulMbps)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun StepperCircleActionButton(
+    symbol: String,
+    contentDescription: String,
+    enabled: Boolean,
+    isPrimary: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val backgroundColor by animateColorAsState(
+        targetValue = when {
+            !enabled -> scheme.surfaceContainer.copy(alpha = 0.45f)
+            isPrimary -> scheme.primary
+            else -> scheme.surfaceContainer
+        },
+        label = if (isPrimary) "plusBg" else "minusBg",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = when {
+            !enabled -> scheme.onSurfaceVariant.copy(alpha = 0.35f)
+            isPrimary -> scheme.onPrimary
+            else -> scheme.onSurface
+        },
+        label = if (isPrimary) "plusColor" else "minusColor",
+    )
+    val interactionSource = remember { MutableInteractionSource() }
+    Surface(
+        onClick = { if (enabled) onClick() },
+        interactionSource = interactionSource,
+        enabled = enabled,
+        shape = CircleShape,
+        color = backgroundColor,
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .tactilePressScale(interactionSource, pressedScale = 0.90f, enabled = enabled)
+            .size(48.dp)
+            .semantics {
+                role = Role.Button
+                this.contentDescription = contentDescription
+            },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = symbol,
+                style = MaterialTheme.typography.titleLarge,
+                color = contentColor,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StepperSpeedReadout(
+    displayedDlMbps: Float,
+    descRes: Int,
+    openLabel: String,
+    blockedLabel: String,
+    compact: Boolean,
+    showDescription: Boolean,
+    isBlocked: Boolean,
+    readoutNumberColor: Color,
+    readoutUnitColor: Color,
+    blockedInk: Color,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        AnimatedContent(
+            targetState = displayedDlMbps,
+            transitionSpec = {
+                fun orderKey(v: Float): Float = when {
+                    v < 0f -> -1f
+                    v == 0f -> Float.MAX_VALUE
+                    else -> v
+                }
+                if (orderKey(targetState) > orderKey(initialState)) {
+                    (slideInVertically { height -> height / 3 } + fadeIn(tween(140))) togetherWith
+                        (slideOutVertically { height -> -height / 3 } + fadeOut(tween(100)))
+                } else {
+                    (slideInVertically { height -> -height / 3 } + fadeIn(tween(140))) togetherWith
+                        (slideOutVertically { height -> height / 3 } + fadeOut(tween(100)))
+                }
+            },
+            label = "stepperDigit",
+        ) { targetDlMbps ->
+            val (numberText, unitText) = formatStepperSpeedParts(targetDlMbps, openLabel, blockedLabel)
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = numberText,
+                    style = (
+                        if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayMedium
+                        ).copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Bold,
+                    color = readoutNumberColor,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    text = unitText,
+                    style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = readoutUnitColor,
+                    maxLines = 1,
+                    modifier = Modifier.padding(bottom = if (compact) 3.dp else 4.dp),
+                )
+            }
+        }
+
+        if (showDescription) {
+            Text(
+                text = stringResource(descRes),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (isBlocked) blockedInk else scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StepperMilestoneSlider(
+    displayIndex: Int,
+    tierCount: Int,
+    enabled: Boolean,
+    sliderCd: String,
+    sliderAccent: Color,
+    trackAccent: Color,
+    isBlocked: Boolean,
+    blockedInk: Color,
+    milestones: List<String>,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val maxIndex = (tierCount - 1).coerceAtLeast(0)
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Slider(
+            value = displayIndex.toFloat(),
+            onValueChange = onValueChange,
+            onValueChangeFinished = onValueChangeFinished,
+            valueRange = 0f..maxIndex.toFloat(),
+            steps = (tierCount - 2).coerceAtLeast(0),
+            enabled = enabled,
+            colors = SliderDefaults.colors(
+                thumbColor = sliderAccent,
+                activeTrackColor = trackAccent,
+                inactiveTrackColor = scheme.surfaceContainer,
+                activeTickColor = Color.Transparent,
+                inactiveTickColor = Color.Transparent,
+                disabledThumbColor = scheme.onSurfaceVariant.copy(alpha = 0.35f),
+                disabledActiveTrackColor = scheme.onSurfaceVariant.copy(alpha = 0.25f),
+                disabledInactiveTrackColor = scheme.surfaceContainer.copy(alpha = 0.45f),
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = sliderCd },
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            milestones.forEach { milestone ->
+                val highlightZero = isBlocked && milestone == "0"
+                Text(
+                    text = milestone,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = if (highlightZero) FontWeight.Bold else FontWeight.Normal,
+                    color = if (highlightZero) blockedInk else scheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun resolveSmartModeDisplayName(
+    activeModeId: String?,
+    activeScenario: SmartScenario?,
+    customModeName: String? = null,
+    modes: List<SmartModeProfile> = emptyList(),
+): String? {
+    if (activeModeId == null && activeScenario == null) return null
+    val resolvedScenario = activeScenario ?: SmartScenario.entries.firstOrNull { it.name == activeModeId }
+    return when (resolvedScenario) {
+        SmartScenario.DATA_SAVER -> stringResource(R.string.scenario_data_saver)
+        SmartScenario.GAMING_PING -> stringResource(R.string.scenario_gaming)
+        SmartScenario.NIGHT_SLEEP -> stringResource(R.string.scenario_night)
+        null -> customModeName?.takeIf { it.isNotBlank() }
+            ?: modes.firstOrNull { it.id == activeModeId }?.customName?.takeIf { it.isNotBlank() }
+            ?: stringResource(R.string.smart_mode_custom_default_name)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SmartModeLockedBanner(
+    modeName: String,
+    description: String,
+    onEditMode: () -> Unit,
+    onSwitchToAuto: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        shape = Radius400,
+        color = scheme.primaryContainer.copy(alpha = 0.72f),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_shield),
+                    contentDescription = null,
+                    tint = scheme.accentForeground,
+                    modifier = Modifier.size(18.dp),
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     Text(
-                        text = stringResource(activeTier.descRes),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (isBlocked) blockedInk else scheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
+                        text = stringResource(R.string.smart_mode_locked_by_fmt, modeName),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.accentForeground,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-
-            val plusBg by animateColorAsState(
-                targetValue = if (canIncrement) scheme.primary else scheme.surfaceContainer.copy(alpha = 0.45f),
-                label = "plusBg",
-            )
-            val plusContentColor by animateColorAsState(
-                targetValue = if (canIncrement) scheme.onPrimary else scheme.onSurfaceVariant.copy(alpha = 0.35f),
-                label = "plusColor",
-            )
-
-            val plusInteraction = remember { MutableInteractionSource() }
-            Surface(
-                onClick = {
-                    if (canIncrement) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        val newTier = tiers[displayIndex + 1]
-                        onSpeedChange(newTier.dlMbps, newTier.ulMbps)
-                    }
-                },
-                interactionSource = plusInteraction,
-                enabled = canIncrement,
-                shape = CircleShape,
-                color = plusBg,
-                shadowElevation = 0.dp,
-                tonalElevation = 0.dp,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .tactilePressScale(plusInteraction, pressedScale = 0.90f, enabled = canIncrement)
-                    .size(48.dp)
-                    .semantics {
-                        role = Role.Button
-                        contentDescription = increaseCd
-                    },
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                val editInteraction = remember { MutableInteractionSource() }
+                Surface(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onEditMode()
+                    },
+                    interactionSource = editInteraction,
+                    shape = CircleShape,
+                    color = scheme.primary,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .tactilePressScale(editInteraction, pressedScale = 0.94f),
+                ) {
                     Text(
-                        text = "+",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = plusContentColor,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
+                        text = stringResource(R.string.smart_mode_action_edit),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                     )
                 }
-            }
-        }
-
-        // Interactive draggable multi-scale slider (300K · 1M · 10M · 100M [· ∞])
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
-            Slider(
-                value = displayIndex.toFloat(),
-                onValueChange = { raw ->
-                    val snapped = raw.roundToInt().coerceIn(0, tiers.lastIndex)
-                    val previous = draggingIndex ?: settledIndex
-                    val previewTier = tiers[snapped]
-                    if (snapped != previous) {
-                        haptics.performHapticFeedback(
-                            if (previewTier.dlMbps < 0f) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove,
-                        )
-                    }
-                    draggingIndex = snapped
-                    onDraggingSpeedPreview?.invoke(previewTier.dlMbps, previewTier.ulMbps)
-                },
-                onValueChangeFinished = {
-                    val committed = draggingIndex
-                    draggingIndex = null
-                    if (committed != null) {
-                        val tier = tiers[committed.coerceIn(0, tiers.lastIndex)]
-                        onSpeedChange(tier.dlMbps, tier.ulMbps)
-                    }
-                },
-                valueRange = 0f..tiers.lastIndex.toFloat(),
-                steps = (tiers.size - 2).coerceAtLeast(0),
-                enabled = enabled,
-                colors = SliderDefaults.colors(
-                    thumbColor = sliderAccent,
-                    activeTrackColor = trackAccent,
-                    inactiveTrackColor = scheme.surfaceContainer,
-                    activeTickColor = Color.Transparent,
-                    inactiveTickColor = Color.Transparent,
-                    disabledThumbColor = scheme.onSurfaceVariant.copy(alpha = 0.35f),
-                    disabledActiveTrackColor = scheme.onSurfaceVariant.copy(alpha = 0.25f),
-                    disabledInactiveTrackColor = scheme.surfaceContainer.copy(alpha = 0.45f),
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { contentDescription = sliderCd },
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                milestones.forEach { milestone ->
-                    val highlightZero = isBlocked && milestone == "0"
+                val autoInteraction = remember { MutableInteractionSource() }
+                Surface(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSwitchToAuto()
+                    },
+                    interactionSource = autoInteraction,
+                    shape = CircleShape,
+                    color = scheme.surface,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .tactilePressScale(autoInteraction, pressedScale = 0.94f),
+                ) {
                     Text(
-                        text = milestone,
-                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = if (highlightZero) FontWeight.Bold else FontWeight.Normal,
-                        color = if (highlightZero) blockedInk else scheme.onSurfaceVariant,
+                        text = stringResource(R.string.smart_mode_action_unlock_auto),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onSurface,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                     )
                 }
             }
@@ -518,6 +706,8 @@ fun SpeedTierStepperControls(
  * Speed Gauge Utility Tactile Speed Stepper Card (Dashboard).
  * Floating soft-elevated borderless 20dp card combining [SpeedTierStepperControls]
  * with a header Custom button, optional active profile badge, and 1-tap quick pills.
+ * When [lockedByModeName] is provided, all direct speed controls are cleanly disabled
+ * and replaced with a [SmartModeLockedBanner].
  */
 @Composable
 fun TactileSpeedStepper(
@@ -529,10 +719,20 @@ fun TactileSpeedStepper(
     enabled: Boolean = true,
     onCustomClick: (() -> Unit)? = null,
     managedProfileBadge: String? = null,
+    lockedByModeName: String? = null,
+    onEditLockedMode: (() -> Unit)? = null,
+    onSwitchToAuto: (() -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
     val shadowTint = scheme.cardShadowColor()
+    val isLocked = !lockedByModeName.isNullOrBlank()
+    val effectiveEnabled = enabled && !isLocked
+    val controlsAlpha by animateFloatAsState(
+        targetValue = if (effectiveEnabled) 1f else 0.50f,
+        animationSpec = tween(200),
+        label = "stepperLockAlpha",
+    )
 
     Card(
         modifier = modifier
@@ -581,7 +781,32 @@ fun TactileSpeedStepper(
                     )
                 }
 
-                if (onCustomClick != null) {
+                if (isLocked) {
+                    Surface(
+                        shape = CircleShape,
+                        color = scheme.primaryContainer,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_shield),
+                                contentDescription = null,
+                                tint = scheme.accentForeground,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.smart_mode_locked_badge),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = scheme.accentForeground,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                } else if (onCustomClick != null) {
                     val customInteraction = remember { MutableInteractionSource() }
                     Surface(
                         onClick = {
@@ -589,11 +814,12 @@ fun TactileSpeedStepper(
                             onCustomClick()
                         },
                         interactionSource = customInteraction,
+                        enabled = effectiveEnabled,
                         shape = CircleShape,
                         color = scheme.surfaceContainer,
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
-                            .tactilePressScale(customInteraction, pressedScale = 0.93f),
+                            .tactilePressScale(customInteraction, pressedScale = 0.93f, enabled = effectiveEnabled),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -618,7 +844,14 @@ fun TactileSpeedStepper(
                 }
             }
 
-            if (!managedProfileBadge.isNullOrBlank()) {
+            if (isLocked && onEditLockedMode != null && onSwitchToAuto != null) {
+                SmartModeLockedBanner(
+                    modeName = lockedByModeName.orEmpty(),
+                    description = stringResource(R.string.smart_mode_locked_dashboard_desc),
+                    onEditMode = onEditLockedMode,
+                    onSwitchToAuto = onSwitchToAuto,
+                )
+            } else if (!managedProfileBadge.isNullOrBlank()) {
                 Surface(
                     shape = CircleShape,
                     color = scheme.primaryContainer,
@@ -641,14 +874,17 @@ fun TactileSpeedStepper(
                 currentDlMbps = currentDlMbps,
                 onSpeedChange = onSpeedChange,
                 tiers = tiers,
-                enabled = enabled,
+                enabled = effectiveEnabled,
                 compact = false,
                 showDescription = true,
+                modifier = Modifier.alpha(controlsAlpha),
             )
 
             // 1-Tap Quick Mode Pills (Saver 1M · Balanced 4M · Open ∞)
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .alpha(controlsAlpha),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val quickOptions = listOf(
@@ -675,19 +911,19 @@ fun TactileSpeedStepper(
                     )
                     Surface(
                         onClick = {
-                            if (enabled) {
+                            if (effectiveEnabled) {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSpeedChange(dl, ul)
                             }
                         },
                         interactionSource = pillInteraction,
-                        enabled = enabled,
+                        enabled = effectiveEnabled,
                         shape = CircleShape,
                         color = pillContainerColor,
                         modifier = Modifier
                             .weight(1f)
                             .minimumInteractiveComponentSize()
-                            .tactilePressScale(pillInteraction, pressedScale = 0.94f, enabled = enabled),
+                            .tactilePressScale(pillInteraction, pressedScale = 0.94f, enabled = effectiveEnabled),
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,

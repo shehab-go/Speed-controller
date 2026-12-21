@@ -1,5 +1,5 @@
-v1.2.1-alpha.7:
-• App-Tempo je Netzwerk (Alle / WLAN / Mobilfunk) inkl. Stapelsteuerung
-• Vollständiger Smart-Modi-Editor: eigene globale & App-Limits, bis zu 3 eigene Modi, Zeitplan & Mobilfunk-Automatik
-• Intelligenter Datenwächter: täglich/wöchentlich/monatlich, eigenes MB/GB-Limit, Sperre bei 100 %, Notfall-Ausnahmen, +100 MB Boost & Hintergrund-Warnungen
-• Harmonisiertes 1:1-Design für Einstellungen & Sprache
+v1.2.1-alpha.8 (Wichtiges Stabilitätsupdate):
+• Deutlich stabileres VPN beim Wechsel zwischen WLAN und Mobilfunk ohne Aussetzer
+• Sperre für manuelle Änderungen in smarten Modi mit 1-Tipp-Rückkehr zu Auto
+• Genauere Speedtest-Empfehlungen, die deine aktiven Tempolimits beachten
+• Präzise 7-Tage- und Hintergrundstatistiken, schnellerer Start und geringerer RAM-/CPU-Verbrauch

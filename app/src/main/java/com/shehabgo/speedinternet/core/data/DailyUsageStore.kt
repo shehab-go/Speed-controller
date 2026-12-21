@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.shehabgo.speedinternet.core.model.AppCategory
 import com.shehabgo.speedinternet.core.model.LimitPair
+import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.network.SmartAppDescriptor
 import com.shehabgo.speedinternet.core.network.SmartConsumptionAnalyzer
 import com.shehabgo.speedinternet.core.network.SmartInsight
@@ -17,9 +18,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
-import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 
 private val Context.dailyUsageDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "daily_usage_stats",
@@ -53,10 +54,69 @@ object DailyUsageAnalyzer {
     const val MIN_ANOMALY_PRIOR_DAYS = 2
     const val MIN_ANOMALY_MULTIPLIER = 2.5
 
+    private data class CachedDayWindow(
+        val startMs: Long,
+        val endExclusiveMs: Long,
+        val timeZoneId: String,
+        val dayKey: String,
+    )
+
+    @Volatile
+    private var cachedDayWindow: CachedDayWindow? = null
+
     fun dayKeyForEpochMs(epochMs: Long): String {
-        val cal = Calendar.getInstance().apply { timeInMillis = epochMs }
-        val fmt = SimpleDateFormat("yyyyMMdd", Locale.US)
-        return fmt.format(cal.time)
+        val tz = TimeZone.getDefault()
+        val cached = cachedDayWindow
+        if (cached != null &&
+            cached.timeZoneId == tz.id &&
+            epochMs >= cached.startMs &&
+            epochMs < cached.endExclusiveMs
+        ) {
+            return cached.dayKey
+        }
+        val cal = Calendar.getInstance(tz).apply {
+            timeInMillis = epochMs
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val startMs = cal.timeInMillis
+        val key = String.format(
+            Locale.US,
+            "%04d%02d%02d",
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH) + 1,
+            cal.get(Calendar.DAY_OF_MONTH),
+        )
+        cal.add(Calendar.DAY_OF_YEAR, 1)
+        val endExclusiveMs = cal.timeInMillis
+        cachedDayWindow = CachedDayWindow(
+            startMs = startMs,
+            endExclusiveMs = endExclusiveMs,
+            timeZoneId = tz.id,
+            dayKey = key,
+        )
+        return key
+    }
+
+    internal fun subtractDaysFromDayKey(dayKey: String, days: Int): String {
+        if (dayKey.length != 8) return dayKey
+        val year = dayKey.substring(0, 4).toIntOrNull() ?: return dayKey
+        val month = dayKey.substring(4, 6).toIntOrNull() ?: return dayKey
+        val day = dayKey.substring(6, 8).toIntOrNull() ?: return dayKey
+        val cal = Calendar.getInstance().apply {
+            clear()
+            set(year, month - 1, day, 12, 0, 0)
+            add(Calendar.DAY_OF_YEAR, -days)
+        }
+        return String.format(
+            Locale.US,
+            "%04d%02d%02d",
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH) + 1,
+            cal.get(Calendar.DAY_OF_MONTH),
+        )
     }
 
     fun pruneDays(days: Set<String>, maxDays: Int = MAX_DAYS_RETAINED): Set<String> {
@@ -119,33 +179,13 @@ object DailyUsageAnalyzer {
         todayKey: String,
         liveSessionBytesByPackage: Map<String, Long> = emptyMap(),
     ): List<WeeklyAppUsage> {
-        val totals = LinkedHashMap<String, Long>()
-        val todayTotals = LinkedHashMap<String, Long>()
-
-        for ((day, appMap) in history.appBytesByDay) {
-            for ((pkg, bytes) in appMap) {
-                if (bytes <= 0L) continue
-                totals[pkg] = (totals[pkg] ?: 0L) + bytes
-                if (day == todayKey) {
-                    todayTotals[pkg] = (todayTotals[pkg] ?: 0L) + bytes
-                }
-            }
-        }
-        for ((pkg, liveBytes) in liveSessionBytesByPackage) {
-            if (liveBytes <= 0L) continue
-            totals[pkg] = (totals[pkg] ?: 0L) + liveBytes
-            todayTotals[pkg] = (todayTotals[pkg] ?: 0L) + liveBytes
-        }
-
-        return totals.entries
-            .map { (pkg, total) ->
-                WeeklyAppUsage(
-                    packageName = pkg,
-                    totalBytes = total,
-                    todayBytes = todayTotals[pkg] ?: 0L,
-                )
-            }
-            .sortedByDescending { it.totalBytes }
+        val startDayKey = subtractDaysFromDayKey(todayKey, 6)
+        return computeCycleTopApps(
+            history = history,
+            startDayKey = startDayKey,
+            todayKey = todayKey,
+            liveSessionBytesByPackage = liveSessionBytesByPackage,
+        )
     }
 
     fun detectAnomaly(
@@ -155,7 +195,9 @@ object DailyUsageAnalyzer {
         descriptorsByPackage: Map<String, SmartAppDescriptor>,
         perAppLimits: Map<String, LimitPair>,
         dismissedIds: Set<String>,
+        globalLimit: SpeedLimitConfig = SpeedLimitConfig(),
     ): SmartInsight.AnomalySpike? {
+        if (globalLimit.isBlocked) return null
         val todayCombined = LinkedHashMap<String, Long>()
         history.appBytesByDay[todayKey]?.forEach { (pkg, bytes) ->
             todayCombined[pkg] = (todayCombined[pkg] ?: 0L) + bytes
@@ -194,7 +236,10 @@ object DailyUsageAnalyzer {
                 appName = desc?.displayName?.takeIf { it.isNotBlank() } ?: pkg,
                 todayBytes = todayBytes,
                 multiplierRounded = ratio.toInt().coerceAtLeast(2),
-                suggestedCapMbps = SmartConsumptionAnalyzer.suggestedCapMbpsFor(category),
+                suggestedCapMbps = SmartConsumptionAnalyzer.resolveStricterCapMbps(
+                    SmartConsumptionAnalyzer.suggestedCapMbpsFor(category),
+                    globalLimit,
+                ),
             )
             if (insight.id !in dismissedIds) {
                 candidates += insight

@@ -96,6 +96,19 @@ class NativeVpnEngine(callback: NativeVpnCallback) {
         }
     }
 
+    /**
+     * Immediately aborts stale TCP/UDP upstream sockets and clears the UID cache without tearing
+     * down the TUN interface (used during seamless Wi-Fi <-> Mobile Data or same-DNS handoffs).
+     */
+    fun resetConnections() {
+        rwLock.readLock().withLock {
+            val currentHandle = handle
+            if (currentHandle != 0L && !destroyRequested) {
+                nativeResetConnections(currentHandle)
+            }
+        }
+    }
+
     fun readStats(outStats: LongArray): Boolean {
         if (outStats.size < STATS_ARRAY_SIZE) return false
         return rwLock.readLock().withLock {
@@ -171,6 +184,8 @@ class NativeVpnEngine(callback: NativeVpnCallback) {
     private external fun nativeRun(handle: Long, tunFd: Int, mtu: Int): Int
 
     private external fun nativeStop(handle: Long)
+
+    private external fun nativeResetConnections(handle: Long)
 
     private external fun nativeGetStats(handle: Long, outStats: LongArray)
 

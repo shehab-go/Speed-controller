@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">Cảnh báo dữ liệu</string>
     <string name="budget_alert_warning_title">Sắp đạt hạn mức</string>
     <string name="budget_alert_exceeded_title">Đã đạt hạn mức</string>
+
+    <string name="smart_mode_locked_by_fmt">Đang khóa bởi: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">Tốc độ và quy tắc ứng dụng tuân theo chế độ này.</string>
+    <string name="smart_mode_locked_apps_desc">Quy tắc ứng dụng do chế độ đang bật quản lý.</string>
+    <string name="smart_mode_locked_profiles_desc">Tốc độ mạng theo chế độ. Bảo vệ dữ liệu vẫn hoạt động.</string>
+    <string name="smart_mode_action_edit">Sửa chế độ</string>
+    <string name="smart_mode_action_unlock_auto">Về Tự động</string>
+    <string name="smart_mode_locked_badge">Đã khóa</string>
 </resources>

@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">ڈیٹا الرٹس</string>
     <string name="budget_alert_warning_title">ڈیٹا کی حد کے قریب</string>
     <string name="budget_alert_exceeded_title">ڈیٹا حد ختم</string>
+
+    <string name="smart_mode_locked_by_fmt">لاک کردہ: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">اسپیڈ اور ایپ قوانین اس موڈ کے تابع ہیں۔</string>
+    <string name="smart_mode_locked_apps_desc">ایپ قوانین فعال موڈ کے زیرِ انتظام ہیں۔</string>
+    <string name="smart_mode_locked_profiles_desc">نیٹ ورک اسپیڈ موڈ کے تابع ہے، ڈیٹا گارڈ فعال رہے گا۔</string>
+    <string name="smart_mode_action_edit">موڈ ترمیم کریں</string>
+    <string name="smart_mode_action_unlock_auto">آٹو پر واپس جائیں</string>
+    <string name="smart_mode_locked_badge">لاک</string>
 </resources>

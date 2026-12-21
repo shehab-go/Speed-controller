@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">流量额度提醒</string>
     <string name="budget_alert_warning_title">接近流量上限</string>
     <string name="budget_alert_exceeded_title">已达流量上限</string>
+
+    <string name="smart_mode_locked_by_fmt">已锁定：%1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">全局速度与应用规则均遵循此模式。</string>
+    <string name="smart_mode_locked_apps_desc">应用规则由当前模式统一管理。</string>
+    <string name="smart_mode_locked_profiles_desc">网络速度遵循当前模式，流量卫士仍可使用。</string>
+    <string name="smart_mode_action_edit">编辑模式</string>
+    <string name="smart_mode_action_unlock_auto">切回自动</string>
+    <string name="smart_mode_locked_badge">已锁定</string>
 </resources>

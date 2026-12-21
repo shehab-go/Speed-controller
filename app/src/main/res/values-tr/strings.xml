@@ -570,4 +570,12 @@
     <string name="budget_alert_channel_name">Kota Uyarıları</string>
     <string name="budget_alert_warning_title">Kota Sınırına Yaklaşıldı</string>
     <string name="budget_alert_exceeded_title">Kota Sınırı Doldu</string>
+
+    <string name="smart_mode_locked_by_fmt">Kilitleyen: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">Hız ve uygulama kuralları bu modu izler.</string>
+    <string name="smart_mode_locked_apps_desc">Uygulama kuralları aktif mod tarafından yönetilir.</string>
+    <string name="smart_mode_locked_profiles_desc">Ağ hızları modu izler. Veri Koruyucu aktif kalır.</string>
+    <string name="smart_mode_action_edit">Modu düzenle</string>
+    <string name="smart_mode_action_unlock_auto">Otomatiğe dön</string>
+    <string name="smart_mode_locked_badge">Kilitli</string>
 </resources>

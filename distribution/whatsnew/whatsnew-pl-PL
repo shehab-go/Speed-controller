@@ -1,5 +1,5 @@
-v1.2.1-alpha.7:
-• Reguły prędkości aplikacji dla sieci (Wszystkie / Wi-Fi / Dane) i akcje grupowe
-• Pełny edytor Trybów Inteligentnych: limity globalne i dla aplikacji, do 3 własnych trybów, harmonogram i auto-dane
-• Strażnik Danych: cykl dzień/tydzień/miesiąc, własny limit MB/GB, odcięcie przy 100%, wyjątki alarmowe, +100 MB i alerty w tle
-• Spójny wygląd 1:1 Ustawień i języka
+v1.2.1-alpha.8 (Ważna aktualizacja stabilności):
+• Znacznie stabilniejsze VPN przy przełączaniu Wi-Fi ↔ dane komórkowe bez przerw
+• Blokada ręcznych zmian w trybach smart z powrotem do Auto jednym dotknięciem
+• Mądrzejsze wskazówki testu prędkości uwzględniające aktywne limity
+• Dokładne statystyki 7-dniowe i w tle, szybszy start oraz mniejsze zużycie RAM i CPU

@@ -3,8 +3,10 @@ package com.shehabgo.speedinternet.core.network
 import androidx.compose.runtime.Immutable
 import com.shehabgo.speedinternet.core.model.AppCategory
 import com.shehabgo.speedinternet.core.model.AppInfo
+import com.shehabgo.speedinternet.core.model.AppPreferences
 import com.shehabgo.speedinternet.core.model.AppRuleScope
 import com.shehabgo.speedinternet.core.model.LimitPair
+import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.ScenarioCustomAppsConfig
 import com.shehabgo.speedinternet.core.model.SmartModeIcon
 import com.shehabgo.speedinternet.core.model.SmartModeProfile
@@ -334,5 +336,52 @@ object SmartScenarioEngine {
     fun formatMinuteOfDay(minuteOfDay: Int): String {
         val clamped = minuteOfDay.coerceIn(0, 1439)
         return String.format(Locale.ROOT, "%02d:%02d", clamped / 60, clamped % 60)
+    }
+}
+
+/**
+ * Single source of truth for Smart Mode lock state and effective global speed priority:
+ * 1. Data Budget Guard (applied on top as safety ceiling)
+ * 2. Active Smart Mode (locks & overrides per-network profiles when matching scope)
+ * 3. Auto Mode (manual speed + per-network profiles + personal app rules)
+ */
+object SmartModePolicy {
+    fun isModeLockActive(prefs: AppPreferences): Boolean =
+        prefs.activeSmartModeId != null || prefs.activeSmartScenario != null
+
+    fun activeModeProfile(prefs: AppPreferences): SmartModeProfile? {
+        val id = prefs.activeSmartModeId ?: prefs.activeSmartScenario?.name ?: return null
+        return prefs.smartModesConfig.findById(id)
+    }
+
+    fun appliesToTransport(scope: AppRuleScope, transport: NetworkTransport): Boolean = when (scope) {
+        AppRuleScope.ALL -> true
+        AppRuleScope.WIFI -> transport == NetworkTransport.WIFI ||
+            transport == NetworkTransport.OTHER ||
+            transport == NetworkTransport.NONE
+        AppRuleScope.CELLULAR -> transport == NetworkTransport.CELLULAR ||
+            transport == NetworkTransport.OTHER ||
+            transport == NetworkTransport.NONE
+    }
+
+    fun resolveBaseGlobalLimit(
+        prefs: AppPreferences,
+        transport: NetworkTransport,
+    ): SpeedLimitConfig {
+        if (isModeLockActive(prefs)) {
+            val scope = activeModeProfile(prefs)?.networkScope ?: AppRuleScope.ALL
+            if (appliesToTransport(scope, transport)) {
+                return prefs.activeLimit
+            }
+        }
+        return if (!prefs.networkProfiles.usePerNetworkProfiles) {
+            prefs.activeLimit
+        } else {
+            when (transport) {
+                NetworkTransport.WIFI -> prefs.networkProfiles.wifiLimit
+                NetworkTransport.CELLULAR -> prefs.networkProfiles.cellularLimit
+                NetworkTransport.OTHER, NetworkTransport.NONE -> prefs.activeLimit
+            }
+        }
     }
 }

@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">ডেটা সতর্কতা</string>
     <string name="budget_alert_warning_title">ডেটা সীমার কাছাকাছি</string>
     <string name="budget_alert_exceeded_title">ডেটা সীমা শেষ</string>
+
+    <string name="smart_mode_locked_by_fmt">লক করেছে: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">গতি ও অ্যাপ নিয়ম এই মোড অনুসরণ করে।</string>
+    <string name="smart_mode_locked_apps_desc">অ্যাপের নিয়ম সক্রিয় মোড দ্বারা পরিচালিত।</string>
+    <string name="smart_mode_locked_profiles_desc">নেটওয়ার্ক গতি সক্রিয় মোড অনুসরণ করে। ডেটা গার্ড চালু থাকে।</string>
+    <string name="smart_mode_action_edit">মোড সম্পাদনা</string>
+    <string name="smart_mode_action_unlock_auto">অটোতে ফিরুন</string>
+    <string name="smart_mode_locked_badge">লক</string>
 </resources>

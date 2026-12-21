@@ -37,10 +37,16 @@ import com.shehabgo.speedinternet.core.network.SmartScenario
 import com.shehabgo.speedinternet.core.network.SmartScenarioEngine
 import com.shehabgo.speedinternet.core.network.SmartScenarioPlan
 import com.shehabgo.speedinternet.core.review.ReviewMetrics
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import java.io.IOException
 
 private val Context.speedPrefsDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -106,6 +112,8 @@ class SpeedPreferencesRepository(private val context: Context) {
         val REVIEW_PROMPT_COUNT = intPreferencesKey("review_prompt_count")
     }
 
+    private val repoScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     val preferencesFlow: Flow<AppPreferences> = context.speedPrefsDataStore.data
         .catch { error ->
             if (error is IOException) {
@@ -115,6 +123,12 @@ class SpeedPreferencesRepository(private val context: Context) {
             }
         }
         .map { prefs -> mapPreferences(prefs, readSystemPerAppLanguage()) }
+        .distinctUntilChanged()
+        .shareIn(
+            scope = repoScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            replay = 1,
+        )
 
     private fun readSystemPerAppLanguage(): AppLanguage? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
@@ -146,6 +160,11 @@ class SpeedPreferencesRepository(private val context: Context) {
 
     suspend fun updateActiveLimit(config: SpeedLimitConfig) {
         context.speedPrefsDataStore.edit { prefs ->
+            // Restore personal per-app & QUIC rules before leaving an active Smart Mode
+            // so Night Mode can never strand permanently BLOCKED apps.
+            if (prefs[Keys.HAS_SCENARIO_BASELINE] == true) {
+                restoreBaselinePerAppAndQuicLocked(prefs)
+            }
             prefs[Keys.ACTIVE_DL_BPS] = config.downloadBytesPerSec.coerceAtLeast(0L)
             prefs[Keys.ACTIVE_UL_BPS] = config.uploadBytesPerSec.coerceAtLeast(0L)
             if (config.presetId != null) {
@@ -347,28 +366,32 @@ class SpeedPreferencesRepository(private val context: Context) {
                 } else {
                     prefs.remove(Keys.ACTIVE_PRESET_ID)
                 }
-                val basePerApp = prefs[Keys.BASELINE_PER_APP_LIMITS]
-                if (basePerApp.isNullOrEmpty()) {
-                    prefs.remove(Keys.PER_APP_LIMITS)
-                } else {
-                    prefs[Keys.PER_APP_LIMITS] = basePerApp
-                }
-                val baseWifi = prefs[Keys.BASELINE_PER_APP_WIFI_LIMITS]
-                if (baseWifi.isNullOrEmpty()) {
-                    prefs.remove(Keys.PER_APP_WIFI_LIMITS)
-                } else {
-                    prefs[Keys.PER_APP_WIFI_LIMITS] = baseWifi
-                }
-                val baseCell = prefs[Keys.BASELINE_PER_APP_CELLULAR_LIMITS]
-                if (baseCell.isNullOrEmpty()) {
-                    prefs.remove(Keys.PER_APP_CELLULAR_LIMITS)
-                } else {
-                    prefs[Keys.PER_APP_CELLULAR_LIMITS] = baseCell
-                }
-                prefs[Keys.BASELINE_BLOCK_QUIC]?.let { prefs[Keys.BLOCK_QUIC_UDP_443] = it }
+                restoreBaselinePerAppAndQuicLocked(prefs)
             }
             clearActiveScenarioLocked(prefs)
         }
+    }
+
+    private fun restoreBaselinePerAppAndQuicLocked(prefs: androidx.datastore.preferences.core.MutablePreferences) {
+        val basePerApp = prefs[Keys.BASELINE_PER_APP_LIMITS]
+        if (basePerApp.isNullOrEmpty()) {
+            prefs.remove(Keys.PER_APP_LIMITS)
+        } else {
+            prefs[Keys.PER_APP_LIMITS] = basePerApp
+        }
+        val baseWifi = prefs[Keys.BASELINE_PER_APP_WIFI_LIMITS]
+        if (baseWifi.isNullOrEmpty()) {
+            prefs.remove(Keys.PER_APP_WIFI_LIMITS)
+        } else {
+            prefs[Keys.PER_APP_WIFI_LIMITS] = baseWifi
+        }
+        val baseCell = prefs[Keys.BASELINE_PER_APP_CELLULAR_LIMITS]
+        if (baseCell.isNullOrEmpty()) {
+            prefs.remove(Keys.PER_APP_CELLULAR_LIMITS)
+        } else {
+            prefs[Keys.PER_APP_CELLULAR_LIMITS] = baseCell
+        }
+        prefs[Keys.BASELINE_BLOCK_QUIC]?.let { prefs[Keys.BLOCK_QUIC_UDP_443] = it }
     }
 
     private fun clearActiveScenarioLocked(prefs: androidx.datastore.preferences.core.MutablePreferences) {
@@ -426,13 +449,7 @@ class SpeedPreferencesRepository(private val context: Context) {
                     } else {
                         prefs.remove(Keys.ACTIVE_PRESET_ID)
                     }
-                    val basePerApp = prefs[Keys.BASELINE_PER_APP_LIMITS]
-                    if (basePerApp.isNullOrEmpty()) prefs.remove(Keys.PER_APP_LIMITS) else prefs[Keys.PER_APP_LIMITS] = basePerApp
-                    val baseWifi = prefs[Keys.BASELINE_PER_APP_WIFI_LIMITS]
-                    if (baseWifi.isNullOrEmpty()) prefs.remove(Keys.PER_APP_WIFI_LIMITS) else prefs[Keys.PER_APP_WIFI_LIMITS] = baseWifi
-                    val baseCell = prefs[Keys.BASELINE_PER_APP_CELLULAR_LIMITS]
-                    if (baseCell.isNullOrEmpty()) prefs.remove(Keys.PER_APP_CELLULAR_LIMITS) else prefs[Keys.PER_APP_CELLULAR_LIMITS] = baseCell
-                    prefs[Keys.BASELINE_BLOCK_QUIC]?.let { prefs[Keys.BLOCK_QUIC_UDP_443] = it }
+                    restoreBaselinePerAppAndQuicLocked(prefs)
                 }
                 clearActiveScenarioLocked(prefs)
             }

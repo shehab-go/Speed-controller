@@ -75,6 +75,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -122,10 +123,12 @@ import com.shehabgo.speedinternet.ui.components.STEPPER_MBPS_BLOCKED
 import com.shehabgo.speedinternet.ui.components.STEPPER_MBPS_UNLIMITED
 import com.shehabgo.speedinternet.ui.components.ShimmerListPlaceholder
 import com.shehabgo.speedinternet.ui.components.SignalStrengthBars
+import com.shehabgo.speedinternet.ui.components.SmartModeLockedBanner
 import com.shehabgo.speedinternet.ui.components.SpeedGaugeTopHeader
 import com.shehabgo.speedinternet.ui.components.SpeedTierStepperControls
 import com.shehabgo.speedinternet.ui.components.TopFloatingAlertCard
 import com.shehabgo.speedinternet.ui.components.formatStepperSpeedLabel
+import com.shehabgo.speedinternet.ui.components.resolveSmartModeDisplayName
 import com.shehabgo.speedinternet.ui.components.showTopAlert
 import com.shehabgo.speedinternet.ui.theme.MotionTokens
 import com.shehabgo.speedinternet.ui.theme.Radius300
@@ -146,6 +149,7 @@ fun AppsRoute(
     snackbarHostState: SnackbarHostState,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    onOpenSmartModeEditor: (modeId: String?) -> Unit = {},
 ) {
     val resources by rememberUpdatedState(LocalResources.current)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -224,6 +228,7 @@ fun AppsRoute(
         loadIcon = appsRepository::loadAppIcon,
         contentPadding = contentPadding,
         modifier = modifier,
+        onOpenSmartModeEditor = onOpenSmartModeEditor,
     )
 }
 
@@ -237,6 +242,7 @@ fun AppsScreen(
     loadIcon: suspend (String) -> ImageBitmap?,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    onOpenSmartModeEditor: (modeId: String?) -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
 
@@ -339,6 +345,24 @@ fun AppsScreen(
                             onTrailingClick = { onEvent(AppsEvent.OnOpenSelectionSheet) },
                         )
 
+                        val lockedModeName = resolveSmartModeDisplayName(
+                            activeModeId = uiState.activeModeId,
+                            activeScenario = uiState.activeScenario,
+                            customModeName = uiState.activeCustomModeName,
+                        )
+                        if (lockedModeName != null) {
+                            SmartModeLockedBanner(
+                                modeName = lockedModeName,
+                                description = stringResource(R.string.smart_mode_locked_apps_desc),
+                                onEditMode = {
+                                    onOpenSmartModeEditor(uiState.activeModeId ?: uiState.activeScenario?.name)
+                                },
+                                onSwitchToAuto = {
+                                    onEvent(AppsEvent.OnRestoreAutoMode)
+                                },
+                            )
+                        }
+
                         // Contextual batch selection bar whenever Only Selected / Exclude mode is active
                         AnimatedVisibility(
                             visible = uiState.filterMode != AppFilterMode.ALL_APPS,
@@ -393,7 +417,8 @@ fun AppsScreen(
                         )
 
                         AnimatedVisibility(
-                            visible = uiState.perAppCustomSupported &&
+                            visible = !uiState.isLockedBySmartMode &&
+                                uiState.perAppCustomSupported &&
                                 !uiState.showModifiedOnly &&
                                 uiState.selectedCategory != AppCategory.ALL,
                             enter = expandVertically(animationSpec = MotionTokens.SpatialSizeSpring) + fadeIn(tween(180)),
@@ -461,7 +486,9 @@ fun AppsScreen(
                                 onEvent(AppsEvent.OnStartSelectionModeWithPackage(rule.packageName))
                             },
                             onQuickBadgeClick = {
-                                onEvent(AppsEvent.OnOpenPerAppLimitEditor(rule))
+                                if (!uiState.isLockedBySmartMode) {
+                                    onEvent(AppsEvent.OnOpenPerAppLimitEditor(rule))
+                                }
                             },
                             modifier = Modifier.animateItem(
                                 fadeInSpec = tween(180),
@@ -711,8 +738,8 @@ private fun CategoryBatchActionCard(
     val scheme = MaterialTheme.colorScheme
     val shadowTint = scheme.cardShadowColor()
     val openLabel = stringResource(R.string.stepper_open)
-    var batchDlMbps by remember(category) { mutableStateOf(1f) }
-    var batchUlMbps by remember(category) { mutableStateOf(0.5f) }
+    var batchDlMbps by remember(category) { mutableFloatStateOf(1f) }
+    var batchUlMbps by remember(category) { mutableFloatStateOf(0.5f) }
     var batchScope by remember(category) { mutableStateOf(AppRuleScope.ALL) }
 
     val categoryName = when (category) {
@@ -1018,9 +1045,9 @@ internal fun QuickSpeedPickerSheet(
             else -> 1f
         }
     }
-    var draftDlMbps by remember(appName, selectedScope, scopeLimit) { mutableStateOf(initialDlMbps) }
+    var draftDlMbps by remember(appName, selectedScope, scopeLimit) { mutableFloatStateOf(initialDlMbps) }
     var draftUlMbps by remember(appName, selectedScope, scopeLimit) {
-        mutableStateOf(if (initialDlMbps > 0f) initialDlMbps * 0.5f else initialDlMbps)
+        mutableFloatStateOf(if (initialDlMbps > 0f) initialDlMbps * 0.5f else initialDlMbps)
     }
 
     val draftLabel = formatStepperSpeedLabel(draftDlMbps, openLabel, blockedLabel)
@@ -1464,8 +1491,8 @@ private fun AppSelectionBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val openLabel = stringResource(R.string.stepper_open)
 
-    var draftDlMbps by remember { mutableStateOf(4f) }
-    var draftUlMbps by remember { mutableStateOf(2f) }
+    var draftDlMbps by remember { mutableFloatStateOf(4f) }
+    var draftUlMbps by remember { mutableFloatStateOf(2f) }
     var selectedBatchScope by remember { mutableStateOf(AppRuleScope.ALL) }
     val draftLabel = formatStepperSpeedLabel(draftDlMbps, openLabel)
 

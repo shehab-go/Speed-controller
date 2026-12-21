@@ -133,6 +133,8 @@ class SpeedInternetApplication : Application() {
                         old.first.hasAcceptedVpnDisclosure == new.first.hasAcceptedVpnDisclosure &&
                         old.first.activeLimit == new.first.activeLimit &&
                         old.first.networkProfiles == new.first.networkProfiles &&
+                        old.first.activeSmartModeId == new.first.activeSmartModeId &&
+                        old.first.smartModesConfig == new.first.smartModesConfig &&
                         old.first.appLanguage == new.first.appLanguage &&
                         old.first.preferredUnit == new.first.preferredUnit
                 }

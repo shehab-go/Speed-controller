@@ -13,6 +13,8 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
+import android.net.InetAddresses
+import android.net.IpPrefix
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -54,10 +56,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.net.Inet4Address
-import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.util.concurrent.ConcurrentHashMap
 
 class SpeedControlVpnService : VpnService(), NativeVpnCallback {
 
@@ -72,6 +73,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
     private lateinit var openAppPendingIntent: PendingIntent
     private lateinit var stopPendingIntent: PendingIntent
     private lateinit var togglePendingIntent: PendingIntent
+    private lateinit var restoreAutoPendingIntent: PendingIntent
 
     private val isScreenInteractive = MutableStateFlow(true)
     private var screenReceiverRegistered = false
@@ -107,11 +109,21 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
     private var engineThread: Thread? = null
 
     private var observerJob: Job? = null
+    private var networkReconfigJob: Job? = null
     private var uidMonitorJob: Job? = null
     private var statsJob: Job? = null
 
     @Volatile
     private var currentStructuralKey: StructuralBuilderKey? = null
+
+    @Volatile
+    private var lastObservedNetworkHandle: Long = -1L
+
+    @Volatile
+    private var consecutiveRecoveries: Int = 0
+
+    @Volatile
+    private var lastEngineStartMs: Long = 0L
 
     @Volatile
     private var isStopping = false
@@ -144,11 +156,53 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
     @Volatile
     private var lastAlertedBudgetStage: Pair<String, DataBudgetStage>? = null
 
+    private val packageUidCache = ConcurrentHashMap<String, Int>()
+
+    private data class AppliedEngineLimitsKey(
+        val downloadBps: Long,
+        val uploadBps: Long,
+        val blockQuicUdp443: Boolean,
+        val perAppOverrides: List<PerAppLimitOverride>,
+    )
+
+    @Volatile
+    private var lastAppliedEngineLimitsKey: AppliedEngineLimitsKey? = null
+
+    private fun resolvePackageUid(pkg: String): Int? {
+        packageUidCache[pkg]?.let { cached ->
+            return if (cached >= 0) cached else null
+        }
+        val uid = runCatching {
+            packageManager.getApplicationInfo(pkg, 0).uid
+        }.getOrDefault(-1)
+        packageUidCache[pkg] = uid
+        return if (uid >= 0) uid else null
+    }
+
     private data class StructuralBuilderKey(
         val filterMode: AppFilterMode,
         val selectedPackages: Set<String>,
         val markVpnAsMetered: Boolean,
+        val hasIpv6: Boolean,
+        val dnsSignature: List<String>,
     )
+
+    private fun buildStructuralKey(
+        prefs: AppPreferences,
+        snapshot: ActiveNetworkSnapshot,
+    ): StructuralBuilderKey {
+        val dnsSignature = ActiveNetworkSelector.resolveTunDnsServers(
+            physicalDns = snapshot.dnsServers,
+            hasIpv6 = snapshot.hasIpv6,
+        ).mapNotNull { it.hostAddress }
+        return StructuralBuilderKey(
+            filterMode = prefs.filterMode,
+            selectedPackages = prefs.selectedPackages,
+            markVpnAsMetered = prefs.markVpnAsMetered,
+            hasIpv6 = snapshot.hasIpv6,
+            dnsSignature = dnsSignature,
+        )
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -176,6 +230,12 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             this,
             2,
             Intent(this, SpeedControlVpnService::class.java).apply { action = ACTION_TOGGLE_UNLIMITED },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        restoreAutoPendingIntent = PendingIntent.getService(
+            this,
+            4,
+            Intent(this, SpeedControlVpnService::class.java).apply { action = ACTION_RESTORE_AUTO_MODE },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
@@ -215,6 +275,14 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 return START_STICKY
             }
 
+            ACTION_RESTORE_AUTO_MODE -> {
+                val app = application as? SpeedInternetApplication
+                serviceScope.launch {
+                    runCatching { app?.preferencesRepository?.restoreAutoPersonalMode() }
+                }
+                return START_STICKY
+            }
+
             ACTION_START, null -> {
                 startOrRestartSession()
                 return START_STICKY
@@ -236,6 +304,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         val wasStopping = isStopping
         isStopping = true
         observerJob?.cancel()
+        networkReconfigJob?.cancel()
         uidMonitorJob?.cancel()
         statsJob?.cancel()
         // Non-blocking teardown on main thread; NativeVpnEngine.destroy() defers nativeDestroy
@@ -270,16 +339,21 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             return -1
         }
+        if (srcIp.isBlank() || dstIp.isBlank() || srcPort <= 0 || dstPort <= 0) {
+            return -1
+        }
         return try {
             val osProto = when (protocol) {
                 6 -> OsConstants.IPPROTO_TCP
                 17 -> OsConstants.IPPROTO_UDP
                 else -> protocol
             }
+            val parsedSrc = InetAddresses.parseNumericAddress(srcIp)
+            val parsedDst = InetAddresses.parseNumericAddress(dstIp)
             connectivityManager.getConnectionOwnerUid(
                 osProto,
-                InetSocketAddress(srcIp, srcPort),
-                InetSocketAddress(dstIp, dstPort),
+                InetSocketAddress(parsedSrc, srcPort),
+                InetSocketAddress(parsedDst, dstPort),
             )
         } catch (_: SecurityException) {
             -1
@@ -297,7 +371,8 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 VpnStateHolder.setConnecting()
 
                 val prefs = app.preferencesRepository.preferencesFlow.first()
-                val transport = networkMonitor.currentPhysicalTransport()
+                val snapshot = networkMonitor.currentActiveNetworkSnapshot()
+                val transport = snapshot.transport
                 VpnStateHolder.setPhysicalTransport(transport)
 
                 val todayKey = DailyUsageAnalyzer.dayKeyForEpochMs(System.currentTimeMillis())
@@ -339,7 +414,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                     return@withLock
                 }
 
-                val pfd = establishTunInterface(prefs)
+                val pfd = establishTunInterface(prefs, snapshot)
                 if (pfd == null) {
                     Log.e(TAG, "Failed to establish TUN interface")
                     VpnStateHolder.setError(VpnErrorType.TUN_ESTABLISH_FAILED)
@@ -347,15 +422,16 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                     return@withLock
                 }
                 if (BuildConfig.DEBUG) {
-                    Log.i(TAG, "TUN interface established successfully with fd=${pfd.fd}")
+                    Log.i(TAG, "TUN interface established successfully with fd=${pfd.fd}, mtu=$VPN_MTU, ipv6=${snapshot.hasIpv6}")
                 }
 
                 tunInterface = pfd
-                currentStructuralKey = StructuralBuilderKey(
-                    filterMode = prefs.filterMode,
-                    selectedPackages = prefs.selectedPackages,
-                    markVpnAsMetered = prefs.markVpnAsMetered,
-                )
+                packageUidCache.clear()
+                lastAppliedEngineLimitsKey = null
+                currentStructuralKey = buildStructuralKey(prefs, snapshot)
+                lastObservedNetworkHandle = snapshot.networkHandle
+                lastEngineStartMs = System.currentTimeMillis()
+                consecutiveRecoveries = 0
 
                 val engine = try {
                     NativeVpnEngine(this@SpeedControlVpnService)
@@ -370,6 +446,12 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 nativeEngine = engine
                 engine.setSessionUidTrackingEnabled(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
                 val perAppOverrides = buildPerAppOverrides(prefs, transport)
+                lastAppliedEngineLimitsKey = AppliedEngineLimitsKey(
+                    downloadBps = effectiveLimit.downloadBytesPerSec,
+                    uploadBps = effectiveLimit.uploadBytesPerSec,
+                    blockQuicUdp443 = prefs.blockQuicUdp443,
+                    perAppOverrides = perAppOverrides,
+                )
                 engine.updateLimits(
                     globalDownloadBps = effectiveLimit.downloadBytesPerSec,
                     globalUploadBps = effectiveLimit.uploadBytesPerSec,
@@ -381,13 +463,8 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 val worker = Thread(
                     {
                         val exitCode = engine.run(tunFd, VPN_MTU)
-                        if (!isStopping && nativeEngine === engine && exitCode != 0) {
-                            serviceScope.launch {
-                                stopVpnSession(
-                                    errorType = VpnErrorType.NATIVE_ENGINE_FAILED,
-                                    expectedEngine = engine,
-                                )
-                            }
+                        if (!isStopping && nativeEngine === engine) {
+                            handleUnexpectedEngineExit(engine, exitCode)
                         }
                     },
                     "SpeedVpnEngineLoop",
@@ -410,54 +487,155 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         }
     }
 
+    private fun handleUnexpectedEngineExit(failedEngine: NativeVpnEngine, exitCode: Int) {
+        serviceScope.launch {
+            if (isStopping || nativeEngine !== failedEngine) return@launch
+            if (runCatching { VpnService.prepare(this@SpeedControlVpnService) != null }.getOrDefault(false)) {
+                Log.w(TAG, "VPN permission revoked during engine exit (code=$exitCode)")
+                stopVpnSession(
+                    errorType = VpnErrorType.REVOKED_BY_SYSTEM_OR_OTHER_VPN,
+                    expectedEngine = failedEngine,
+                )
+                return@launch
+            }
+            val uptimeMs = System.currentTimeMillis() - lastEngineStartMs
+            if (uptimeMs >= RECOVERY_RESET_UPTIME_MS) {
+                consecutiveRecoveries = 0
+            }
+            if (consecutiveRecoveries < MAX_CONSECUTIVE_RECOVERIES) {
+                consecutiveRecoveries += 1
+                Log.w(TAG, "Native engine exited unexpectedly (code=$exitCode, uptime=${uptimeMs}ms); self-healing attempt $consecutiveRecoveries/$MAX_CONSECUTIVE_RECOVERIES")
+                delay(RECOVERY_BACKOFF_MS)
+                if (isStopping || nativeEngine !== failedEngine) return@launch
+                val recoverySnapshot = networkMonitor.currentActiveNetworkSnapshot()
+                reconfigureTun(latestPrefs, recoverySnapshot, force = true)
+            } else {
+                Log.e(TAG, "Native engine failed after $MAX_CONSECUTIVE_RECOVERIES recovery attempts (code=$exitCode)")
+                stopVpnSession(
+                    errorType = VpnErrorType.NATIVE_ENGINE_FAILED,
+                    expectedEngine = failedEngine,
+                )
+            }
+        }
+    }
+
     private fun startLiveObservers(app: SpeedInternetApplication) {
         observerJob?.cancel()
         observerJob = serviceScope.launch {
             var lastObservedLimit: SpeedLimitConfig? = null
             combine(
                 app.preferencesRepository.preferencesFlow,
-                networkMonitor.physicalTransportFlow,
-            ) { prefs, transport -> prefs to transport }
-                .collect { (prefs, transport) ->
-                    if (lastObservedLimit != null && lastObservedLimit != prefs.activeLimit) {
+                networkMonitor.activeNetworkFlow,
+            ) { prefs, snapshot -> prefs to snapshot }
+                .collect { (prefs, snapshot) ->
+                    val transport = snapshot.transport
+                    if (SmartModePolicy.isModeLockActive(prefs) ||
+                        (lastObservedLimit != null && lastObservedLimit != prefs.activeLimit)
+                    ) {
                         isTemporaryUnlimited = false
                         savedPreUnlimitedConfig = null
                     }
                     lastObservedLimit = prefs.activeLimit
 
                     VpnStateHolder.setPhysicalTransport(transport)
-                    val structural = StructuralBuilderKey(
-                        filterMode = prefs.filterMode,
-                        selectedPackages = prefs.selectedPackages,
-                        markVpnAsMetered = prefs.markVpnAsMetered,
-                    )
-                    if (currentStructuralKey != null && structural != currentStructuralKey) {
-                        reconfigureTun(prefs, transport)
+                    val desiredKey = buildStructuralKey(prefs, snapshot)
+                    val existingKey = currentStructuralKey
+
+                    // 1. User-driven structural change (filter mode, excluded/included apps, metered flag)
+                    val userStructuralChanged = existingKey != null && (
+                        desiredKey.filterMode != existingKey.filterMode ||
+                            desiredKey.selectedPackages != existingKey.selectedPackages ||
+                            desiredKey.markVpnAsMetered != existingKey.markVpnAsMetered
+                        )
+                    if (userStructuralChanged) {
+                        networkReconfigJob?.cancel()
+                        reconfigureTun(prefs, snapshot)
                         return@collect
+                    }
+
+                    // 2. Physical network tracking, underlying-network binding, DNS/IPv6 sync & stale socket reset
+                    if (snapshot.network == null) {
+                        // Offline momentarily: keep TUN alive, cancel any pending rebuild, wait for recovery
+                        lastObservedNetworkHandle = 0L
+                        networkReconfigJob?.cancel()
+                    } else {
+                        runCatching { setUnderlyingNetworks(arrayOf(snapshot.network)) }
+                        val networkChanged = lastObservedNetworkHandle != -1L &&
+                            snapshot.networkHandle != lastObservedNetworkHandle
+                        lastObservedNetworkHandle = snapshot.networkHandle
+
+                        val networkStructuralChanged = existingKey != null && (
+                            desiredKey.hasIpv6 != existingKey.hasIpv6 ||
+                                desiredKey.dnsSignature != existingKey.dnsSignature
+                            )
+                        if (networkStructuralChanged) {
+                            if (networkChanged) {
+                                nativeEngine?.resetConnections()
+                            }
+                            networkReconfigJob?.cancel()
+                            networkReconfigJob = serviceScope.launch {
+                                delay(NETWORK_RECONFIG_DEBOUNCE_MS)
+                                if (isStopping || nativeEngine == null) return@launch
+                                val freshSnapshot = networkMonitor.currentActiveNetworkSnapshot()
+                                if (freshSnapshot.network != null) {
+                                    reconfigureTun(latestPrefs, freshSnapshot)
+                                }
+                            }
+                        } else if (networkChanged) {
+                            // Same DNS & IPv6 family (e.g. Wi-Fi A -> Wi-Fi B or offline -> online):
+                            // flush dead sockets immediately without tearing down tun0.
+                            networkReconfigJob?.cancel()
+                            nativeEngine?.resetConnections()
+                        }
                     }
 
                     val effective = resolveEffectiveLimit(prefs, transport)
                     latestEffectiveLimit = effective
                     latestPrefs = prefs
-                    nativeEngine?.updateLimits(
-                        globalDownloadBps = effective.downloadBytesPerSec,
-                        globalUploadBps = effective.uploadBytesPerSec,
+                    val nextBudget = evaluateBudgetForTransport(prefs, transport, 0L)
+                    currentBudgetStatus = nextBudget
+                    VpnStateHolder.setDataBudgetStatus(nextBudget)
+                    val perAppOverrides = buildPerAppOverrides(prefs, transport)
+                    val nextLimitsKey = AppliedEngineLimitsKey(
+                        downloadBps = effective.downloadBytesPerSec,
+                        uploadBps = effective.uploadBytesPerSec,
                         blockQuicUdp443 = prefs.blockQuicUdp443,
-                        perAppOverrides = buildPerAppOverrides(prefs, transport),
+                        perAppOverrides = perAppOverrides,
                     )
+                    if (nextLimitsKey != lastAppliedEngineLimitsKey) {
+                        lastAppliedEngineLimitsKey = nextLimitsKey
+                        nativeEngine?.updateLimits(
+                            globalDownloadBps = effective.downloadBytesPerSec,
+                            globalUploadBps = effective.uploadBytesPerSec,
+                            blockQuicUdp443 = prefs.blockQuicUdp443,
+                            perAppOverrides = perAppOverrides,
+                        )
+                    }
                     VpnStateHolder.updateActiveConnectedLimits(
                         transport = transport,
                         downloadLimitBytesPerSec = effective.downloadBytesPerSec,
                         uploadLimitBytesPerSec = effective.uploadBytesPerSec,
                     )
-                    updateNotification(effective, prefs)
+                    updateNotification(effective, prefs, forceRebuild = false)
                 }
         }
     }
 
-    private suspend fun reconfigureTun(prefs: AppPreferences, transport: NetworkTransport) {
+    private suspend fun reconfigureTun(
+        prefs: AppPreferences,
+        snapshot: ActiveNetworkSnapshot,
+        force: Boolean = false,
+    ) {
+        val transport = snapshot.transport
         sessionMutex.withLock {
             if (isStopping || nativeEngine == null) return@withLock
+            val desiredKey = buildStructuralKey(prefs, snapshot)
+            if (!force && currentStructuralKey == desiredKey) {
+                if (snapshot.network != null) {
+                    runCatching { setUnderlyingNetworks(arrayOf(snapshot.network)) }
+                }
+                return@withLock
+            }
             uidMonitorJob?.cancel()
             statsJob?.cancel()
 
@@ -468,17 +646,15 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 return@withLock
             }
 
-            val pfd = establishTunInterface(prefs)
+            val pfd = establishTunInterface(prefs, snapshot)
             if (pfd == null) {
                 stopVpnSessionLocked(VpnErrorType.TUN_ESTABLISH_FAILED)
                 return@withLock
             }
             tunInterface = pfd
-            currentStructuralKey = StructuralBuilderKey(
-                filterMode = prefs.filterMode,
-                selectedPackages = prefs.selectedPackages,
-                markVpnAsMetered = prefs.markVpnAsMetered,
-            )
+            currentStructuralKey = desiredKey
+            lastObservedNetworkHandle = snapshot.networkHandle
+            lastEngineStartMs = System.currentTimeMillis()
 
             val engine = try {
                 NativeVpnEngine(this@SpeedControlVpnService)
@@ -492,24 +668,28 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             nativeEngine = engine
             engine.setSessionUidTrackingEnabled(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
             val effective = resolveEffectiveLimit(prefs, transport)
+            latestEffectiveLimit = effective
+            latestPrefs = prefs
+            val perAppOverrides = buildPerAppOverrides(prefs, transport)
+            lastAppliedEngineLimitsKey = AppliedEngineLimitsKey(
+                downloadBps = effective.downloadBytesPerSec,
+                uploadBps = effective.uploadBytesPerSec,
+                blockQuicUdp443 = prefs.blockQuicUdp443,
+                perAppOverrides = perAppOverrides,
+            )
             engine.updateLimits(
                 globalDownloadBps = effective.downloadBytesPerSec,
                 globalUploadBps = effective.uploadBytesPerSec,
                 blockQuicUdp443 = prefs.blockQuicUdp443,
-                perAppOverrides = buildPerAppOverrides(prefs, transport),
+                perAppOverrides = perAppOverrides,
             )
 
             val tunFd = pfd.fd
             val worker = Thread(
                 {
                     val exitCode = engine.run(tunFd, VPN_MTU)
-                    if (!isStopping && nativeEngine === engine && exitCode != 0) {
-                        serviceScope.launch {
-                            stopVpnSession(
-                                errorType = VpnErrorType.NATIVE_ENGINE_FAILED,
-                                expectedEngine = engine,
-                            )
-                        }
+                    if (!isStopping && nativeEngine === engine) {
+                        handleUnexpectedEngineExit(engine, exitCode)
                     }
                 },
                 "SpeedVpnEngineLoop",
@@ -735,41 +915,38 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         }
     }
 
-    private fun establishTunInterface(prefs: AppPreferences): ParcelFileDescriptor? {
+    private fun establishTunInterface(
+        prefs: AppPreferences,
+        snapshot: ActiveNetworkSnapshot,
+    ): ParcelFileDescriptor? {
         return try {
             val builder = Builder()
                 .setSession(getString(R.string.app_name))
                 .setMtu(VPN_MTU)
-                .addAddress("10.0.0.2", 32)
+                .addAddress(VPN_IPV4_ADDRESS, 32)
                 .addRoute("0.0.0.0", 0)
 
-            val hasIpv6 = networkMonitor.hasPhysicalIpv6()
+            val hasIpv6 = snapshot.hasIpv6
             if (hasIpv6) {
-                builder.addAddress("fd00:1:fd00::2", 128)
+                builder.addAddress(VPN_IPV6_ADDRESS, 128)
                 builder.addRoute("::", 0)
             }
 
-            val dnsServers = LinkedHashSet<InetAddress>()
-            val physicalDns = networkMonitor.physicalDnsServers()
-            val v4Dns = physicalDns.filterIsInstance<Inet4Address>()
-            if (v4Dns.isNotEmpty()) {
-                dnsServers.addAll(v4Dns.take(2))
-            }
-            if (hasIpv6) {
-                val v6Dns = physicalDns.filterIsInstance<Inet6Address>()
-                    .filter { !it.isLinkLocalAddress && !it.isLoopbackAddress }
-                if (v6Dns.isNotEmpty()) {
-                    dnsServers.addAll(v6Dns.take(2))
-                }
-            }
-            if (dnsServers.isEmpty()) {
-                runCatching { dnsServers.add(InetAddress.getByName("1.1.1.1")) }
-                runCatching { dnsServers.add(InetAddress.getByName("8.8.8.8")) }
-                if (hasIpv6) {
-                    runCatching { dnsServers.add(InetAddress.getByName("2606:4700:4700::1111")) }
-                }
-            }
+            val dnsServers = ActiveNetworkSelector.resolveTunDnsServers(
+                physicalDns = snapshot.dnsServers,
+                hasIpv6 = hasIpv6,
+            )
             dnsServers.forEach { builder.addDnsServer(it) }
+
+            // Exclude multicast and link-local ranges on API 33+ so local discovery/printing never stalls
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                runCatching { builder.excludeRoute(IpPrefix(InetAddress.getByName("224.0.0.0"), 4)) }
+                runCatching { builder.excludeRoute(IpPrefix(InetAddress.getByName("169.254.0.0"), 16)) }
+                if (hasIpv6) {
+                    runCatching { builder.excludeRoute(IpPrefix(InetAddress.getByName("ff00::"), 8)) }
+                    runCatching { builder.excludeRoute(IpPrefix(InetAddress.getByName("fe80::"), 10)) }
+                }
+            }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 builder.setMetered(prefs.markVpnAsMetered)
@@ -803,7 +980,11 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 }
             }
 
-            builder.establish()
+            val pfd = builder.establish() ?: return null
+            runCatching {
+                setUnderlyingNetworks(snapshot.network?.let { arrayOf(it) })
+            }
+            pfd
         } catch (_: SecurityException) {
             null
         } catch (_: IllegalStateException) {
@@ -827,9 +1008,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             val result = ArrayList<PerAppLimitOverride>(effectiveMap.size)
             for ((pkg, pair) in effectiveMap) {
                 if (pkg == packageName) continue
-                val uid = runCatching {
-                    packageManager.getApplicationInfo(pkg, 0).uid
-                }.getOrNull() ?: continue
+                val uid = resolvePackageUid(pkg) ?: continue
                 result += PerAppLimitOverride(
                     packageName = pkg,
                     uid = uid,
@@ -846,9 +1025,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             status = status,
             config = budgetConfig,
             ownPackageName = packageName,
-            resolveUid = { pkg ->
-                runCatching { packageManager.getApplicationInfo(pkg, 0).uid }.getOrNull()
-            },
+            resolveUid = ::resolvePackageUid,
         )
     }
 
@@ -856,22 +1033,15 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         prefs: AppPreferences,
         transport: NetworkTransport,
     ): SpeedLimitConfig {
-        if (isTemporaryUnlimited) {
+        val lockedByMode = SmartModePolicy.isModeLockActive(prefs)
+        if (!lockedByMode && isTemporaryUnlimited) {
             return SpeedLimitConfig(
                 downloadBytesPerSec = 0L,
                 uploadBytesPerSec = 0L,
                 presetId = SpeedLimitConfig.PRESET_UNLIMITED_ID,
             )
         }
-        val baseLimit = if (!prefs.networkProfiles.usePerNetworkProfiles) {
-            prefs.activeLimit
-        } else {
-            when (transport) {
-                NetworkTransport.WIFI -> prefs.networkProfiles.wifiLimit
-                NetworkTransport.CELLULAR -> prefs.networkProfiles.cellularLimit
-                NetworkTransport.OTHER, NetworkTransport.NONE -> prefs.activeLimit
-            }
-        }
+        val baseLimit = SmartModePolicy.resolveBaseGlobalLimit(prefs, transport)
         val budgetStatus = evaluateBudgetForTransport(prefs, transport, 0L)
         if (budgetStatus.stage != DataBudgetStage.INACTIVE) {
             return DataBudgetPolicy.applyStepdown(baseLimit, budgetStatus)
@@ -946,11 +1116,18 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         if (nextBudgetStatus.stage != prevStage) {
             val steppedLimit = resolveEffectiveLimit(prefs, transport)
             latestEffectiveLimit = steppedLimit
+            val perAppOverrides = buildPerAppOverrides(prefs, transport)
+            lastAppliedEngineLimitsKey = AppliedEngineLimitsKey(
+                downloadBps = steppedLimit.downloadBytesPerSec,
+                uploadBps = steppedLimit.uploadBytesPerSec,
+                blockQuicUdp443 = prefs.blockQuicUdp443,
+                perAppOverrides = perAppOverrides,
+            )
             engine.updateLimits(
                 globalDownloadBps = steppedLimit.downloadBytesPerSec,
                 globalUploadBps = steppedLimit.uploadBytesPerSec,
                 blockQuicUdp443 = prefs.blockQuicUdp443,
-                perAppOverrides = buildPerAppOverrides(prefs, transport),
+                perAppOverrides = perAppOverrides,
             )
             VpnStateHolder.updateActiveConnectedLimits(
                 transport = transport,
@@ -1031,6 +1208,10 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             sessionMutex.withLock {
                 if (isStopping || nativeEngine == null) return@withLock
                 val prefs = app.preferencesRepository.preferencesFlow.first()
+                if (SmartModePolicy.isModeLockActive(prefs)) {
+                    // Never allow temporary unlock to bypass an active Smart Mode lock
+                    return@withLock
+                }
                 val transport = networkMonitor.currentPhysicalTransport()
                 val currentEffective = resolveEffectiveLimit(prefs, transport)
                 val isCurrentlyUnlimited = currentEffective.downloadBytesPerSec == 0L && currentEffective.uploadBytesPerSec == 0L
@@ -1046,11 +1227,18 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 val newEffective = resolveEffectiveLimit(prefs, transport)
                 latestEffectiveLimit = newEffective
                 latestPrefs = prefs
+                val perAppOverrides = buildPerAppOverrides(prefs, transport)
+                lastAppliedEngineLimitsKey = AppliedEngineLimitsKey(
+                    downloadBps = newEffective.downloadBytesPerSec,
+                    uploadBps = newEffective.uploadBytesPerSec,
+                    blockQuicUdp443 = prefs.blockQuicUdp443,
+                    perAppOverrides = perAppOverrides,
+                )
                 nativeEngine?.updateLimits(
                     globalDownloadBps = newEffective.downloadBytesPerSec,
                     globalUploadBps = newEffective.uploadBytesPerSec,
                     blockQuicUdp443 = prefs.blockQuicUdp443,
-                    perAppOverrides = buildPerAppOverrides(prefs, transport),
+                    perAppOverrides = perAppOverrides,
                 )
                 VpnStateHolder.updateActiveConnectedLimits(
                     transport = transport,
@@ -1083,12 +1271,14 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         savedPreUnlimitedConfig = null
 
         observerJob?.cancel()
+        networkReconfigJob?.cancel()
         uidMonitorJob?.cancel()
         statsJob?.cancel()
 
-        // Capture final byte totals once before shutdown (covers screen-off background transfers)
+        // Capture final byte totals after the native engine thread exits so background VPN stops
+        // (when Dashboard/monitor_uid_traffic is closed) still publish and flush full per-app totals.
         val flushedAppBytes = LinkedHashMap<String, Long>()
-        nativeEngine?.let { engine ->
+        stopEngineOnly { engine ->
             val finalStats = LongArray(NativeVpnEngine.STATS_ARRAY_SIZE)
             if (engine.readStats(finalStats)) {
                 VpnStateHolder.recordStatsSample(
@@ -1121,6 +1311,8 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 }
             }
         }
+        lastAppliedEngineLimitsKey = null
+
         val cellularToFlush = sessionCellularBytes
         val wifiToFlush = sessionWifiBytes
         sessionCellularBytes = 0L
@@ -1139,7 +1331,6 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             }
         }
 
-        stopEngineOnly()
         lastNotificationSignature = null
 
         if (errorType != null) {
@@ -1153,11 +1344,16 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
 
     /**
      * Stops the native VPN engine and closes the TUN descriptor on [Dispatchers.IO].
+     * Invokes [beforeDestroy] after the engine thread exits (so final stats are flushed)
+     * and before [NativeVpnEngine.destroy] frees native memory.
      * Returns true if the engine thread exited cleanly (meaning lwip_fini() completed).
      */
-    private suspend fun stopEngineOnly(): Boolean = withContext(Dispatchers.IO) {
+    private suspend fun stopEngineOnly(
+        beforeDestroy: ((NativeVpnEngine) -> Unit)? = null,
+    ): Boolean = withContext(Dispatchers.IO) {
         val engine = nativeEngine
         nativeEngine = null
+        lastAppliedEngineLimitsKey = null
         engine?.stop()
 
         runCatching { tunInterface?.close() }
@@ -1170,7 +1366,10 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             runCatching { thread.join(ENGINE_JOIN_TIMEOUT_MS) }
             exitedCleanly = !thread.isAlive
         }
-        engine?.destroy()
+        if (engine != null) {
+            beforeDestroy?.invoke(engine)
+            engine.destroy()
+        }
         exitedCleanly
     }
 
@@ -1216,9 +1415,13 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         }
     }
 
-    private fun updateNotification(limit: SpeedLimitConfig, prefs: AppPreferences) {
+    private fun updateNotification(
+        limit: SpeedLimitConfig,
+        prefs: AppPreferences,
+        forceRebuild: Boolean = true,
+    ) {
         ensureNotificationChannel(prefs.appLanguage)
-        val notification = buildNotification(limit, prefs, forceRebuild = true) ?: return
+        val notification = buildNotification(limit, prefs, forceRebuild = forceRebuild) ?: return
         notificationManager.notify(NOTIFICATION_ID, notification)
     }
 
@@ -1269,14 +1472,18 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         val dlText = SpeedFormatter.formatRate(limit.downloadBytesPerSec, prefs.preferredUnit, unlimited, blocked)
         val ulText = SpeedFormatter.formatRate(limit.uploadBytesPerSec, prefs.preferredUnit, unlimited, blocked)
 
+        val lockedByMode = SmartModePolicy.isModeLockActive(prefs)
         val isCurrentlyUnlimited = limit.downloadBytesPerSec == 0L && limit.uploadBytesPerSec == 0L
         val isCurrentlyBlocked = limit.isBlocked
-        val toggleActionTitle = if (isCurrentlyUnlimited) {
+        val toggleActionTitle = if (lockedByMode) {
+            localized.getString(R.string.smart_mode_action_unlock_auto)
+        } else if (isCurrentlyUnlimited) {
             localized.getString(R.string.notif_action_limit_short)
         } else {
             localized.getString(R.string.notif_action_unlock_short)
         }
-        val toggleActionIcon = if (isCurrentlyUnlimited) R.drawable.ic_tune else R.drawable.ic_speed
+        val toggleActionIcon = if (lockedByMode || isCurrentlyUnlimited) R.drawable.ic_tune else R.drawable.ic_speed
+        val toggleActionIntent = if (lockedByMode) restoreAutoPendingIntent else togglePendingIntent
 
         val title = when {
             isCurrentlyBlocked -> localized.getString(R.string.notif_title_blocked)
@@ -1294,7 +1501,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             localized.getString(R.string.notif_content_limits, dlText, ulText)
         }
 
-        val signature = "$title|$content|$isCurrentlyUnlimited|${prefs.appLanguage}"
+        val signature = "$title|$content|$isCurrentlyUnlimited|$lockedByMode|${prefs.appLanguage}"
         if (!forceRebuild && signature == lastNotificationSignature) {
             return null
         }
@@ -1311,7 +1518,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             .addAction(
                 toggleActionIcon,
                 toggleActionTitle,
-                togglePendingIntent,
+                toggleActionIntent,
             )
             .addAction(
                 R.drawable.ic_power,
@@ -1351,13 +1558,11 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
     }
 
     private fun requestTileUpdate() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            runCatching {
-                TileService.requestListeningState(
-                    this,
-                    ComponentName(this, SpeedTileService::class.java),
-                )
-            }
+        runCatching {
+            TileService.requestListeningState(
+                this,
+                ComponentName(this, SpeedTileService::class.java),
+            )
         }
     }
 
@@ -1368,12 +1573,19 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         const val ACTION_STOP = "com.shehabgo.speedinternet.action.STOP_VPN"
         const val ACTION_TOGGLE_UNLIMITED = "com.shehabgo.speedinternet.action.TOGGLE_UNLIMITED"
         const val ACTION_EXTEND_BUDGET_100MB = "com.shehabgo.speedinternet.action.EXTEND_BUDGET_100MB"
+        const val ACTION_RESTORE_AUTO_MODE = "com.shehabgo.speedinternet.action.RESTORE_AUTO_MODE"
 
         private const val NOTIFICATION_CHANNEL_ID = "speed_control_vpn_status"
         private const val BUDGET_ALERT_CHANNEL_ID = "budget_guard_alerts_channel"
         private const val NOTIFICATION_ID = 1001
         private const val BUDGET_ALERT_NOTIFICATION_ID = 2002
-        private const val VPN_MTU = 1500
+        private const val VPN_MTU = 1420
+        private const val VPN_IPV4_ADDRESS = "10.254.254.2"
+        private const val VPN_IPV6_ADDRESS = "fd00:1:fd00::2"
+        private const val NETWORK_RECONFIG_DEBOUNCE_MS = 350L
+        private const val RECOVERY_BACKOFF_MS = 300L
+        private const val MAX_CONSECUTIVE_RECOVERIES = 2
+        private const val RECOVERY_RESET_UPTIME_MS = 15_000L
         private const val STATS_POLL_INTERVAL_MS = 1000L
         private const val SCREEN_OFF_BUDGET_POLL_MS = 10_000L
         private const val LIVE_NOTIF_EVERY_N_TICKS = 4

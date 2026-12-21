@@ -569,4 +569,12 @@
     <string name="budget_alert_channel_name">डेटा अलर्ट</string>
     <string name="budget_alert_warning_title">डेटा सीमा के करीब</string>
     <string name="budget_alert_exceeded_title">डेटा सीमा समाप्त</string>
+
+    <string name="smart_mode_locked_by_fmt">लॉक द्वारा: %1$s</string>
+    <string name="smart_mode_locked_dashboard_desc">गति और ऐप नियम इस मोड का पालन करते हैं।</string>
+    <string name="smart_mode_locked_apps_desc">ऐप नियम सक्रिय मोड द्वारा प्रबंधित हैं।</string>
+    <string name="smart_mode_locked_profiles_desc">नेटवर्क गति सक्रिय मोड से जुड़ी है। डेटा गार्ड चालू रहेगा।</string>
+    <string name="smart_mode_action_edit">मोड बदलें</string>
+    <string name="smart_mode_action_unlock_auto">ऑटो पर जाएँ</string>
+    <string name="smart_mode_locked_badge">लॉक</string>
 </resources>
