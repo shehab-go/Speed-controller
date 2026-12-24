@@ -468,6 +468,8 @@ data class AppPreferences(
     val activeSmartScenario: SmartScenario? = null,
     val activeSmartModeId: String? = null,
     val activeModeTriggerSource: SmartModeTriggerSource = SmartModeTriggerSource.MANUAL,
+    val baselineActiveLimit: SpeedLimitConfig? = null,
+    val baselineBlockQuicUdp443: Boolean? = null,
     val preferredUnit: SpeedUnit = SpeedUnit.MBPS,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,

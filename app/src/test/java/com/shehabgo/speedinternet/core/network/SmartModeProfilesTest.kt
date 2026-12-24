@@ -4,7 +4,9 @@ import com.shehabgo.speedinternet.core.model.AppCategory
 import com.shehabgo.speedinternet.core.model.AppInfo
 import com.shehabgo.speedinternet.core.model.AppRuleScope
 import com.shehabgo.speedinternet.core.model.LimitPair
+import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.SmartModeIcon
+import com.shehabgo.speedinternet.core.model.SmartModeNetworkTrigger
 import com.shehabgo.speedinternet.core.model.SmartModeProfile
 import com.shehabgo.speedinternet.core.model.SmartModesCodec
 import com.shehabgo.speedinternet.core.model.SmartModesConfig
@@ -57,7 +59,8 @@ class SmartModeProfilesTest {
             useCustomApps = true,
             networkScope = AppRuleScope.WIFI,
             enableVideoSaver = true,
-            autoTriggerOnCellular = true,
+            networkTrigger = SmartModeNetworkTrigger.CELLULAR,
+            lockManualControls = false,
             isCustomized = true,
         )
 
@@ -74,7 +77,32 @@ class SmartModeProfilesTest {
         assertEquals(1, decoded.customModes.size)
         assertEquals(customMode, decoded.customModes.first())
         assertEquals("custom_work_1", decoded.cellularTriggerMode()?.id)
+        assertFalse(decoded.customModes.first().lockManualControls)
         assertTrue(decoded.hasAnySchedule)
+    }
+
+    @Test
+    fun codecSupportsWifiTriggerAndLegacy18FieldBackwardCompatibility() {
+        val wifiMode = SmartModeProfile(
+            id = "custom_home_wifi",
+            customName = "Home Wi-Fi",
+            networkScope = AppRuleScope.WIFI,
+            networkTrigger = SmartModeNetworkTrigger.WIFI,
+            lockManualControls = true,
+            isCustomized = true,
+        )
+        val decodedWifi = SmartModesCodec.decode(SmartModesCodec.encode(SmartModesConfig(customModes = listOf(wifiMode))))
+        assertEquals("custom_home_wifi", decodedWifi.wifiTriggerMode()?.id)
+        assertEquals("custom_home_wifi", decodedWifi.triggerModeFor(NetworkTransport.WIFI)?.id)
+        assertTrue(decodedWifi.wifiTriggerMode()?.autoTriggerOnWifi == true)
+
+        // Legacy 18-field record with autoTriggerOnCellular="1" and no lockManualControls field
+        val legacyRecord = "custom_legacy||Legacy|star|1000000|500000|custom|500000|250000|1|CELLULAR|1|0|0|420|1|1|"
+        val decodedLegacy = SmartModesCodec.decode(setOf(legacyRecord))
+        val legacy = decodedLegacy.customModes.first()
+        assertEquals(SmartModeNetworkTrigger.CELLULAR, legacy.networkTrigger)
+        assertTrue(legacy.autoTriggerOnCellular)
+        assertTrue(legacy.lockManualControls)
     }
 
     @Test

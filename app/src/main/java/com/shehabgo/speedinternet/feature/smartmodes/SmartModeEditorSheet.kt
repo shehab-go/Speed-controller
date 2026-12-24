@@ -71,6 +71,7 @@ import com.shehabgo.speedinternet.core.model.AppCategory
 import com.shehabgo.speedinternet.core.model.AppRuleScope
 import com.shehabgo.speedinternet.core.model.LimitPair
 import com.shehabgo.speedinternet.core.model.SmartModeIcon
+import com.shehabgo.speedinternet.core.model.SmartModeNetworkTrigger
 import com.shehabgo.speedinternet.core.model.SmartModeProfile
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.model.SpeedUnit
@@ -458,7 +459,8 @@ private fun LiveModeSummaryCard(
     }
     val autoBadge = when {
         mode.scheduleEnabled -> "${SmartScenarioEngine.formatMinuteOfDay(mode.scheduleStartMinute)}–${SmartScenarioEngine.formatMinuteOfDay(mode.scheduleEndMinute)}"
-        mode.autoTriggerOnCellular -> stringResource(R.string.rule_scope_cellular)
+        mode.networkTrigger == SmartModeNetworkTrigger.CELLULAR -> stringResource(R.string.rule_scope_cellular)
+        mode.networkTrigger == SmartModeNetworkTrigger.WIFI -> stringResource(R.string.smart_mode_trigger_wifi)
         else -> null
     }
 
@@ -623,6 +625,16 @@ private fun SpeedRulesTab(
                 items = scopes,
                 selectedItem = mode.networkScope,
                 onSelect = { onEvent(SmartModeEditorEvent.UpdateNetworkScope(it)) },
+            )
+            val scopeHintRes = when (mode.networkScope) {
+                AppRuleScope.ALL -> R.string.smart_mode_scope_hint_all
+                AppRuleScope.WIFI -> R.string.smart_mode_scope_hint_wifi
+                AppRuleScope.CELLULAR -> R.string.smart_mode_scope_hint_cellular
+            }
+            Text(
+                text = stringResource(scopeHintRes),
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
             )
         }
 
@@ -1043,16 +1055,66 @@ private fun AutomationTab(
             }
         }
 
-        // Mobile Data Auto-Trigger Card
+        // Network Auto-Trigger Card (Off / Mobile Data / Wi-Fi)
         Surface(
-            onClick = { onEvent(SmartModeEditorEvent.ToggleAutoCellular(!mode.autoTriggerOnCellular)) },
+            shape = Radius400,
+            color = scheme.surfaceContainer,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (mode.networkTrigger == SmartModeNetworkTrigger.WIFI) R.drawable.ic_wifi else R.drawable.ic_cellular,
+                        ),
+                        contentDescription = null,
+                        tint = scheme.accentForeground,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.smart_mode_auto_network_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.smart_mode_auto_network_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                DsSegmentedPillRow(
+                    items = listOf(
+                        SmartModeNetworkTrigger.NONE to stringResource(R.string.smart_mode_auto_network_off),
+                        SmartModeNetworkTrigger.CELLULAR to stringResource(R.string.rule_scope_cellular),
+                        SmartModeNetworkTrigger.WIFI to stringResource(R.string.smart_mode_trigger_wifi),
+                    ),
+                    selectedItem = mode.networkTrigger,
+                    onSelect = { onEvent(SmartModeEditorEvent.UpdateNetworkTrigger(it)) },
+                )
+            }
+        }
+
+        // Lock Manual Controls Toggle Card
+        Surface(
+            onClick = { onEvent(SmartModeEditorEvent.ToggleLockManualControls(!mode.lockManualControls)) },
             shape = Radius400,
             color = scheme.surfaceContainer,
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics {
                     role = Role.Switch
-                    toggleableState = ToggleableState(mode.autoTriggerOnCellular)
+                    toggleableState = ToggleableState(mode.lockManualControls)
                 },
         ) {
             Row(
@@ -1063,26 +1125,26 @@ private fun AutomationTab(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_cellular),
+                    painter = painterResource(R.drawable.ic_shield),
                     contentDescription = null,
                     tint = scheme.accentForeground,
                     modifier = Modifier.size(20.dp),
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.smart_mode_auto_cellular_title),
+                        text = stringResource(R.string.smart_mode_lock_controls_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = scheme.onSurface,
                     )
                     Text(
-                        text = stringResource(R.string.smart_mode_auto_cellular_desc),
+                        text = stringResource(R.string.smart_mode_lock_controls_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                     )
                 }
                 Switch(
-                    checked = mode.autoTriggerOnCellular,
+                    checked = mode.lockManualControls,
                     onCheckedChange = null,
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = scheme.onPrimary,

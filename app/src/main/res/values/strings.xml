@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">Edit Mode</string>
     <string name="smart_mode_action_unlock_auto">Switch to Auto</string>
     <string name="smart_mode_locked_badge">Locked</string>
+    <string name="smart_mode_standby_badge">Standby</string>
+    <string name="smart_mode_standby_title_fmt">%1$s on standby</string>
+    <string name="smart_mode_standby_wifi_only">Applies on Wi-Fi only. You can freely adjust Mobile Data here.</string>
+    <string name="smart_mode_standby_cellular_only">Applies on Mobile Data only. You can freely adjust Wi-Fi here.</string>
+    <string name="smart_mode_scope_hint_all">Locks speed and rules across both Wi-Fi and Mobile Data.</string>
+    <string name="smart_mode_scope_hint_wifi">Applies on Wi-Fi only. Mobile Data stays editable.</string>
+    <string name="smart_mode_scope_hint_cellular">Applies on Mobile Data only. Wi-Fi stays editable.</string>
+    <string name="smart_mode_auto_network_title">Auto-activate on network</string>
+    <string name="smart_mode_auto_network_desc">Automatically switch to this mode when connecting to the chosen network.</string>
+    <string name="smart_mode_auto_network_off">Off</string>
+    <string name="smart_mode_lock_controls_title">Lock manual edits while active</string>
+    <string name="smart_mode_lock_controls_desc">Disable speed sliders and app overrides on this mode\'s network until you return to Auto.</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">Disable</string>
 </resources>

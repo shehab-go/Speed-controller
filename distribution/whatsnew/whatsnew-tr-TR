@@ -1,5 +1,4 @@
-v1.2.1-alpha.8 (Önemli kararlılık güncellemesi):
-• Wi-Fi ↔ Mobil Veri geçişlerinde kesintisiz büyük VPN kararlılık iyileştirmesi
-• Akıllı mod etkinken yanlışlıkla elle değiştirmeyi önleyen kilit ve tek dokunuşla Otomatik
-• Mevcut hız sınırlarınıza saygı duyan daha akıllı hız testi önerileri
-• Doğru 7 günlük ve arka plan istatistikleri, daha hızlı açılış ve daha düşük bellek/CPU kullanımı
+v1.2.1-alpha.9:
+• Ağ duyarlı Akıllı Modlar ve Bekleme: Mobil veri veya Wi-Fi ile sınırlı modlar diğer ağda beklemeye geçer ve manuel kontrolü geri verir
+• Mod başına otomatik tetikleyici (Mobil veri, Wi-Fi veya manuel) ve manuel kilit anahtarı
+• Durum çubuğu, bildirimler, Hızlı Ayarlar kutusu ve uygulama içi simge resmi logoyla birleştirildi

@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">Edytuj tryb</string>
     <string name="smart_mode_action_unlock_auto">Tryb Auto</string>
     <string name="smart_mode_locked_badge">Blokada</string>
+    <string name="smart_mode_standby_badge">Czuwanie</string>
+    <string name="smart_mode_standby_title_fmt">%1$s w czuwaniu</string>
+    <string name="smart_mode_standby_wifi_only">Działa tylko w Wi-Fi. Dane komórkowe możesz zmieniać swobodnie.</string>
+    <string name="smart_mode_standby_cellular_only">Działa tylko w danych komórkowych. Wi-Fi możesz zmieniać swobodnie.</string>
+    <string name="smart_mode_scope_hint_all">Blokuje prędkość i reguły w Wi-Fi i danych komórkowych.</string>
+    <string name="smart_mode_scope_hint_wifi">Tylko w Wi-Fi. Dane komórkowe pozostają edytowalne.</string>
+    <string name="smart_mode_scope_hint_cellular">Tylko w danych komórkowych. Wi-Fi pozostaje edytowalne.</string>
+    <string name="smart_mode_auto_network_title">Auto-aktywacja dla sieci</string>
+    <string name="smart_mode_auto_network_desc">Automatycznie włącza ten tryb po połączeniu z wybraną siecią.</string>
+    <string name="smart_mode_auto_network_off">Wył.</string>
+    <string name="smart_mode_lock_controls_title">Blokuj ręczne zmiany</string>
+    <string name="smart_mode_lock_controls_desc">Wyłącza suwaki w sieci tego trybu do powrotu do Auto.</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">Wyłącz</string>
 </resources>

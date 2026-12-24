@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">Sửa chế độ</string>
     <string name="smart_mode_action_unlock_auto">Về Tự động</string>
     <string name="smart_mode_locked_badge">Đã khóa</string>
+    <string name="smart_mode_standby_badge">Chờ</string>
+    <string name="smart_mode_standby_title_fmt">%1$s đang chờ</string>
+    <string name="smart_mode_standby_wifi_only">Chỉ áp dụng cho Wi-Fi. Bạn vẫn chỉnh tự do dữ liệu di động.</string>
+    <string name="smart_mode_standby_cellular_only">Chỉ áp dụng cho dữ liệu di động. Bạn vẫn chỉnh tự do Wi-Fi.</string>
+    <string name="smart_mode_scope_hint_all">Khóa tốc độ và quy tắc cho cả Wi-Fi và dữ liệu di động.</string>
+    <string name="smart_mode_scope_hint_wifi">Chỉ áp dụng cho Wi-Fi. Dữ liệu di động vẫn sửa được.</string>
+    <string name="smart_mode_scope_hint_cellular">Chỉ áp dụng cho dữ liệu di động. Wi-Fi vẫn sửa được.</string>
+    <string name="smart_mode_auto_network_title">Tự bật theo mạng</string>
+    <string name="smart_mode_auto_network_desc">Tự động chuyển sang chế độ này khi kết nối mạng đã chọn.</string>
+    <string name="smart_mode_auto_network_off">Tắt</string>
+    <string name="smart_mode_lock_controls_title">Khóa chỉnh thủ công khi bật</string>
+    <string name="smart_mode_lock_controls_desc">Khóa thanh tốc độ trên mạng của chế độ này cho đến khi về Tự động.</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">Tắt</string>
 </resources>

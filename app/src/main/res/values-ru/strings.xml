@@ -578,4 +578,18 @@
     <string name="smart_mode_action_edit">Изменить режим</string>
     <string name="smart_mode_action_unlock_auto">В режим Авто</string>
     <string name="smart_mode_locked_badge">Заблокировано</string>
+    <string name="smart_mode_standby_badge">Ожидание</string>
+    <string name="smart_mode_standby_title_fmt">%1$s в ожидании</string>
+    <string name="smart_mode_standby_wifi_only">Работает только в Wi-Fi. Мобильные данные можно менять свободно.</string>
+    <string name="smart_mode_standby_cellular_only">Работает только в мобильной сети. Wi-Fi можно менять свободно.</string>
+    <string name="smart_mode_scope_hint_all">Блокирует скорость и правила для Wi-Fi и мобильных данных.</string>
+    <string name="smart_mode_scope_hint_wifi">Применяется только в Wi-Fi. Мобильные данные остаются открыты.</string>
+    <string name="smart_mode_scope_hint_cellular">Применяется только в мобильной сети. Wi-Fi остается открыт.</string>
+    <string name="smart_mode_auto_network_title">Автовключение по сети</string>
+    <string name="smart_mode_auto_network_desc">Автоматически включает режим при подключении к выбранной сети.</string>
+    <string name="smart_mode_auto_network_off">Выкл.</string>
+    <string name="smart_mode_lock_controls_title">Блокировать ручные правки</string>
+    <string name="smart_mode_lock_controls_desc">Отключает ползунки и правила в сети режима до возврата в Авто.</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">Отключить</string>
 </resources>

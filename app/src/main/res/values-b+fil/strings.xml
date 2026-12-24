@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">I-edit ang mode</string>
     <string name="smart_mode_action_unlock_auto">Bumalik sa Auto</string>
     <string name="smart_mode_locked_badge">Naka-lock</string>
+    <string name="smart_mode_standby_badge">Naka-standby</string>
+    <string name="smart_mode_standby_title_fmt">%1$s naka-standby</string>
+    <string name="smart_mode_standby_wifi_only">Sa Wi-Fi lang gumagana. Malaya mong mababago ang Mobile Data.</string>
+    <string name="smart_mode_standby_cellular_only">Sa Mobile Data lang gumagana. Malaya mong mababago ang Wi-Fi.</string>
+    <string name="smart_mode_scope_hint_all">Nila-lock ang bilis at rules sa Wi-Fi at Mobile Data.</string>
+    <string name="smart_mode_scope_hint_wifi">Sa Wi-Fi lang. Puwedeng i-edit ang Mobile Data.</string>
+    <string name="smart_mode_scope_hint_cellular">Sa Mobile Data lang. Puwedeng i-edit ang Wi-Fi.</string>
+    <string name="smart_mode_auto_network_title">Auto-on ayon sa network</string>
+    <string name="smart_mode_auto_network_desc">Awtomatikong lilipat sa mode na ito kapag kumonekta sa napiling network.</string>
+    <string name="smart_mode_auto_network_off">Naka-off</string>
+    <string name="smart_mode_lock_controls_title">I-lock ang manual edit habang aktibo</string>
+    <string name="smart_mode_lock_controls_desc">Huwag payagan ang manual edit sa network ng mode hanggang bumalik sa Auto.</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">I-disable</string>
 </resources>

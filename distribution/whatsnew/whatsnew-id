@@ -1,5 +1,4 @@
-v1.2.1-alpha.8 (Pembaruan stabilitas penting):
-• Perbaikan besar stabilitas VPN saat berpindah Wi-Fi ↔ Data Seluler tanpa terputus
-• Kunci mode pintar mencegah perubahan manual tak sengaja dengan 1 ketukan kembali ke Otomatis
-• Rekomendasi tes kecepatan lebih cerdas yang menghormati batas kecepatan aktif
-• Statistik 7 hari dan latar belakang akurat, buka lebih cepat, serta hemat RAM/CPU
+v1.2.1-alpha.9:
+• Mode Pintar sadar jaringan & Siaga: mode khusus Data Seluler atau Wi-Fi beralih ke Siaga di jaringan lain dan mengembalikan kontrol manual penuh
+• Pemicu otomatis per mode (Data Seluler, Wi-Fi, atau manual) serta tombol kunci kontrol manual
+• Ikon merek resmi yang seragam di Bilah Status, notifikasi, ubin Pengaturan Cepat, dan dalam aplikasi

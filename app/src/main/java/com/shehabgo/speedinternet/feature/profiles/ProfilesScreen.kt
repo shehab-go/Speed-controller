@@ -188,20 +188,31 @@ fun ProfilesScreen(
                 verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing300),
             ) {
                 val isAutoEnabled = uiState.rules.usePerNetworkProfiles
-                val isLockedByMode = uiState.isLockedBySmartMode
-                val lockedModeName = resolveSmartModeDisplayName(
-                    activeModeId = uiState.activeModeId,
-                    activeScenario = uiState.activeScenario,
-                    customModeName = uiState.activeCustomModeName,
-                )
+                val isFullyLockedByMode = uiState.isLockedBySmartMode
+                val isWifiLocked = uiState.isWifiLockedBySmartMode
+                val isCellularLocked = uiState.isCellularLockedBySmartMode
+                val lockedModeName = if (uiState.hasAnyModeLock) {
+                    resolveSmartModeDisplayName(
+                        activeModeId = uiState.activeModeId,
+                        activeScenario = uiState.activeScenario,
+                        customModeName = uiState.activeCustomModeName,
+                    )
+                } else {
+                    null
+                }
                 SpeedGaugeTopHeader(
                     title = stringResource(R.string.profiles_title),
                 )
 
                 if (lockedModeName != null) {
+                    val bannerDesc = when {
+                        isWifiLocked && !isCellularLocked -> stringResource(R.string.smart_mode_standby_wifi_only)
+                        isCellularLocked && !isWifiLocked -> stringResource(R.string.smart_mode_standby_cellular_only)
+                        else -> stringResource(R.string.smart_mode_locked_profiles_desc)
+                    }
                     SmartModeLockedBanner(
                         modeName = lockedModeName,
-                        description = stringResource(R.string.smart_mode_locked_profiles_desc),
+                        description = bannerDesc,
                         onEditMode = {
                             onOpenSmartModeEditor(uiState.activeModeId ?: uiState.activeScenario?.name)
                         },
@@ -212,7 +223,7 @@ fun ProfilesScreen(
                 }
 
                 val toggleCardAlpha by animateFloatAsState(
-                    targetValue = if (isLockedByMode) 0.55f else 1f,
+                    targetValue = if (isFullyLockedByMode) 0.55f else 1f,
                     animationSpec = tween(200),
                     label = "profilesToggleAlpha",
                 )
@@ -225,8 +236,8 @@ fun ProfilesScreen(
                         .shadow(
                             elevation = SpacingTokens.CardElevation,
                             shape = Radius500,
-                            ambientColor = if (isAutoEnabled && !isLockedByMode) scheme.primary.copy(alpha = 0.14f) else shadowTint,
-                            spotColor = if (isAutoEnabled && !isLockedByMode) scheme.primary.copy(alpha = 0.14f) else shadowTint,
+                            ambientColor = if (isAutoEnabled && !isFullyLockedByMode) scheme.primary.copy(alpha = 0.14f) else shadowTint,
+                            spotColor = if (isAutoEnabled && !isFullyLockedByMode) scheme.primary.copy(alpha = 0.14f) else shadowTint,
                         ),
                     colors = CardDefaults.cardColors(containerColor = scheme.surface),
                     shape = Radius500,
@@ -238,7 +249,7 @@ fun ProfilesScreen(
                             .clip(Radius500)
                             .toggleable(
                                 value = isAutoEnabled,
-                                enabled = !isLockedByMode,
+                                enabled = !isFullyLockedByMode,
                                 role = Role.Switch,
                                 onValueChange = { onEvent(ProfilesEvent.OnTogglePerNetwork(it)) },
                             )
@@ -330,11 +341,11 @@ fun ProfilesScreen(
                     iconRes = R.drawable.ic_wifi,
                     title = stringResource(R.string.profiles_wifi_title),
                     subtitle = stringResource(R.string.profiles_wifi_subtitle),
-                    isCurrentNetwork = isAutoEnabled && !isLockedByMode && uiState.currentTransport == NetworkTransport.WIFI,
+                    isCurrentNetwork = isAutoEnabled && !isWifiLocked && uiState.currentTransport == NetworkTransport.WIFI,
                     limit = uiState.rules.wifiLimit,
                     unit = uiState.preferredUnit,
                     unlimitedLabel = unlimitedLabel,
-                    speedControlsEnabled = !isLockedByMode,
+                    speedControlsEnabled = !isWifiLocked,
                     selectedBudgetMb = uiState.dailyWifiBudgetMb,
                     budgetStatus = uiState.wifiBudgetStatus,
                     onSelectBudgetMb = { mb ->
@@ -358,11 +369,11 @@ fun ProfilesScreen(
                     iconRes = R.drawable.ic_cellular,
                     title = stringResource(R.string.profiles_cellular_title),
                     subtitle = stringResource(R.string.profiles_cellular_subtitle),
-                    isCurrentNetwork = isAutoEnabled && !isLockedByMode && uiState.currentTransport == NetworkTransport.CELLULAR,
+                    isCurrentNetwork = isAutoEnabled && !isCellularLocked && uiState.currentTransport == NetworkTransport.CELLULAR,
                     limit = uiState.rules.cellularLimit,
                     unit = uiState.preferredUnit,
                     unlimitedLabel = unlimitedLabel,
-                    speedControlsEnabled = !isLockedByMode,
+                    speedControlsEnabled = !isCellularLocked,
                     selectedBudgetMb = uiState.dailyCellularBudgetMb,
                     budgetStatus = uiState.cellularBudgetStatus,
                     onSelectBudgetMb = { mb ->

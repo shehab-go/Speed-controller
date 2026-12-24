@@ -1,5 +1,4 @@
-v1.2.1-alpha.8 (Mise à jour importante de stabilité) :
-• Stabilité VPN renforcée lors du passage Wi-Fi ↔ données mobiles sans coupure
-• Verrouillage des modes intelligents contre les modifications accidentelles (retour Auto en 1 geste)
-• Conseils de test plus pertinents respectant vos limites de débit actives
-• Statistiques sur 7 jours et en arrière-plan fiables, démarrage plus rapide et moins de mémoire
+v1.2.1-alpha.9 :
+• Modes intelligents selon le réseau et mode veille : un mode limité aux données mobiles ou au Wi-Fi passe en veille sur l’autre réseau et libère le contrôle manuel
+• Déclencheurs auto par mode (données mobiles, Wi-Fi ou manuel) et option de verrouillage manuel
+• Icône officielle unifiée dans la barre d’état, les notifications, les réglages rapides et l’application

@@ -1,5 +1,4 @@
-v1.2.1-alpha.8 (Important stability update):
-• Major VPN stability fix for seamless Wi-Fi ↔ Mobile Data handoffs with zero stalls
-• Smart Mode lock prevents accidental manual overrides with 1-tap return to Auto
-• Smarter speed-test insights that respect your active speed limits
-• Accurate 7-day top apps, complete background session stats, faster startup, and lower CPU/RAM usage
+v1.2.1-alpha.9:
+• Scope-aware Smart Modes & Standby: modes limited to Mobile Data or Wi-Fi now enter Standby on the other network and restore full manual speed control
+• Flexible auto-triggers per Smart Mode (Mobile Data, Wi-Fi, or manual) plus a per-mode toggle to lock or allow manual controls
+• Unified official brand icon across Status Bar, all notifications, Quick Settings tile, and in-app speedometer UI

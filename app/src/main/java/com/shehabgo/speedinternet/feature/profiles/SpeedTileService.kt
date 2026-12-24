@@ -3,6 +3,7 @@
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.net.VpnService
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -255,6 +256,7 @@ class SpeedTileService : TileService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             tile.stateDescription = display.subtitle
         }
+        tile.icon = Icon.createWithResource(this, R.drawable.ic_speed)
         tile.updateTile()
     }
 

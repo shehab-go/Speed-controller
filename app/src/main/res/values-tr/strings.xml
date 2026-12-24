@@ -578,4 +578,18 @@
     <string name="smart_mode_action_edit">Modu düzenle</string>
     <string name="smart_mode_action_unlock_auto">Otomatiğe dön</string>
     <string name="smart_mode_locked_badge">Kilitli</string>
+    <string name="smart_mode_standby_badge">Beklemede</string>
+    <string name="smart_mode_standby_title_fmt">%1$s beklemede</string>
+    <string name="smart_mode_standby_wifi_only">Yalnızca Wi-Fi\'de geçerlidir. Mobil veriyi serbestçe ayarlayabilirsiniz.</string>
+    <string name="smart_mode_standby_cellular_only">Yalnızca mobil veride geçerlidir. Wi-Fi\'yi serbestçe ayarlayabilirsiniz.</string>
+    <string name="smart_mode_scope_hint_all">Hem Wi-Fi hem mobil veride hızı ve kuralları kilitler.</string>
+    <string name="smart_mode_scope_hint_wifi">Yalnızca Wi-Fi\'de uygulanır. Mobil veri düzenlenebilir kalır.</string>
+    <string name="smart_mode_scope_hint_cellular">Yalnızca mobil veride uygulanır. Wi-Fi düzenlenebilir kalır.</string>
+    <string name="smart_mode_auto_network_title">Ağa göre otomatik etkinleştir</string>
+    <string name="smart_mode_auto_network_desc">Seçilen ağa bağlanınca bu moda otomatik geçer.</string>
+    <string name="smart_mode_auto_network_off">Kapalı</string>
+    <string name="smart_mode_lock_controls_title">Etkinleşince elle düzenlemeyi kilitle</string>
+    <string name="smart_mode_lock_controls_desc">Otomatik moda dönene kadar bu modun ağındaki kontrolleri kilitler.</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">Devre dışı</string>
 </resources>

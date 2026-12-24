@@ -11,6 +11,7 @@ import com.shehabgo.speedinternet.core.data.InstalledAppsRepository
 import com.shehabgo.speedinternet.core.data.SpeedPreferencesRepository
 import com.shehabgo.speedinternet.core.data.WeeklyAppUsage
 import com.shehabgo.speedinternet.core.model.AppInfo
+import com.shehabgo.speedinternet.core.model.AppRuleScope
 import com.shehabgo.speedinternet.core.model.NetworkBudgetConfig
 import com.shehabgo.speedinternet.core.model.NetworkProfileRules
 import com.shehabgo.speedinternet.core.model.NetworkTransport
@@ -67,9 +68,15 @@ sealed interface ProfilesUiState {
         val activeModeId: String? = null,
         val activeScenario: SmartScenario? = null,
         val activeCustomModeName: String? = null,
+        val activeModeScope: AppRuleScope = AppRuleScope.ALL,
+        val isWifiLockedBySmartMode: Boolean = false,
+        val isCellularLockedBySmartMode: Boolean = false,
     ) : ProfilesUiState {
         val isLockedBySmartMode: Boolean
-            get() = activeModeId != null || activeScenario != null
+            get() = isWifiLockedBySmartMode && isCellularLockedBySmartMode
+
+        val hasAnyModeLock: Boolean
+            get() = isWifiLockedBySmartMode || isCellularLockedBySmartMode
     }
 }
 
@@ -174,13 +181,19 @@ class ProfilesViewModel(
             emptyList()
         }
 
-        val isLockedBySmartMode = SmartModePolicy.isModeLockActive(prefs)
+        val isWifiLocked = SmartModePolicy.isNetworkCardLocked(prefs, NetworkTransport.WIFI)
+        val isCellularLocked = SmartModePolicy.isNetworkCardLocked(prefs, NetworkTransport.CELLULAR)
         val activeProfile = SmartModePolicy.activeModeProfile(prefs)
+        val activeModeScope = activeProfile?.networkScope ?: AppRuleScope.ALL
+        val editingTarget = d.editingTarget?.takeUnless { target ->
+            (target == ProfileTargetNetwork.WIFI && isWifiLocked) ||
+                (target == ProfileTargetNetwork.CELLULAR && isCellularLocked)
+        }
         ProfilesUiState.Content(
             rules = prefs.networkProfiles,
             currentTransport = transport,
             preferredUnit = prefs.preferredUnit,
-            editingTarget = if (isLockedBySmartMode) null else d.editingTarget,
+            editingTarget = editingTarget,
             dlInput = d.dlInput,
             ulInput = d.ulInput,
             inputError = d.inputError,
@@ -198,6 +211,9 @@ class ProfilesViewModel(
             activeModeId = prefs.activeSmartModeId,
             activeScenario = prefs.activeSmartScenario,
             activeCustomModeName = activeProfile?.customName?.takeIf { activeProfile.isCustomMode },
+            activeModeScope = activeModeScope,
+            isWifiLockedBySmartMode = isWifiLocked,
+            isCellularLockedBySmartMode = isCellularLocked,
         )
     }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
@@ -214,7 +230,7 @@ class ProfilesViewModel(
             }
 
             is ProfilesEvent.OnSelectSpeedMbps -> {
-                if (current == null || current.isLockedBySmartMode) return
+                if (current == null || isTargetLocked(current, event.target)) return
                 val dlBytes = mbpsToBytesPerSec(event.dlMbps)
                 val ulBytes = mbpsToBytesPerSec(event.ulMbps)
                 val newLimit = SpeedLimitConfig(
@@ -234,7 +250,7 @@ class ProfilesViewModel(
             }
 
             is ProfilesEvent.OnEditProfile -> {
-                if (current == null || current.isLockedBySmartMode) return
+                if (current == null || isTargetLocked(current, event.target)) return
                 val limit = when (event.target) {
                     ProfileTargetNetwork.WIFI -> current.rules.wifiLimit
                     ProfileTargetNetwork.CELLULAR -> current.rules.cellularLimit
@@ -250,7 +266,12 @@ class ProfilesViewModel(
             ProfilesEvent.OnDismissEditor -> draft.update { it.copy(editingTarget = null, inputError = false) }
             is ProfilesEvent.OnDlChanged -> draft.update { it.copy(dlInput = event.value, inputError = false) }
             is ProfilesEvent.OnUlChanged -> draft.update { it.copy(ulInput = event.value, inputError = false) }
-            ProfilesEvent.OnApplyProfile -> if (current != null && !current.isLockedBySmartMode) applyProfile(current)
+            ProfilesEvent.OnApplyProfile -> {
+                val target = current?.editingTarget
+                if (current != null && target != null && !isTargetLocked(current, target)) {
+                    applyProfile(current)
+                }
+            }
             ProfilesEvent.OnDismissSaveError -> draft.update { it.copy(saveError = false) }
 
             is ProfilesEvent.OnSelectDailyBudget -> {
@@ -341,6 +362,11 @@ class ProfilesViewModel(
                 }
             }
         }
+    }
+
+    private fun isTargetLocked(current: ProfilesUiState.Content, target: ProfileTargetNetwork): Boolean = when (target) {
+        ProfileTargetNetwork.WIFI -> current.isWifiLockedBySmartMode
+        ProfileTargetNetwork.CELLULAR -> current.isCellularLockedBySmartMode
     }
 
     private fun ProfileTargetNetwork.toTransport(): NetworkTransport = when (this) {

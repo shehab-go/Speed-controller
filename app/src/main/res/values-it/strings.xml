@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">Modifica modalità</string>
     <string name="smart_mode_action_unlock_auto">Torna ad Auto</string>
     <string name="smart_mode_locked_badge">Bloccato</string>
+    <string name="smart_mode_standby_badge">In attesa</string>
+    <string name="smart_mode_standby_title_fmt">%1$s in attesa</string>
+    <string name="smart_mode_standby_wifi_only">Solo su Wi-Fi. Puoi modificare liberamente i dati mobili.</string>
+    <string name="smart_mode_standby_cellular_only">Solo su dati mobili. Puoi modificare liberamente il Wi-Fi.</string>
+    <string name="smart_mode_scope_hint_all">Blocca velocità e regole su Wi-Fi e dati mobili.</string>
+    <string name="smart_mode_scope_hint_wifi">Solo su Wi-Fi. I dati mobili restano modificabili.</string>
+    <string name="smart_mode_scope_hint_cellular">Solo su dati mobili. Il Wi-Fi resta modificabile.</string>
+    <string name="smart_mode_auto_network_title">Attiva automaticamente su rete</string>
+    <string name="smart_mode_auto_network_desc">Passa a questa modalità quando ti connetti alla rete scelta.</string>
+    <string name="smart_mode_auto_network_off">Off</string>
+    <string name="smart_mode_lock_controls_title">Blocca modifiche manuali</string>
+    <string name="smart_mode_lock_controls_desc">Disattiva i controlli sulla rete della modalità fino al ritorno ad Auto.</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">Disattiva</string>
 </resources>

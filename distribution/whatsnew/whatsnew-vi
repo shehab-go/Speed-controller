@@ -1,5 +1,4 @@
-v1.2.1-alpha.8 (Cập nhật ổn định quan trọng):
-• Cải thiện lớn độ ổn định VPN khi chuyển Wi-Fi ↔ dữ liệu di động không gián đoạn
-• Khóa chỉnh thủ công khi bật chế độ thông minh, quay về Tự động chỉ 1 chạm
-• Gợi ý kiểm tra tốc độ thông minh hơn, tôn trọng giới hạn đang đặt
-• Thống kê 7 ngày và chạy nền chính xác, mở nhanh hơn và giảm dùng RAM/CPU
+v1.2.1-alpha.9:
+• Chế độ thông minh theo mạng & Chờ: chế độ chỉ dành cho dữ liệu di động hoặc Wi-Fi sẽ chuyển sang chờ trên mạng khác và trả lại điều khiển thủ công
+• Tự động kích hoạt theo từng chế độ (dữ liệu di động, Wi-Fi hoặc thủ công) và công tắc khóa thủ công
+• Đồng bộ biểu tượng logo chính thức trên thanh trạng thái, thông báo, ô Cài đặt nhanh và trong ứng dụng

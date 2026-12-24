@@ -203,10 +203,39 @@ class SpeedPreferencesRepository(private val context: Context) {
         }
     }
 
+    /**
+     * Updates the user's personal baseline global limit without disarming a Smart Mode
+     * that is currently in standby for another network (e.g., Cellular-only mode while on Wi-Fi).
+     */
+    suspend fun updatePersonalLimitPreservingMode(config: SpeedLimitConfig) {
+        context.speedPrefsDataStore.edit { prefs ->
+            val hasMode = prefs[Keys.ACTIVE_SMART_MODE_ID] != null || prefs[Keys.ACTIVE_SMART_SCENARIO] != null
+            if (hasMode) {
+                prefs[Keys.HAS_SCENARIO_BASELINE] = true
+                prefs[Keys.BASELINE_ACTIVE_DL_BPS] = config.downloadBytesPerSec.coerceAtLeast(0L)
+                prefs[Keys.BASELINE_ACTIVE_UL_BPS] = config.uploadBytesPerSec.coerceAtLeast(0L)
+                if (config.presetId != null) {
+                    prefs[Keys.BASELINE_ACTIVE_PRESET_ID] = config.presetId
+                } else {
+                    prefs.remove(Keys.BASELINE_ACTIVE_PRESET_ID)
+                }
+            } else {
+                prefs[Keys.ACTIVE_DL_BPS] = config.downloadBytesPerSec.coerceAtLeast(0L)
+                prefs[Keys.ACTIVE_UL_BPS] = config.uploadBytesPerSec.coerceAtLeast(0L)
+                if (config.presetId != null) {
+                    prefs[Keys.ACTIVE_PRESET_ID] = config.presetId
+                } else {
+                    prefs.remove(Keys.ACTIVE_PRESET_ID)
+                }
+            }
+        }
+    }
+
     suspend fun setPerAppLimit(
         packageName: String,
         limit: LimitPair?,
         scope: AppRuleScope = AppRuleScope.ALL,
+        preserveActiveSmartMode: Boolean = false,
     ) {
         context.speedPrefsDataStore.edit { prefs ->
             val updated = PerAppNetworkRules.applyRuleUpdate(
@@ -216,7 +245,18 @@ class SpeedPreferencesRepository(private val context: Context) {
                 limit = limit,
             )
             writePerAppSnapshot(prefs, updated)
-            clearActiveScenarioLocked(prefs)
+            if (preserveActiveSmartMode && prefs[Keys.HAS_SCENARIO_BASELINE] == true) {
+                val baseSnapshot = readBaselinePerAppSnapshot(prefs)
+                val updatedBase = PerAppNetworkRules.applyRuleUpdate(
+                    snapshot = baseSnapshot,
+                    packageName = packageName,
+                    scope = scope,
+                    limit = limit,
+                )
+                writeBaselinePerAppSnapshot(prefs, updatedBase)
+            } else if (!preserveActiveSmartMode) {
+                clearActiveScenarioLocked(prefs)
+            }
         }
     }
 
@@ -227,6 +267,7 @@ class SpeedPreferencesRepository(private val context: Context) {
     suspend fun setPerAppLimitsBatch(
         updates: Map<String, LimitPair?>,
         scope: AppRuleScope = AppRuleScope.ALL,
+        preserveActiveSmartMode: Boolean = false,
     ) {
         context.speedPrefsDataStore.edit { prefs ->
             val updated = PerAppNetworkRules.applyBatchUpdate(
@@ -235,7 +276,17 @@ class SpeedPreferencesRepository(private val context: Context) {
                 scope = scope,
             )
             writePerAppSnapshot(prefs, updated)
-            clearActiveScenarioLocked(prefs)
+            if (preserveActiveSmartMode && prefs[Keys.HAS_SCENARIO_BASELINE] == true) {
+                val baseSnapshot = readBaselinePerAppSnapshot(prefs)
+                val updatedBase = PerAppNetworkRules.applyBatchUpdate(
+                    snapshot = baseSnapshot,
+                    updates = updates,
+                    scope = scope,
+                )
+                writeBaselinePerAppSnapshot(prefs, updatedBase)
+            } else if (!preserveActiveSmartMode) {
+                clearActiveScenarioLocked(prefs)
+            }
         }
     }
 
@@ -257,6 +308,21 @@ class SpeedPreferencesRepository(private val context: Context) {
             prefs.remove(Keys.PER_APP_CELLULAR_LIMITS)
             clearActiveScenarioLocked(prefs)
         }
+    }
+
+    private fun readBaselinePerAppSnapshot(prefs: Preferences): PerAppLimitsSnapshot = PerAppLimitsSnapshot(
+        unified = decodePerAppLimits(prefs[Keys.BASELINE_PER_APP_LIMITS]),
+        wifi = decodePerAppLimits(prefs[Keys.BASELINE_PER_APP_WIFI_LIMITS]),
+        cellular = decodePerAppLimits(prefs[Keys.BASELINE_PER_APP_CELLULAR_LIMITS]),
+    )
+
+    private fun writeBaselinePerAppSnapshot(
+        prefs: androidx.datastore.preferences.core.MutablePreferences,
+        snapshot: PerAppLimitsSnapshot,
+    ) {
+        prefs[Keys.BASELINE_PER_APP_LIMITS] = if (snapshot.unified.isEmpty()) emptySet() else encodePerAppLimits(snapshot.unified)
+        prefs[Keys.BASELINE_PER_APP_WIFI_LIMITS] = if (snapshot.wifi.isEmpty()) emptySet() else encodePerAppLimits(snapshot.wifi)
+        prefs[Keys.BASELINE_PER_APP_CELLULAR_LIMITS] = if (snapshot.cellular.isEmpty()) emptySet() else encodePerAppLimits(snapshot.cellular)
     }
 
     private fun readPerAppSnapshot(prefs: Preferences): PerAppLimitsSnapshot = PerAppLimitsSnapshot(
@@ -472,9 +538,13 @@ class SpeedPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun setBlockQuicUdp443(enabled: Boolean) {
+    suspend fun setBlockQuicUdp443(enabled: Boolean, preserveActiveSmartMode: Boolean = false) {
         context.speedPrefsDataStore.edit { prefs ->
-            prefs[Keys.BLOCK_QUIC_UDP_443] = enabled
+            if (preserveActiveSmartMode && prefs[Keys.HAS_SCENARIO_BASELINE] == true) {
+                prefs[Keys.BASELINE_BLOCK_QUIC] = enabled
+            } else {
+                prefs[Keys.BLOCK_QUIC_UDP_443] = enabled
+            }
         }
     }
 
@@ -796,6 +866,24 @@ class SpeedPreferencesRepository(private val context: Context) {
                 }
                 val activeModeId = prefs[Keys.ACTIVE_SMART_MODE_ID] ?: activeScenario?.name
                 val triggerSource = SmartModeTriggerSource.fromCode(prefs[Keys.ACTIVE_MODE_TRIGGER_SOURCE])
+                val hasBaseline = prefs[Keys.HAS_SCENARIO_BASELINE] == true
+                val baselineActiveLimit = if (hasBaseline) {
+                    var bDl = prefs[Keys.BASELINE_ACTIVE_DL_BPS] ?: defaults.activeLimit.downloadBytesPerSec
+                    var bUl = prefs[Keys.BASELINE_ACTIVE_UL_BPS] ?: defaults.activeLimit.uploadBytesPerSec
+                    val bPreset = prefs[Keys.BASELINE_ACTIVE_PRESET_ID]
+                    if (bPreset == "ultra_saver_300k" || bDl == 307_200L) {
+                        bDl = 37_500L
+                        bUl = 18_750L
+                    }
+                    SpeedLimitConfig(
+                        downloadBytesPerSec = bDl.coerceAtLeast(0L),
+                        uploadBytesPerSec = bUl.coerceAtLeast(0L),
+                        presetId = bPreset,
+                    )
+                } else {
+                    null
+                }
+                val baselineBlockQuic = if (hasBaseline) prefs[Keys.BASELINE_BLOCK_QUIC] else null
 
             return AppPreferences(
                 hasCompletedOnboarding = completedOnboarding,
@@ -852,6 +940,8 @@ class SpeedPreferencesRepository(private val context: Context) {
                 activeSmartScenario = activeScenario,
                 activeSmartModeId = activeModeId,
                 activeModeTriggerSource = triggerSource,
+                baselineActiveLimit = baselineActiveLimit,
+                baselineBlockQuicUdp443 = baselineBlockQuic,
                 preferredUnit = preferredUnit,
                 appLanguage = resolveStoredLanguage(prefs[Keys.APP_LANGUAGE], systemPerAppLanguage),
                 themeMode = ThemeMode.fromCode(prefs[Keys.THEME_MODE]),

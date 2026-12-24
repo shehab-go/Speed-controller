@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">تعديل الوضع</string>
     <string name="smart_mode_action_unlock_auto">العودة للتلقائي</string>
     <string name="smart_mode_locked_badge">مقفول</string>
+    <string name="smart_mode_standby_badge">استعداد</string>
+    <string name="smart_mode_standby_title_fmt">الوضع في الاستعداد: %1$s</string>
+    <string name="smart_mode_standby_wifi_only">يُطبّق على Wi-Fi فقط. يمكنك تعديل بيانات الجوال بحرية الآن.</string>
+    <string name="smart_mode_standby_cellular_only">يُطبّق على بيانات الجوال فقط. يمكنك تعديل Wi-Fi بحرية الآن.</string>
+    <string name="smart_mode_scope_hint_all">يقفل السرعة والقواعد على كل من Wi-Fi وبيانات الجوال.</string>
+    <string name="smart_mode_scope_hint_wifi">يُطبّق على Wi-Fi فقط وتبقى بيانات الجوال قابلة للتعديل.</string>
+    <string name="smart_mode_scope_hint_cellular">يُطبّق على بيانات الجوال فقط وتبقى شبكة Wi-Fi قابلة للتعديل.</string>
+    <string name="smart_mode_auto_network_title">التفعيل التلقائي حسب الشبكة</string>
+    <string name="smart_mode_auto_network_desc">تفعيل هذا الوضع تلقائياً عند الاتصال بالشبكة المحددة.</string>
+    <string name="smart_mode_auto_network_off">إيقاف</string>
+    <string name="smart_mode_lock_controls_title">قفل التعديل اليدوي أثناء التفعيل</string>
+    <string name="smart_mode_lock_controls_desc">تعطيل أزرار السرعة وتخصيص التطبيقات على شبكة هذا الوضع حتى العودة للتلقائي.</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">إلغاء</string>
 </resources>

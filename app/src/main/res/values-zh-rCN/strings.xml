@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">编辑模式</string>
     <string name="smart_mode_action_unlock_auto">切回自动</string>
     <string name="smart_mode_locked_badge">已锁定</string>
+    <string name="smart_mode_standby_badge">待机中</string>
+    <string name="smart_mode_standby_title_fmt">%1$s 待机中</string>
+    <string name="smart_mode_standby_wifi_only">仅在 Wi-Fi 生效。你可以自由调整移动数据。</string>
+    <string name="smart_mode_standby_cellular_only">仅在移动数据生效。你可以自由调整 Wi-Fi。</string>
+    <string name="smart_mode_scope_hint_all">锁定 Wi-Fi 和移动数据的速度与规则。</string>
+    <string name="smart_mode_scope_hint_wifi">仅在 Wi-Fi 生效，移动数据保持可编辑。</string>
+    <string name="smart_mode_scope_hint_cellular">仅在移动数据生效，Wi-Fi 保持可编辑。</string>
+    <string name="smart_mode_auto_network_title">按网络自动启用</string>
+    <string name="smart_mode_auto_network_desc">连接到所选网络时自动切换到此模式。</string>
+    <string name="smart_mode_auto_network_off">关闭</string>
+    <string name="smart_mode_lock_controls_title">启用时锁定手动修改</string>
+    <string name="smart_mode_lock_controls_desc">在恢复自动模式前，禁用该模式所属网络上的手动调节。</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">取消</string>
 </resources>

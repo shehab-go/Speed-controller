@@ -1,5 +1,4 @@
-v1.2.1-alpha.8 (Mahalagang update sa katatagan):
-• Mas matatag na VPN sa paglipat ng Wi-Fi ↔ Mobile Data nang walang putol
-• Lock sa smart mode para iwas maling pagbago, 1-tap balik sa Auto
-• Mas matalinong speed-test tips na sumusunod sa aktibong limit
-• Tumpak na 7-araw at background stats, mas mabilis na pagbukas, at mas tipid sa RAM/CPU
+v1.2.1-alpha.9:
+• Scope-aware Smart Modes at Standby: ang mga mode na para lang sa Mobile Data o Wi-Fi ay nagiging Standby sa ibang network at ibinabalik ang manual control
+• Auto-trigger bawat mode (Mobile Data, Wi-Fi, o manual) at toggle para i-lock o payagan ang manual speed controls
+• Pinag-isang opisyal na brand icon sa Status Bar, notifications, Quick Settings tile, at sa app

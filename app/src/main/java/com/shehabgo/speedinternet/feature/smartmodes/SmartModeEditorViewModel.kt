@@ -13,6 +13,7 @@ import com.shehabgo.speedinternet.core.model.AppInfo
 import com.shehabgo.speedinternet.core.model.AppRuleScope
 import com.shehabgo.speedinternet.core.model.LimitPair
 import com.shehabgo.speedinternet.core.model.SmartModeIcon
+import com.shehabgo.speedinternet.core.model.SmartModeNetworkTrigger
 import com.shehabgo.speedinternet.core.model.SmartModeProfile
 import com.shehabgo.speedinternet.core.model.SmartModesConfig
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
@@ -92,7 +93,8 @@ sealed interface SmartModeEditorEvent {
     data class ToggleSchedule(val enabled: Boolean) : SmartModeEditorEvent
     data class UpdateScheduleStart(val minuteOfDay: Int) : SmartModeEditorEvent
     data class UpdateScheduleEnd(val minuteOfDay: Int) : SmartModeEditorEvent
-    data class ToggleAutoCellular(val enabled: Boolean) : SmartModeEditorEvent
+    data class UpdateNetworkTrigger(val trigger: SmartModeNetworkTrigger) : SmartModeEditorEvent
+    data class ToggleLockManualControls(val enabled: Boolean) : SmartModeEditorEvent
     data class SearchChanged(val query: String) : SmartModeEditorEvent
     data class SelectCategoryFilter(val category: AppCategory?, val selectedOnly: Boolean) : SmartModeEditorEvent
     data class ToggleApp(val packageName: String) : SmartModeEditorEvent
@@ -181,7 +183,10 @@ class SmartModeEditorViewModel(
             is SmartModeEditorEvent.UpdateScheduleEnd -> mutateSelected {
                 it.copy(scheduleEndMinute = event.minuteOfDay.coerceIn(0, 1439), isCustomized = true)
             }
-            is SmartModeEditorEvent.ToggleAutoCellular -> toggleAutoCellular(event.enabled)
+            is SmartModeEditorEvent.UpdateNetworkTrigger -> updateNetworkTrigger(event.trigger)
+            is SmartModeEditorEvent.ToggleLockManualControls -> mutateSelected {
+                it.copy(lockManualControls = event.enabled, isCustomized = true)
+            }
             is SmartModeEditorEvent.SearchChanged -> {
                 _uiState.update { it.copy(searchQuery = event.query) }
                 emitSnapshot()
@@ -277,18 +282,27 @@ class SmartModeEditorViewModel(
         emitSnapshot()
     }
 
-    private fun toggleAutoCellular(enabled: Boolean) {
+    private fun updateNetworkTrigger(trigger: SmartModeNetworkTrigger) {
         val selected = currentDraft() ?: return
-        if (enabled) {
-            // Ensure at most one mode triggers automatically on Mobile Data
+        if (trigger != SmartModeNetworkTrigger.NONE) {
+            // Ensure at most one mode triggers automatically per network transport
             for ((id, profile) in draftsById.entries.toList()) {
-                if (id != selected.id && profile.autoTriggerOnCellular) {
-                    draftsById[id] = profile.copy(autoTriggerOnCellular = false, isCustomized = true)
+                if (id != selected.id && profile.networkTrigger == trigger) {
+                    draftsById[id] = profile.copy(networkTrigger = SmartModeNetworkTrigger.NONE, isCustomized = true)
                     dirtyIds.add(id)
                 }
             }
         }
-        draftsById[selected.id] = selected.copy(autoTriggerOnCellular = enabled, isCustomized = true)
+        val nextScope = when {
+            trigger == SmartModeNetworkTrigger.CELLULAR && selected.networkScope == AppRuleScope.ALL -> AppRuleScope.CELLULAR
+            trigger == SmartModeNetworkTrigger.WIFI && selected.networkScope == AppRuleScope.ALL -> AppRuleScope.WIFI
+            else -> selected.networkScope
+        }
+        draftsById[selected.id] = selected.copy(
+            networkTrigger = trigger,
+            networkScope = nextScope,
+            isCustomized = true,
+        )
         dirtyIds.add(selected.id)
         emitSnapshot()
     }

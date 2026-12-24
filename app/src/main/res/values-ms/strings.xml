@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">Edit Mod</string>
     <string name="smart_mode_action_unlock_auto">Kembali ke Auto</string>
     <string name="smart_mode_locked_badge">Dikunci</string>
+    <string name="smart_mode_standby_badge">Siap sedia</string>
+    <string name="smart_mode_standby_title_fmt">%1$s siap sedia</string>
+    <string name="smart_mode_standby_wifi_only">Diguna pada Wi-Fi sahaja. Data mudah alih bebas diubah.</string>
+    <string name="smart_mode_standby_cellular_only">Diguna pada data mudah alih sahaja. Wi-Fi bebas diubah.</string>
+    <string name="smart_mode_scope_hint_all">Mengunci kelajuan dan peraturan pada Wi-Fi dan data mudah alih.</string>
+    <string name="smart_mode_scope_hint_wifi">Diguna pada Wi-Fi sahaja. Data mudah alih boleh diubah.</string>
+    <string name="smart_mode_scope_hint_cellular">Diguna pada data mudah alih sahaja. Wi-Fi boleh diubah.</string>
+    <string name="smart_mode_auto_network_title">Aktif automatik ikut rangkaian</string>
+    <string name="smart_mode_auto_network_desc">Tukar ke mod ini secara automatik apabila bersambung ke rangkaian dipilih.</string>
+    <string name="smart_mode_auto_network_off">Tutup</string>
+    <string name="smart_mode_lock_controls_title">Kunci ubah manual semasa aktif</string>
+    <string name="smart_mode_lock_controls_desc">Nyahaktifkan kawalan pada rangkaian mod ini sehingga kembali ke Auto.</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">Nyahaktifkan</string>
 </resources>

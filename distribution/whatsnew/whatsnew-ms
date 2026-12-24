@@ -1,5 +1,4 @@
-v1.2.1-alpha.8 (Kemas kini kestabilan penting):
-• Penambahbaikan besar kestabilan VPN semasa bertukar Wi-Fi ↔ Data Mudah Alih tanpa terputus
-• Kunci mod pintar elak perubahan manual tersilap dengan 1 ketik kembali ke Auto
-• Cadangan ujian kelajuan lebih bijak yang menghormati had kelajuan aktif anda
-• Statistik 7 hari dan latar belakang tepat, pelancaran lebih pantas dan jimat RAM/CPU
+v1.2.1-alpha.9:
+• Mod Pintar peka rangkaian & Siaga: mod khusus Data Mudah Alih atau Wi-Fi akan berada dalam Siaga pada rangkaian lain dan memulihkan kawalan manual
+• Pencetus automatik setiap mod (Data Mudah Alih, Wi-Fi atau manual) serta togol kunci kawalan manual
+• Ikon jenama rasmi diseragamkan pada bar status, pemberitahuan, jubin Tetapan Pantas dan dalam aplikasi

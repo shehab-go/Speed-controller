@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">মোড সম্পাদনা</string>
     <string name="smart_mode_action_unlock_auto">অটোতে ফিরুন</string>
     <string name="smart_mode_locked_badge">লক</string>
+    <string name="smart_mode_standby_badge">স্ট্যান্ডবাই</string>
+    <string name="smart_mode_standby_title_fmt">%1$s স্ট্যান্ডবাইতে</string>
+    <string name="smart_mode_standby_wifi_only">শুধু Wi-Fi-তে প্রযোজ্য। মোবাইল ডেটা ইচ্ছেমতো পরিবর্তন করতে পারবেন।</string>
+    <string name="smart_mode_standby_cellular_only">শুধু মোবাইল ডেটায় প্রযোজ্য। Wi-Fi ইচ্ছেমতো পরিবর্তন করতে পারবেন।</string>
+    <string name="smart_mode_scope_hint_all">Wi-Fi ও মোবাইল ডেটা উভয় ক্ষেত্রেই গতি ও নিয়ম লক করে।</string>
+    <string name="smart_mode_scope_hint_wifi">শুধু Wi-Fi-তে প্রযোজ্য। মোবাইল ডেটা এডিট করা যাবে।</string>
+    <string name="smart_mode_scope_hint_cellular">শুধু মোবাইল ডেটায় প্রযোজ্য। Wi-Fi এডিট করা যাবে।</string>
+    <string name="smart_mode_auto_network_title">নেটওয়ার্ক অনুযায়ী অটো-চালু</string>
+    <string name="smart_mode_auto_network_desc">নির্বাচিত নেটওয়ার্কে যুক্ত হলে স্বয়ংক্রিয়ভাবে এই মোড চালু হবে।</string>
+    <string name="smart_mode_auto_network_off">বন্ধ</string>
+    <string name="smart_mode_lock_controls_title">চালু থাকলে ম্যানুয়াল পরিবর্তন লক করুন</string>
+    <string name="smart_mode_lock_controls_desc">অটো মোডে না ফেরা পর্যন্ত এই মোডের নেটওয়ার্কে কন্ট্রোল লক থাকবে।</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">বন্ধ করুন</string>
 </resources>

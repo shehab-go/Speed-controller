@@ -639,13 +639,27 @@ fun DashboardScreen(
                     { onOpenSmartModeEditor(null, false) }
                 }
 
+                val standbyDesc = if (uiState.isSmartModeStandby) {
+                    when (uiState.activeModeScope) {
+                        com.shehabgo.speedinternet.core.model.AppRuleScope.WIFI ->
+                            stringResource(R.string.smart_mode_standby_wifi_only)
+                        com.shehabgo.speedinternet.core.model.AppRuleScope.CELLULAR ->
+                            stringResource(R.string.smart_mode_standby_cellular_only)
+                        com.shehabgo.speedinternet.core.model.AppRuleScope.ALL -> null
+                    }
+                } else {
+                    null
+                }
+
                 TactileSpeedStepper(
                     currentDlMbps = bytesPerSecToStepperMbps(uiState.activeLimit.downloadBytesPerSec),
                     preferredUnit = uiState.preferredUnit,
                     onSpeedChange = onApplySpeed,
                     onCustomClick = onOpenCustomSheet,
                     managedProfileBadge = managedBadge,
-                    lockedByModeName = activeModeName,
+                    lockedByModeName = if (uiState.isLockedBySmartMode) activeModeName else null,
+                    standbyModeName = if (uiState.isSmartModeStandby) activeModeName else null,
+                    standbyModeDescription = standbyDesc,
                     onEditLockedMode = onEditLockedMode,
                     onSwitchToAuto = onSwitchToAuto,
                 )
@@ -654,6 +668,7 @@ fun DashboardScreen(
                 SmartScenariosStrip(
                     modes = uiState.smartModes,
                     activeModeId = activeModeKey,
+                    isStandby = uiState.isSmartModeStandby,
                     triggerSource = uiState.activeModeTriggerSource,
                     onSelectAuto = onSwitchToAuto,
                     onSelectMode = onSelectMode,
@@ -796,6 +811,7 @@ fun DashboardScreen(
                         wifiLimit = uiState.editingActiveAppWifiLimit,
                         cellularLimit = uiState.editingActiveAppCellularLimit,
                         currentTransport = uiState.physicalTransport,
+                        lockedScope = uiState.lockedAppScope,
                         unit = uiState.preferredUnit,
                         dlInput = uiState.activeAppDlInput,
                         ulInput = uiState.activeAppUlInput,
@@ -1626,6 +1642,7 @@ private fun SmartConsumptionInsightCard(
 private fun SmartScenariosStrip(
     modes: List<SmartModeProfile>,
     activeModeId: String?,
+    isStandby: Boolean,
     triggerSource: SmartModeTriggerSource,
     onSelectAuto: () -> Unit,
     onSelectMode: (String) -> Unit,
@@ -1682,14 +1699,26 @@ private fun SmartScenariosStrip(
 
         for (profile in modes) {
             val isSelected = activeModeId == profile.id
+            val isSelectedStandby = isSelected && isStandby
             val baseLabel = smartModeDisplayName(profile)
-            val triggerDot = if (isSelected && triggerSource != SmartModeTriggerSource.MANUAL) " •" else ""
+            val triggerSuffix = if (isSelected && triggerSource != SmartModeTriggerSource.MANUAL) " •" else ""
+            val standbySuffix = if (isSelectedStandby) " (${stringResource(R.string.smart_mode_standby_badge)})" else ""
+            val pillBg = when {
+                isSelected && !isSelectedStandby -> scheme.primary
+                isSelectedStandby -> scheme.primaryContainer
+                else -> scheme.surface
+            }
+            val pillContent = when {
+                isSelected && !isSelectedStandby -> scheme.onPrimary
+                isSelectedStandby -> scheme.accentForeground
+                else -> scheme.onSurface
+            }
             Surface(
                 shape = CircleShape,
-                color = if (isSelected) scheme.primary else scheme.surface,
+                color = pillBg,
                 modifier = Modifier
                     .shadow(
-                        elevation = if (isSelected) 4.dp else 2.dp,
+                        elevation = if (isSelected && !isSelectedStandby) 4.dp else 2.dp,
                         shape = CircleShape,
                         ambientColor = scheme.cardShadowColor(),
                         spotColor = scheme.cardShadowColor(),
@@ -1715,14 +1744,14 @@ private fun SmartScenariosStrip(
                     Icon(
                         painter = painterResource(profile.icon.toDrawableRes()),
                         contentDescription = null,
-                        tint = if (isSelected) scheme.onPrimary else scheme.accentForeground,
+                        tint = if (isSelected && !isSelectedStandby) scheme.onPrimary else scheme.accentForeground,
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = "$baseLabel$triggerDot",
+                        text = "$baseLabel$triggerSuffix$standbySuffix",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = if (isSelected) scheme.onPrimary else scheme.onSurface,
+                        color = pillContent,
                         maxLines = 1,
                     )
                 }

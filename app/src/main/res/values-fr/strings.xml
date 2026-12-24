@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">Modifier le mode</string>
     <string name="smart_mode_action_unlock_auto">Passer en Auto</string>
     <string name="smart_mode_locked_badge">Verrouillé</string>
+    <string name="smart_mode_standby_badge">En veille</string>
+    <string name="smart_mode_standby_title_fmt">%1$s en veille</string>
+    <string name="smart_mode_standby_wifi_only">Actif en Wi-Fi uniquement. Les données mobiles restent modifiables.</string>
+    <string name="smart_mode_standby_cellular_only">Actif en données mobiles uniquement. Le Wi-Fi reste modifiable.</string>
+    <string name="smart_mode_scope_hint_all">Verrouille le débit et les règles sur Wi-Fi et données mobiles.</string>
+    <string name="smart_mode_scope_hint_wifi">S\'applique uniquement au Wi-Fi. Les données mobiles restent libres.</string>
+    <string name="smart_mode_scope_hint_cellular">S\'applique uniquement aux données mobiles. Le Wi-Fi reste libre.</string>
+    <string name="smart_mode_auto_network_title">Activation auto selon le réseau</string>
+    <string name="smart_mode_auto_network_desc">Active automatiquement ce mode sur le réseau sélectionné.</string>
+    <string name="smart_mode_auto_network_off">Désactivé</string>
+    <string name="smart_mode_lock_controls_title">Verrouiller les réglages manuels</string>
+    <string name="smart_mode_lock_controls_desc">Désactive les contrôles sur le réseau de ce mode jusqu\'au retour en Auto.</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">Désactiver</string>
 </resources>

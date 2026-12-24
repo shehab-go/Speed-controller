@@ -1,5 +1,4 @@
-v1.2.1-alpha.8 (Wichtiges Stabilitätsupdate):
-• Deutlich stabileres VPN beim Wechsel zwischen WLAN und Mobilfunk ohne Aussetzer
-• Sperre für manuelle Änderungen in smarten Modi mit 1-Tipp-Rückkehr zu Auto
-• Genauere Speedtest-Empfehlungen, die deine aktiven Tempolimits beachten
-• Präzise 7-Tage- und Hintergrundstatistiken, schnellerer Start und geringerer RAM-/CPU-Verbrauch
+v1.2.1-alpha.9:
+• Bereichsbezogene Smart-Modi & Standby: Auf Mobilfunk oder Wi-Fi beschränkte Modi pausieren im anderen Netz und geben die manuelle Steuerung frei
+• Flexible Auto-Auslöser je Modus (Mobilfunk, Wi-Fi oder manuell) sowie eigener Schalter für die manuelle Sperre
+• Einheitliches offizielles App-Symbol in Statusleiste, Benachrichtigungen, Schnelleinstellungen und App

@@ -88,22 +88,42 @@ class SpeedInternetApplication : Application() {
                 .collect { transport ->
                     runCatching {
                         val prefs = preferencesRepository.preferencesFlow.first()
+                        val isAutoTriggerOwned = prefs.activeSmartModeId == null ||
+                            prefs.activeModeTriggerSource == SmartModeTriggerSource.CELLULAR ||
+                            prefs.activeModeTriggerSource == SmartModeTriggerSource.WIFI
                         when (transport) {
                             NetworkTransport.CELLULAR -> {
                                 val triggerMode = prefs.smartModesConfig.cellularTriggerMode()
-                                if (triggerMode != null && prefs.activeSmartModeId == null) {
-                                    val installed = installedAppsRepository.loadLaunchableApps().getOrNull().orEmpty()
-                                    val plan = SmartScenarioEngine.buildPlan(
-                                        profile = triggerMode,
-                                        installedApps = installed,
-                                        categorize = AppCategorizer::categorize,
-                                    )
-                                    preferencesRepository.applySmartScenario(plan, SmartModeTriggerSource.CELLULAR)
+                                if (triggerMode != null && isAutoTriggerOwned) {
+                                    if (prefs.activeSmartModeId != triggerMode.id) {
+                                        val installed = installedAppsRepository.loadLaunchableApps().getOrNull().orEmpty()
+                                        val plan = SmartScenarioEngine.buildPlan(
+                                            profile = triggerMode,
+                                            installedApps = installed,
+                                            categorize = AppCategorizer::categorize,
+                                        )
+                                        preferencesRepository.applySmartScenario(plan, SmartModeTriggerSource.CELLULAR)
+                                    }
+                                } else if (prefs.activeSmartModeId != null &&
+                                    prefs.activeModeTriggerSource == SmartModeTriggerSource.WIFI
+                                ) {
+                                    preferencesRepository.restoreAutoPersonalMode()
                                 }
                             }
 
                             NetworkTransport.WIFI -> {
-                                if (prefs.activeSmartModeId != null &&
+                                val triggerMode = prefs.smartModesConfig.wifiTriggerMode()
+                                if (triggerMode != null && isAutoTriggerOwned) {
+                                    if (prefs.activeSmartModeId != triggerMode.id) {
+                                        val installed = installedAppsRepository.loadLaunchableApps().getOrNull().orEmpty()
+                                        val plan = SmartScenarioEngine.buildPlan(
+                                            profile = triggerMode,
+                                            installedApps = installed,
+                                            categorize = AppCategorizer::categorize,
+                                        )
+                                        preferencesRepository.applySmartScenario(plan, SmartModeTriggerSource.WIFI)
+                                    }
+                                } else if (prefs.activeSmartModeId != null &&
                                     prefs.activeModeTriggerSource == SmartModeTriggerSource.CELLULAR
                                 ) {
                                     preferencesRepository.restoreAutoPersonalMode()
@@ -134,6 +154,7 @@ class SpeedInternetApplication : Application() {
                         old.first.activeLimit == new.first.activeLimit &&
                         old.first.networkProfiles == new.first.networkProfiles &&
                         old.first.activeSmartModeId == new.first.activeSmartModeId &&
+                        old.first.baselineActiveLimit == new.first.baselineActiveLimit &&
                         old.first.smartModesConfig == new.first.smartModesConfig &&
                         old.first.appLanguage == new.first.appLanguage &&
                         old.first.preferredUnit == new.first.preferredUnit

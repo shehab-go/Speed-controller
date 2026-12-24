@@ -1,5 +1,4 @@
-v1.2.1-alpha.8 (Atualização importante de estabilidade):
-• Grande melhoria de estabilidade VPN ao alternar entre Wi-Fi e dados móveis sem quedas
-• Bloqueio nos modos inteligentes contra alterações acidentais, com volta ao Auto em 1 toque
-• Dicas de teste de velocidade mais precisas que respeitam seus limites atuais
-• Estatísticas exatas de 7 dias e em segundo plano, início mais rápido e menor uso de memória
+v1.2.1-alpha.9:
+• Modos Inteligentes por rede e espera: modos restritos a dados móveis ou Wi-Fi ficam em espera na outra rede e liberam o controle manual
+• Gatilhos automáticos por modo (dados móveis, Wi-Fi ou manual) e opção para travar ajustes manuais
+• Ícone oficial unificado na barra de status, notificações, bloco de Configurações Rápidas e no app

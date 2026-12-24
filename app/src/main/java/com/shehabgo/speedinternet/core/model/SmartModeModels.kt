@@ -25,6 +25,16 @@ enum class SmartModeIcon(val code: String) {
 }
 
 /**
+ * Optional network condition that automatically arms and activates a Smart Mode
+ * when the device connects to that specific transport.
+ */
+enum class SmartModeNetworkTrigger {
+    NONE,
+    CELLULAR,
+    WIFI,
+}
+
+/**
  * Tracks how the currently active Smart Mode was activated so automation
  * never overrides an explicit manual choice by the user.
  */
@@ -32,6 +42,7 @@ enum class SmartModeTriggerSource {
     MANUAL,
     SCHEDULE,
     CELLULAR,
+    WIFI,
     ;
 
     companion object {
@@ -62,14 +73,21 @@ data class SmartModeProfile(
     val scheduleEnabled: Boolean = false,
     val scheduleStartMinute: Int = 0,
     val scheduleEndMinute: Int = 7 * 60,
-    val autoTriggerOnCellular: Boolean = false,
+    val networkTrigger: SmartModeNetworkTrigger = SmartModeNetworkTrigger.NONE,
+    val lockManualControls: Boolean = true,
     val isCustomized: Boolean = false,
 ) {
     val isCustomMode: Boolean
         get() = builtInScenario == null
 
+    val autoTriggerOnCellular: Boolean
+        get() = networkTrigger == SmartModeNetworkTrigger.CELLULAR
+
+    val autoTriggerOnWifi: Boolean
+        get() = networkTrigger == SmartModeNetworkTrigger.WIFI
+
     val hasAutomation: Boolean
-        get() = scheduleEnabled || autoTriggerOnCellular
+        get() = scheduleEnabled || networkTrigger != SmartModeNetworkTrigger.NONE
 
     companion object {
         const val MAX_CUSTOM_MODES = 3
@@ -105,18 +123,28 @@ data class SmartModesConfig(
         get() = allModes().any { it.scheduleEnabled }
 
     fun cellularTriggerMode(): SmartModeProfile? =
-        allModes().firstOrNull { it.autoTriggerOnCellular }
+        allModes().firstOrNull { it.networkTrigger == SmartModeNetworkTrigger.CELLULAR }
+
+    fun wifiTriggerMode(): SmartModeProfile? =
+        allModes().firstOrNull { it.networkTrigger == SmartModeNetworkTrigger.WIFI }
+
+    fun triggerModeFor(transport: NetworkTransport): SmartModeProfile? = when (transport) {
+        NetworkTransport.CELLULAR -> cellularTriggerMode()
+        NetworkTransport.WIFI -> wifiTriggerMode()
+        NetworkTransport.OTHER, NetworkTransport.NONE -> null
+    }
 }
 
 /**
  * Pure Kotlin lossless codec for DataStore persistence (no org.json dependency
  * so local JVM unit tests execute directly without Robolectric).
  *
- * Record format (16 pipe-delimited fields):
- * id|scenario|encodedName|icon|gDl|gUl|preset|dDl|dUl|useCustom|scope|videoSaver|schedOn|startMin|endMin|autoCell|isCust|encodedApps
+ * Record format (19 pipe-delimited fields; backward-compatible with legacy 18-field records):
+ * id|scenario|encodedName|icon|gDl|gUl|preset|dDl|dUl|useCustom|scope|videoSaver|schedOn|startMin|endMin|networkTrigger|isCust|encodedApps|lockControls
  */
 object SmartModesCodec {
-    private const val FIELD_COUNT = 18
+    private const val LEGACY_FIELD_COUNT = 18
+    private const val FIELD_COUNT = 19
 
     fun encode(config: SmartModesConfig): Set<String> {
         val records = LinkedHashSet<String>()
@@ -173,15 +201,20 @@ object SmartModesCodec {
             if (profile.scheduleEnabled) "1" else "0",
             profile.scheduleStartMinute.coerceIn(0, 1439).toString(),
             profile.scheduleEndMinute.coerceIn(0, 1439).toString(),
-            if (profile.autoTriggerOnCellular) "1" else "0",
+            when (profile.networkTrigger) {
+                SmartModeNetworkTrigger.NONE -> "0"
+                SmartModeNetworkTrigger.CELLULAR -> "CELLULAR"
+                SmartModeNetworkTrigger.WIFI -> "WIFI"
+            },
             if (profile.isCustomized) "1" else "0",
             encodedApps,
+            if (profile.lockManualControls) "1" else "0",
         ).joinToString("|")
     }
 
     internal fun decodeProfile(raw: String): SmartModeProfile? {
         val parts = raw.split('|')
-        if (parts.size != FIELD_COUNT) return null
+        if (parts.size != LEGACY_FIELD_COUNT && parts.size != FIELD_COUNT) return null
         val id = percentDecode(parts[0])
         if (id.isBlank()) return null
         val scenario = parts[1].takeIf { it.isNotEmpty() }?.let { rawScenario ->
@@ -200,8 +233,13 @@ object SmartModesCodec {
         val scheduleEnabled = parts[12] == "1"
         val startMin = parts[13].toIntOrNull()?.coerceIn(0, 1439) ?: 0
         val endMin = parts[14].toIntOrNull()?.coerceIn(0, 1439) ?: (7 * 60)
-        val autoCellular = parts[15] == "1"
+        val networkTrigger = when (parts[15].uppercase()) {
+            "1", "CELLULAR" -> SmartModeNetworkTrigger.CELLULAR
+            "WIFI" -> SmartModeNetworkTrigger.WIFI
+            else -> SmartModeNetworkTrigger.NONE
+        }
         val isCustomized = parts[16] == "1"
+        val lockManualControls = parts.getOrNull(18)?.let { it == "1" } ?: true
         val overrides = LinkedHashMap<String, LimitPair>()
         if (parts[17].isNotEmpty()) {
             for (token in parts[17].split(';')) {
@@ -233,7 +271,8 @@ object SmartModesCodec {
             scheduleEnabled = scheduleEnabled,
             scheduleStartMinute = startMin,
             scheduleEndMinute = endMin,
-            autoTriggerOnCellular = autoCellular,
+            networkTrigger = networkTrigger,
+            lockManualControls = lockManualControls,
             isCustomized = isCustomized,
         )
     }

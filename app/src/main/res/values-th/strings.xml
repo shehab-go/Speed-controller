@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">แก้ไขโหมด</string>
     <string name="smart_mode_action_unlock_auto">กลับเป็นอัตโนมัติ</string>
     <string name="smart_mode_locked_badge">ล็อก</string>
+    <string name="smart_mode_standby_badge">สแตนด์บาย</string>
+    <string name="smart_mode_standby_title_fmt">%1$s อยู่ในโหมดสแตนด์บาย</string>
+    <string name="smart_mode_standby_wifi_only">ใช้เฉพาะ Wi-Fi คุณปรับข้อมูลมือถือได้อย่างอิสระ</string>
+    <string name="smart_mode_standby_cellular_only">ใช้เฉพาะข้อมูลมือถือ คุณปรับ Wi-Fi ได้อย่างอิสระ</string>
+    <string name="smart_mode_scope_hint_all">ล็อกความเร็วและกฎทั้ง Wi-Fi และข้อมูลมือถือ</string>
+    <string name="smart_mode_scope_hint_wifi">ใช้เฉพาะ Wi-Fi ข้อมูลมือถือยังแก้ไขได้</string>
+    <string name="smart_mode_scope_hint_cellular">ใช้เฉพาะข้อมูลมือถือ Wi-Fi ยังแก้ไขได้</string>
+    <string name="smart_mode_auto_network_title">เปิดอัตโนมัติตามเครือข่าย</string>
+    <string name="smart_mode_auto_network_desc">สลับเป็นโหมดนี้อัตโนมัติเมื่อเชื่อมต่อเครือข่ายที่เลือก</string>
+    <string name="smart_mode_auto_network_off">ปิด</string>
+    <string name="smart_mode_lock_controls_title">ล็อกการแก้ไขเองขณะเปิดใช้</string>
+    <string name="smart_mode_lock_controls_desc">ปิดปุ่มปรับความเร็วบนเครือข่ายของโหมดนี้จนกว่าจะกลับสู่โหมดอัตโนมัติ</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">ปิดใช้งาน</string>
 </resources>

@@ -446,16 +446,17 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 nativeEngine = engine
                 engine.setSessionUidTrackingEnabled(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
                 val perAppOverrides = buildPerAppOverrides(prefs, transport)
+                val effectiveQuic = SmartModePolicy.resolveEffectiveVideoSaver(prefs, transport)
                 lastAppliedEngineLimitsKey = AppliedEngineLimitsKey(
                     downloadBps = effectiveLimit.downloadBytesPerSec,
                     uploadBps = effectiveLimit.uploadBytesPerSec,
-                    blockQuicUdp443 = prefs.blockQuicUdp443,
+                    blockQuicUdp443 = effectiveQuic,
                     perAppOverrides = perAppOverrides,
                 )
                 engine.updateLimits(
                     globalDownloadBps = effectiveLimit.downloadBytesPerSec,
                     globalUploadBps = effectiveLimit.uploadBytesPerSec,
-                    blockQuicUdp443 = prefs.blockQuicUdp443,
+                    blockQuicUdp443 = effectiveQuic,
                     perAppOverrides = perAppOverrides,
                 )
 
@@ -529,7 +530,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             ) { prefs, snapshot -> prefs to snapshot }
                 .collect { (prefs, snapshot) ->
                     val transport = snapshot.transport
-                    if (SmartModePolicy.isModeLockActive(prefs) ||
+                    if (SmartModePolicy.isModeEnforcedOn(prefs, transport) ||
                         (lastObservedLimit != null && lastObservedLimit != prefs.activeLimit)
                     ) {
                         isTemporaryUnlimited = false
@@ -596,10 +597,11 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                     currentBudgetStatus = nextBudget
                     VpnStateHolder.setDataBudgetStatus(nextBudget)
                     val perAppOverrides = buildPerAppOverrides(prefs, transport)
+                    val effectiveQuic = SmartModePolicy.resolveEffectiveVideoSaver(prefs, transport)
                     val nextLimitsKey = AppliedEngineLimitsKey(
                         downloadBps = effective.downloadBytesPerSec,
                         uploadBps = effective.uploadBytesPerSec,
-                        blockQuicUdp443 = prefs.blockQuicUdp443,
+                        blockQuicUdp443 = effectiveQuic,
                         perAppOverrides = perAppOverrides,
                     )
                     if (nextLimitsKey != lastAppliedEngineLimitsKey) {
@@ -607,7 +609,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                         nativeEngine?.updateLimits(
                             globalDownloadBps = effective.downloadBytesPerSec,
                             globalUploadBps = effective.uploadBytesPerSec,
-                            blockQuicUdp443 = prefs.blockQuicUdp443,
+                            blockQuicUdp443 = effectiveQuic,
                             perAppOverrides = perAppOverrides,
                         )
                     }
@@ -671,16 +673,17 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             latestEffectiveLimit = effective
             latestPrefs = prefs
             val perAppOverrides = buildPerAppOverrides(prefs, transport)
+            val effectiveQuic = SmartModePolicy.resolveEffectiveVideoSaver(prefs, transport)
             lastAppliedEngineLimitsKey = AppliedEngineLimitsKey(
                 downloadBps = effective.downloadBytesPerSec,
                 uploadBps = effective.uploadBytesPerSec,
-                blockQuicUdp443 = prefs.blockQuicUdp443,
+                blockQuicUdp443 = effectiveQuic,
                 perAppOverrides = perAppOverrides,
             )
             engine.updateLimits(
                 globalDownloadBps = effective.downloadBytesPerSec,
                 globalUploadBps = effective.uploadBytesPerSec,
-                blockQuicUdp443 = prefs.blockQuicUdp443,
+                blockQuicUdp443 = effectiveQuic,
                 perAppOverrides = perAppOverrides,
             )
 
@@ -1033,7 +1036,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         prefs: AppPreferences,
         transport: NetworkTransport,
     ): SpeedLimitConfig {
-        val lockedByMode = SmartModePolicy.isModeLockActive(prefs)
+        val lockedByMode = SmartModePolicy.isModeEnforcedOn(prefs, transport)
         if (!lockedByMode && isTemporaryUnlimited) {
             return SpeedLimitConfig(
                 downloadBytesPerSec = 0L,
@@ -1117,16 +1120,17 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             val steppedLimit = resolveEffectiveLimit(prefs, transport)
             latestEffectiveLimit = steppedLimit
             val perAppOverrides = buildPerAppOverrides(prefs, transport)
+            val effectiveQuic = SmartModePolicy.resolveEffectiveVideoSaver(prefs, transport)
             lastAppliedEngineLimitsKey = AppliedEngineLimitsKey(
                 downloadBps = steppedLimit.downloadBytesPerSec,
                 uploadBps = steppedLimit.uploadBytesPerSec,
-                blockQuicUdp443 = prefs.blockQuicUdp443,
+                blockQuicUdp443 = effectiveQuic,
                 perAppOverrides = perAppOverrides,
             )
             engine.updateLimits(
                 globalDownloadBps = steppedLimit.downloadBytesPerSec,
                 globalUploadBps = steppedLimit.uploadBytesPerSec,
-                blockQuicUdp443 = prefs.blockQuicUdp443,
+                blockQuicUdp443 = effectiveQuic,
                 perAppOverrides = perAppOverrides,
             )
             VpnStateHolder.updateActiveConnectedLimits(
@@ -1167,7 +1171,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             SpeedFormatter.formatBytes(status.budgetBytes),
         )
         val builder = NotificationCompat.Builder(this, BUDGET_ALERT_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_bolt)
+            .setSmallIcon(R.drawable.ic_speed)
             .setContentTitle(title)
             .setContentText(body)
             .setContentIntent(openAppPendingIntent)
@@ -1208,11 +1212,11 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             sessionMutex.withLock {
                 if (isStopping || nativeEngine == null) return@withLock
                 val prefs = app.preferencesRepository.preferencesFlow.first()
-                if (SmartModePolicy.isModeLockActive(prefs)) {
+                val transport = networkMonitor.currentPhysicalTransport()
+                if (SmartModePolicy.isModeEnforcedOn(prefs, transport)) {
                     // Never allow temporary unlock to bypass an active Smart Mode lock
                     return@withLock
                 }
-                val transport = networkMonitor.currentPhysicalTransport()
                 val currentEffective = resolveEffectiveLimit(prefs, transport)
                 val isCurrentlyUnlimited = currentEffective.downloadBytesPerSec == 0L && currentEffective.uploadBytesPerSec == 0L
 
@@ -1228,16 +1232,17 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 latestEffectiveLimit = newEffective
                 latestPrefs = prefs
                 val perAppOverrides = buildPerAppOverrides(prefs, transport)
+                val effectiveQuic = SmartModePolicy.resolveEffectiveVideoSaver(prefs, transport)
                 lastAppliedEngineLimitsKey = AppliedEngineLimitsKey(
                     downloadBps = newEffective.downloadBytesPerSec,
                     uploadBps = newEffective.uploadBytesPerSec,
-                    blockQuicUdp443 = prefs.blockQuicUdp443,
+                    blockQuicUdp443 = effectiveQuic,
                     perAppOverrides = perAppOverrides,
                 )
                 nativeEngine?.updateLimits(
                     globalDownloadBps = newEffective.downloadBytesPerSec,
                     globalUploadBps = newEffective.uploadBytesPerSec,
-                    blockQuicUdp443 = prefs.blockQuicUdp443,
+                    blockQuicUdp443 = effectiveQuic,
                     perAppOverrides = perAppOverrides,
                 )
                 VpnStateHolder.updateActiveConnectedLimits(
@@ -1472,7 +1477,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         val dlText = SpeedFormatter.formatRate(limit.downloadBytesPerSec, prefs.preferredUnit, unlimited, blocked)
         val ulText = SpeedFormatter.formatRate(limit.uploadBytesPerSec, prefs.preferredUnit, unlimited, blocked)
 
-        val lockedByMode = SmartModePolicy.isModeLockActive(prefs)
+        val lockedByMode = SmartModePolicy.isModeEnforcedOn(prefs, VpnStateHolder.physicalTransport.value)
         val isCurrentlyUnlimited = limit.downloadBytesPerSec == 0L && limit.uploadBytesPerSec == 0L
         val isCurrentlyBlocked = limit.isBlocked
         val toggleActionTitle = if (lockedByMode) {

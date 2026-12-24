@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">मोड बदलें</string>
     <string name="smart_mode_action_unlock_auto">ऑटो पर जाएँ</string>
     <string name="smart_mode_locked_badge">लॉक</string>
+    <string name="smart_mode_standby_badge">स्टैंडबाय</string>
+    <string name="smart_mode_standby_title_fmt">%1$s स्टैंडबाय पर</string>
+    <string name="smart_mode_standby_wifi_only">केवल Wi-Fi पर लागू। आप मोबाइल डेटा को आज़ादी से बदल सकते हैं।</string>
+    <string name="smart_mode_standby_cellular_only">केवल मोबाइल डेटा पर लागू। आप Wi-Fi को आज़ादी से बदल सकते हैं।</string>
+    <string name="smart_mode_scope_hint_all">Wi-Fi और मोबाइल डेटा दोनों पर गति और नियम लॉक करता है।</string>
+    <string name="smart_mode_scope_hint_wifi">केवल Wi-Fi पर लागू। मोबाइल डेटा बदला जा सकता है।</string>
+    <string name="smart_mode_scope_hint_cellular">केवल मोबाइल डेटा पर लागू। Wi-Fi बदला जा सकता है।</string>
+    <string name="smart_mode_auto_network_title">नेटवर्क पर ऑटो-सक्रिय करें</string>
+    <string name="smart_mode_auto_network_desc">चुने गए नेटवर्क से जुड़ने पर अपने-आप यह मोड चालू होगा।</string>
+    <string name="smart_mode_auto_network_off">बंद</string>
+    <string name="smart_mode_lock_controls_title">सक्रिय रहने पर मैन्युअल बदलाव लॉक करें</string>
+    <string name="smart_mode_lock_controls_desc">ऑटो पर लौटने तक इस मोड के नेटवर्क पर कंट्रोल लॉक रहेंगे।</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">बंद करें</string>
 </resources>

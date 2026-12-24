@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">موڈ ترمیم کریں</string>
     <string name="smart_mode_action_unlock_auto">آٹو پر واپس جائیں</string>
     <string name="smart_mode_locked_badge">لاک</string>
+    <string name="smart_mode_standby_badge">اسٹینڈ بائی</string>
+    <string name="smart_mode_standby_title_fmt">%1$s اسٹینڈ بائی پر</string>
+    <string name="smart_mode_standby_wifi_only">صرف Wi-Fi پر لاگو۔ آپ موبائل ڈیٹا کو آزادانہ بدل سکتے ہیں۔</string>
+    <string name="smart_mode_standby_cellular_only">صرف موبائل ڈیٹا پر لاگو۔ آپ Wi-Fi کو آزادانہ بدل سکتے ہیں۔</string>
+    <string name="smart_mode_scope_hint_all">Wi-Fi اور موبائل ڈیٹا دونوں پر رفتار اور اصول لاک کرتا ہے۔</string>
+    <string name="smart_mode_scope_hint_wifi">صرف Wi-Fi پر لاگو۔ موبائل ڈیٹا قابلِ ترمیم رہتا ہے۔</string>
+    <string name="smart_mode_scope_hint_cellular">صرف موبائل ڈیٹا پر لاگو۔ Wi-Fi قابلِ ترمیم رہتا ہے۔</string>
+    <string name="smart_mode_auto_network_title">نیٹ ورک کے مطابق خودکار فعّال</string>
+    <string name="smart_mode_auto_network_desc">منتخب نیٹ ورک سے جڑنے پر یہ موڈ خودکار طور پر فعال ہو گا۔</string>
+    <string name="smart_mode_auto_network_off">بند</string>
+    <string name="smart_mode_lock_controls_title">فعال ہونے پر دستی ترمیم لاک کریں</string>
+    <string name="smart_mode_lock_controls_desc">آٹو پر واپس جانے تک اس موڈ کے نیٹ ورک کے کنٹرول بند رہیں گے۔</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">بند کریں</string>
 </resources>

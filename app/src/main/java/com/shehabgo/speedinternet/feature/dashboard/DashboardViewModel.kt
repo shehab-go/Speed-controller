@@ -247,12 +247,13 @@ sealed interface DashboardUiState {
         val smartModes: List<SmartModeProfile> = emptyList(),
         val activeModeId: String? = null,
         val activeModeTriggerSource: SmartModeTriggerSource = SmartModeTriggerSource.MANUAL,
+        val activeModeScope: AppRuleScope = AppRuleScope.ALL,
+        val isLockedBySmartMode: Boolean = false,
+        val isSmartModeStandby: Boolean = false,
+        val lockedAppScope: AppRuleScope? = null,
         val dataBudgetStatus: DataBudgetStatus = DataBudgetStatus(),
         val weeklyTopApps: List<WeeklyAppUsage> = emptyList(),
-    ) : DashboardUiState {
-        val isLockedBySmartMode: Boolean
-            get() = activeModeId != null || activeScenario != null
-    }
+    ) : DashboardUiState
 }
 
 sealed interface DashboardEvent {
@@ -410,7 +411,11 @@ class DashboardViewModel(
         } else {
             0L
         }
-        val isLockedBySmartMode = SmartModePolicy.isModeLockActive(prefs)
+        val activeProfile = SmartModePolicy.activeModeProfile(prefs)
+        val isLockedBySmartMode = SmartModePolicy.isModeEnforcedOn(prefs, transport)
+        val isSmartModeStandby = SmartModePolicy.isModeInStandby(prefs, transport)
+        val activeModeScope = activeProfile?.networkScope ?: AppRuleScope.ALL
+        val lockedAppScope = SmartModePolicy.lockedScope(prefs)
         val activeLimit = if (connState is VpnConnectionState.Connected) {
             SpeedLimitConfig(
                 downloadBytesPerSec = connState.activeDownloadLimitBytesPerSec,
@@ -486,6 +491,7 @@ class DashboardViewModel(
             if (!pkg.isNullOrBlank()) descriptorsByPkg[pkg] = desc
         }
 
+        val effectiveVideoSaver = SmartModePolicy.resolveEffectiveVideoSaver(prefs, transport)
         val smartInsight = if (connState.isActive && supportsLiveAppTraffic) {
             SmartConsumptionAnalyzer.analyzeSession(
                 samples = snapshot.activeUidTraffic,
@@ -493,7 +499,7 @@ class DashboardViewModel(
                 screenOffDrains = screenOffDrains,
                 perAppLimits = effectivePerApp,
                 transport = transport,
-                blockQuicUdp443 = prefs.blockQuicUdp443,
+                blockQuicUdp443 = effectiveVideoSaver,
                 totalSessionDownloadBytes = snapshot.totalDownloadedBytes,
                 dismissedIds = draft.dismissedInsightIds,
                 globalLimit = activeLimit,
@@ -568,7 +574,7 @@ class DashboardViewModel(
             presets = SpeedPreset.defaults,
             elapsedMs = elapsed,
             usePerNetworkProfiles = prefs.networkProfiles.usePerNetworkProfiles,
-            blockQuicUdp443 = prefs.blockQuicUdp443,
+            blockQuicUdp443 = effectiveVideoSaver,
             isVideoSaverDismissed = prefs.isVideoSaverDismissed,
             isCustomSheetOpen = !isLockedBySmartMode && draft.isCustomSheetOpen,
             isDisclosureDialogOpen = false,
@@ -590,6 +596,10 @@ class DashboardViewModel(
             smartModes = prefs.smartModesConfig.allModes(),
             activeModeId = prefs.activeSmartModeId,
             activeModeTriggerSource = prefs.activeModeTriggerSource,
+            activeModeScope = activeModeScope,
+            isLockedBySmartMode = isLockedBySmartMode,
+            isSmartModeStandby = isSmartModeStandby,
+            lockedAppScope = lockedAppScope,
             dataBudgetStatus = effectiveBudgetStatus,
             weeklyTopApps = weeklyTopApps,
         )
@@ -661,12 +671,15 @@ class DashboardViewModel(
                 }
             }
             is DashboardEvent.OnSetActiveAppSpeedSelection -> {
-                if (isCurrentlyLockedBySmartMode()) return
+                val content = uiState.value as? DashboardUiState.Content ?: return
+                if (content.isLockedBySmartMode) return
+                val effectiveScope = resolveUnlockedScope(event.scope, content.lockedAppScope) ?: return
                 viewModelScope.launch {
                     preferencesRepository.setPerAppLimit(
                         packageName = event.packageName,
                         limit = event.selection.toLimitPair(),
-                        scope = event.scope,
+                        scope = effectiveScope,
+                        preserveActiveSmartMode = content.isSmartModeStandby,
                     )
                 }
             }
@@ -685,16 +698,28 @@ class DashboardViewModel(
             }
 
             DashboardEvent.OnEnableVideoSaver -> {
-                if (isCurrentlyLockedBySmartMode()) return
+                val content = uiState.value as? DashboardUiState.Content ?: return
+                if (content.isLockedBySmartMode) return
                 viewModelScope.launch {
-                    runCatching { preferencesRepository.setBlockQuicUdp443(true) }
+                    runCatching {
+                        preferencesRepository.setBlockQuicUdp443(
+                            enabled = true,
+                            preserveActiveSmartMode = content.isSmartModeStandby,
+                        )
+                    }
                 }
             }
 
             DashboardEvent.OnDisableVideoSaver -> {
-                if (isCurrentlyLockedBySmartMode()) return
+                val content = uiState.value as? DashboardUiState.Content ?: return
+                if (content.isLockedBySmartMode) return
                 viewModelScope.launch {
-                    runCatching { preferencesRepository.setBlockQuicUdp443(false) }
+                    runCatching {
+                        preferencesRepository.setBlockQuicUdp443(
+                            enabled = false,
+                            preserveActiveSmartMode = content.isSmartModeStandby,
+                        )
+                    }
                 }
             }
 
@@ -709,7 +734,9 @@ class DashboardViewModel(
             }
 
             is DashboardEvent.OnApplySmartInsightLimit -> {
-                if (isCurrentlyLockedBySmartMode()) return
+                val content = uiState.value as? DashboardUiState.Content ?: return
+                if (content.isLockedBySmartMode) return
+                val effectiveScope = resolveUnlockedScope(AppRuleScope.ALL, content.lockedAppScope) ?: return
                 val dlBps = mbpsToBytesPerSec(event.dlMbps)
                 val ulBps = mbpsToBytesPerSec(event.ulMbps)
                 viewModelScope.launch {
@@ -717,6 +744,8 @@ class DashboardViewModel(
                         preferencesRepository.setPerAppLimit(
                             packageName = event.packageName,
                             limit = LimitPair(dlBps, ulBps),
+                            scope = effectiveScope,
+                            preserveActiveSmartMode = content.isSmartModeStandby,
                         )
                     }.onFailure {
                         draftState.update { it.copy(persistenceError = true) }
@@ -725,12 +754,16 @@ class DashboardViewModel(
             }
 
             is DashboardEvent.OnBlockSmartInsightApp -> {
-                if (isCurrentlyLockedBySmartMode()) return
+                val content = uiState.value as? DashboardUiState.Content ?: return
+                if (content.isLockedBySmartMode) return
+                val effectiveScope = resolveUnlockedScope(AppRuleScope.ALL, content.lockedAppScope) ?: return
                 viewModelScope.launch {
                     runCatching {
                         preferencesRepository.setPerAppLimit(
                             packageName = event.packageName,
                             limit = LimitPair(SpeedUnit.BLOCKED, SpeedUnit.BLOCKED),
+                            scope = effectiveScope,
+                            preserveActiveSmartMode = content.isSmartModeStandby,
                         )
                     }.onFailure {
                         draftState.update { it.copy(persistenceError = true) }
@@ -833,16 +866,32 @@ class DashboardViewModel(
         )
     }
 
+    private fun resolveUnlockedScope(
+        requested: AppRuleScope,
+        lockedScope: AppRuleScope?,
+    ): AppRuleScope? = when (lockedScope) {
+        null -> requested
+        AppRuleScope.ALL -> null
+        AppRuleScope.WIFI -> when (requested) {
+            AppRuleScope.WIFI -> null
+            AppRuleScope.ALL, AppRuleScope.CELLULAR -> AppRuleScope.CELLULAR
+        }
+        AppRuleScope.CELLULAR -> when (requested) {
+            AppRuleScope.CELLULAR -> null
+            AppRuleScope.ALL, AppRuleScope.WIFI -> AppRuleScope.WIFI
+        }
+    }
+
     private fun persistLimit(limitConfig: SpeedLimitConfig) {
         viewModelScope.launch {
             runCatching {
                 val currentPrefs = preferencesRepository.preferencesFlow.first()
-                if (SmartModePolicy.isModeLockActive(currentPrefs)) {
+                val transport = vpnStateHolder.physicalTransport.value
+                if (SmartModePolicy.isModeEnforcedOn(currentPrefs, transport)) {
                     // Race-proof guard: never allow manual speed writes to override an active Smart Mode
                     return@launch
                 }
                 if (currentPrefs.networkProfiles.usePerNetworkProfiles) {
-                    val transport = vpnStateHolder.physicalTransport.value
                     val updatedProfiles = when (transport) {
                         NetworkTransport.WIFI -> currentPrefs.networkProfiles.copy(wifiLimit = limitConfig)
                         NetworkTransport.CELLULAR -> currentPrefs.networkProfiles.copy(cellularLimit = limitConfig)
@@ -850,7 +899,12 @@ class DashboardViewModel(
                     }
                     preferencesRepository.updateNetworkProfiles(updatedProfiles)
                 }
-                preferencesRepository.updateActiveLimit(limitConfig)
+                if (SmartModePolicy.isModeInStandby(currentPrefs, transport)) {
+                    // Keep the armed Smart Mode for the other network intact while editing this network
+                    preferencesRepository.updatePersonalLimitPreservingMode(limitConfig)
+                } else {
+                    preferencesRepository.updateActiveLimit(limitConfig)
+                }
                 if (!speedTestState.value.isRunning && speedTestState.value.phase == SpeedTestPhase.COMPLETED) {
                     speedTestState.value = SpeedTestState()
                 }
@@ -950,6 +1004,7 @@ class DashboardViewModel(
             downloadBytesPerSec = unit.toBytesPerSec(dlVal),
             uploadBytesPerSec = unit.toBytesPerSec(ulVal),
         )
+        val effectiveScope = resolveUnlockedScope(scope, currentState.lockedAppScope) ?: return
         draftState.update {
             it.copy(
                 editingActiveApp = null,
@@ -959,7 +1014,12 @@ class DashboardViewModel(
             )
         }
         viewModelScope.launch {
-            preferencesRepository.setPerAppLimit(pkg, pair, scope)
+            preferencesRepository.setPerAppLimit(
+                packageName = pkg,
+                limit = pair,
+                scope = effectiveScope,
+                preserveActiveSmartMode = currentState.isSmartModeStandby,
+            )
         }
     }
 

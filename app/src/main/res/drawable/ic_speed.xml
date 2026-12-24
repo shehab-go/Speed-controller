@@ -1,31 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Outer 240-degree gauge arc with round terminals -->
+
+    <!-- Outer 256-degree bold speedometer arc (matches ic_launcher_foreground) -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M5.64,17.66 A8.5,8.5 0 1,1 18.36,17.66"
-        android:strokeWidth="2"
-        android:strokeColor="#FFFFFFFF"
+        android:pathData="M 4.95,19.22 A 8.94,8.94 0 1,1 19.05,19.22"
+        android:strokeWidth="2.26"
+        android:strokeColor="#FFFFFF"
         android:strokeLineCap="round" />
-    <!-- Calibration ticks -->
+
+    <!-- Inner concentric translucent arc (left segment) -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M12,4.5 L12,6.5 M6.34,7.34 L7.76,8.76 M17.66,7.34 L16.24,8.76"
-        android:strokeWidth="1.8"
-        android:strokeColor="#FFFFFFFF"
+        android:pathData="M 6.58,17.10 A 6.39,6.39 0 0,1 15.57,8.42"
+        android:strokeWidth="0.92"
+        android:strokeAlpha="0.45"
+        android:strokeColor="#FFFFFF"
         android:strokeLineCap="round" />
-    <!-- Center Hub -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M12,13.5 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
-    <!-- Speed Indicator Needle (accelerating toward top-right) -->
+
+    <!-- Inner concentric translucent arc (right segment after needle gap) -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M12,13.5 L16.2,9.3"
-        android:strokeWidth="2.2"
-        android:strokeColor="#FFFFFFFF"
+        android:pathData="M 17.64,10.72 A 6.39,6.39 0 0,1 17.42,17.10"
+        android:strokeWidth="0.92"
+        android:strokeAlpha="0.45"
+        android:strokeColor="#FFFFFF"
         android:strokeLineCap="round" />
+
+    <!-- Tapered triangular speedometer needle pointing upper-right -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 12.78,14.59 L 17.86,8.88 A 0.34,0.34 0 0,0 17.42,8.39 L 11.22,12.85 Z" />
+
+    <!-- Circular center hub -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 10.03,13.72 A 1.97,1.97 0 1,0 13.97,13.72 A 1.97,1.97 0 1,0 10.03,13.72 Z" />
+
 </vector>

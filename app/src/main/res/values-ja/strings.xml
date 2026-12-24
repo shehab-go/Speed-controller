@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">モード編集</string>
     <string name="smart_mode_action_unlock_auto">自動に戻す</string>
     <string name="smart_mode_locked_badge">ロック</string>
+    <string name="smart_mode_standby_badge">待機中</string>
+    <string name="smart_mode_standby_title_fmt">%1$s（待機中）</string>
+    <string name="smart_mode_standby_wifi_only">Wi-Fi のみ適用。モバイルデータは自由に調整できます。</string>
+    <string name="smart_mode_standby_cellular_only">モバイルデータのみ適用。Wi-Fi は自由に調整できます。</string>
+    <string name="smart_mode_scope_hint_all">Wi-Fi とモバイルデータの両方で速度とルールをロックします。</string>
+    <string name="smart_mode_scope_hint_wifi">Wi-Fi のみ適用。モバイルデータは編集可能です。</string>
+    <string name="smart_mode_scope_hint_cellular">モバイルデータのみ適用。Wi-Fi は編集可能です。</string>
+    <string name="smart_mode_auto_network_title">ネットワークで自動有効化</string>
+    <string name="smart_mode_auto_network_desc">選択したネットワーク接続時に自動でこのモードに切り替えます。</string>
+    <string name="smart_mode_auto_network_off">オフ</string>
+    <string name="smart_mode_lock_controls_title">有効時は手動変更をロック</string>
+    <string name="smart_mode_lock_controls_desc">自動に戻るまで、対象ネットワーク上の操作をロックします。</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">解除</string>
 </resources>

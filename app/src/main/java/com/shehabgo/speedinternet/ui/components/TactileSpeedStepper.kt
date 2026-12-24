@@ -702,12 +702,122 @@ fun SmartModeLockedBanner(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SmartModeStandbyBanner(
+    modeName: String,
+    scopeDescription: String,
+    onEditMode: () -> Unit,
+    onDisableMode: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        shape = Radius400,
+        color = scheme.surfaceContainer.copy(alpha = 0.82f),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_shield),
+                    contentDescription = null,
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.smart_mode_standby_title_fmt, modeName),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = scopeDescription,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                val editInteraction = remember { MutableInteractionSource() }
+                Surface(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onEditMode()
+                    },
+                    interactionSource = editInteraction,
+                    shape = CircleShape,
+                    color = scheme.primaryContainer,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .tactilePressScale(editInteraction, pressedScale = 0.94f),
+                ) {
+                    Text(
+                        text = stringResource(R.string.smart_mode_action_edit),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.accentForeground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                    )
+                }
+                val disableInteraction = remember { MutableInteractionSource() }
+                Surface(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onDisableMode()
+                    },
+                    interactionSource = disableInteraction,
+                    shape = CircleShape,
+                    color = scheme.surface,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .tactilePressScale(disableInteraction, pressedScale = 0.94f),
+                ) {
+                    Text(
+                        text = stringResource(R.string.smart_mode_action_disable),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
 /**
  * Speed Gauge Utility Tactile Speed Stepper Card (Dashboard).
  * Floating soft-elevated borderless 20dp card combining [SpeedTierStepperControls]
  * with a header Custom button, optional active profile badge, and 1-tap quick pills.
  * When [lockedByModeName] is provided, all direct speed controls are cleanly disabled
- * and replaced with a [SmartModeLockedBanner].
+ * and replaced with a [SmartModeLockedBanner]. When [standbyModeName] is provided,
+ * controls remain fully interactive and a calm [SmartModeStandbyBanner] explains scope.
  */
 @Composable
 fun TactileSpeedStepper(
@@ -720,6 +830,9 @@ fun TactileSpeedStepper(
     onCustomClick: (() -> Unit)? = null,
     managedProfileBadge: String? = null,
     lockedByModeName: String? = null,
+    lockedDescription: String? = null,
+    standbyModeName: String? = null,
+    standbyModeDescription: String? = null,
     onEditLockedMode: (() -> Unit)? = null,
     onSwitchToAuto: (() -> Unit)? = null,
 ) {
@@ -847,26 +960,40 @@ fun TactileSpeedStepper(
             if (isLocked && onEditLockedMode != null && onSwitchToAuto != null) {
                 SmartModeLockedBanner(
                     modeName = lockedByModeName.orEmpty(),
-                    description = stringResource(R.string.smart_mode_locked_dashboard_desc),
+                    description = lockedDescription ?: stringResource(R.string.smart_mode_locked_dashboard_desc),
                     onEditMode = onEditLockedMode,
                     onSwitchToAuto = onSwitchToAuto,
                 )
-            } else if (!managedProfileBadge.isNullOrBlank()) {
-                Surface(
-                    shape = CircleShape,
-                    color = scheme.primaryContainer,
-                    modifier = Modifier.fillMaxWidth(),
+            } else {
+                if (!standbyModeName.isNullOrBlank() &&
+                    !standbyModeDescription.isNullOrBlank() &&
+                    onEditLockedMode != null &&
+                    onSwitchToAuto != null
                 ) {
-                    Text(
-                        text = managedProfileBadge,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = scheme.accentForeground,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    SmartModeStandbyBanner(
+                        modeName = standbyModeName,
+                        scopeDescription = standbyModeDescription,
+                        onEditMode = onEditLockedMode,
+                        onDisableMode = onSwitchToAuto,
                     )
+                }
+                if (!managedProfileBadge.isNullOrBlank()) {
+                    Surface(
+                        shape = CircleShape,
+                        color = scheme.primaryContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = managedProfileBadge,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.accentForeground,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        )
+                    }
                 }
             }
 

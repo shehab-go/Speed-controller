@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">Edit Mode</string>
     <string name="smart_mode_action_unlock_auto">Ke Auto</string>
     <string name="smart_mode_locked_badge">Terkunci</string>
+    <string name="smart_mode_standby_badge">Siaga</string>
+    <string name="smart_mode_standby_title_fmt">%1$s siaga</string>
+    <string name="smart_mode_standby_wifi_only">Hanya berlaku di Wi-Fi. Data seluler tetap bebas diatur.</string>
+    <string name="smart_mode_standby_cellular_only">Hanya berlaku di data seluler. Wi-Fi tetap bebas diatur.</string>
+    <string name="smart_mode_scope_hint_all">Mengunci kecepatan dan aturan di Wi-Fi maupun data seluler.</string>
+    <string name="smart_mode_scope_hint_wifi">Hanya berlaku di Wi-Fi. Data seluler tetap dapat diedit.</string>
+    <string name="smart_mode_scope_hint_cellular">Hanya berlaku di data seluler. Wi-Fi tetap dapat diedit.</string>
+    <string name="smart_mode_auto_network_title">Aktif otomatis berdasarkan jaringan</string>
+    <string name="smart_mode_auto_network_desc">Otomatis beralih ke mode ini saat terhubung ke jaringan pilihan.</string>
+    <string name="smart_mode_auto_network_off">Mati</string>
+    <string name="smart_mode_lock_controls_title">Kunci ubah manual saat aktif</string>
+    <string name="smart_mode_lock_controls_desc">Menonaktifkan pengatur kecepatan di jaringan mode ini hingga kembali ke Otomatis.</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">Nonaktifkan</string>
 </resources>

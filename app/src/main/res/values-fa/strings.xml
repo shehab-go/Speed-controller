@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">ویرایش حالت</string>
     <string name="smart_mode_action_unlock_auto">بازگشت به خودکار</string>
     <string name="smart_mode_locked_badge">قفل</string>
+    <string name="smart_mode_standby_badge">آماده‌باش</string>
+    <string name="smart_mode_standby_title_fmt">%1$s در آماده‌باش</string>
+    <string name="smart_mode_standby_wifi_only">فقط روی Wi-Fi اعمال می‌شود. داده همراه آزادانه قابل تغییر است.</string>
+    <string name="smart_mode_standby_cellular_only">فقط روی داده همراه اعمال می‌شود. Wi-Fi آزادانه قابل تغییر است.</string>
+    <string name="smart_mode_scope_hint_all">سرعت و قوانین را روی Wi-Fi و داده همراه قفل می‌کند.</string>
+    <string name="smart_mode_scope_hint_wifi">فقط روی Wi-Fi اعمال می‌شود. داده همراه قابل ویرایش می‌ماند.</string>
+    <string name="smart_mode_scope_hint_cellular">فقط روی داده همراه اعمال می‌شود. Wi-Fi قابل ویرایش می‌ماند.</string>
+    <string name="smart_mode_auto_network_title">فعال‌سازی خودکار با شبکه</string>
+    <string name="smart_mode_auto_network_desc">هنگام اتصال به شبکه انتخابی، خودکار به این حالت می‌رود.</string>
+    <string name="smart_mode_auto_network_off">خاموش</string>
+    <string name="smart_mode_lock_controls_title">قفل تغییر دستی هنگام فعال بودن</string>
+    <string name="smart_mode_lock_controls_desc">تا بازگشت به خودکار، کنترل‌های شبکه این حالت غیرفعال می‌مانند.</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">غیرفعال</string>
 </resources>

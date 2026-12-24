@@ -577,4 +577,18 @@
     <string name="smart_mode_action_edit">Modus bearbeiten</string>
     <string name="smart_mode_action_unlock_auto">Zu Auto</string>
     <string name="smart_mode_locked_badge">Gesperrt</string>
+    <string name="smart_mode_standby_badge">Bereitschaft</string>
+    <string name="smart_mode_standby_title_fmt">%1$s in Bereitschaft</string>
+    <string name="smart_mode_standby_wifi_only">Gilt nur für WLAN. Mobile Daten kannst du frei anpassen.</string>
+    <string name="smart_mode_standby_cellular_only">Gilt nur für mobile Daten. WLAN kannst du frei anpassen.</string>
+    <string name="smart_mode_scope_hint_all">Sperrt Tempo und Regeln für WLAN und mobile Daten.</string>
+    <string name="smart_mode_scope_hint_wifi">Gilt nur für WLAN. Mobile Daten bleiben bearbeitbar.</string>
+    <string name="smart_mode_scope_hint_cellular">Gilt nur für mobile Daten. WLAN bleibt bearbeitbar.</string>
+    <string name="smart_mode_auto_network_title">Automatisch nach Netzwerk aktivieren</string>
+    <string name="smart_mode_auto_network_desc">Wechselt bei Verbindung mit dem gewählten Netzwerk in diesen Modus.</string>
+    <string name="smart_mode_auto_network_off">Aus</string>
+    <string name="smart_mode_lock_controls_title">Manuelle Änderungen sperren</string>
+    <string name="smart_mode_lock_controls_desc">Deaktiviert Regler im Netzwerk dieses Modus bis zur Rückkehr zu Auto.</string>
+    <string name="smart_mode_trigger_wifi">Wi-Fi</string>
+    <string name="smart_mode_action_disable">Deaktivieren</string>
 </resources>

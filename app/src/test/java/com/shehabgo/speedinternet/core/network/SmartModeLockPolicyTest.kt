@@ -139,4 +139,110 @@ class SmartModeLockPolicyTest {
         assertEquals(modeLimit300k, StandbyNotificationManager.resolveSavedLimit(prefs, NetworkTransport.WIFI))
         assertEquals(modeLimit300k, StandbyNotificationManager.resolveSavedLimit(prefs, NetworkTransport.CELLULAR))
     }
+
+    @Test
+    fun cellularOnlyModeIsStandbyAndEditableOnWifi() {
+        val cellularMode = SmartModeProfile(
+            id = "custom_cell_only",
+            builtInScenario = null,
+            customName = "Road Saver",
+            globalLimit = modeLimit300k,
+            networkScope = AppRuleScope.CELLULAR,
+            enableVideoSaver = true,
+            lockManualControls = true,
+            isCustomized = true,
+        )
+        val prefs = AppPreferences(
+            activeLimit = modeLimit300k,
+            baselineActiveLimit = wifiLimit,
+            baselineBlockQuicUdp443 = false,
+            blockQuicUdp443 = true,
+            activeSmartModeId = cellularMode.id,
+            smartModesConfig = SmartModesConfig(customModes = listOf(cellularMode)),
+            networkProfiles = NetworkProfileRules(
+                usePerNetworkProfiles = false,
+                wifiLimit = wifiLimit,
+                cellularLimit = cellularLimit,
+            ),
+        )
+
+        assertTrue(SmartModePolicy.isModeEnforcedOn(prefs, NetworkTransport.CELLULAR))
+        assertFalse(SmartModePolicy.isModeEnforcedOn(prefs, NetworkTransport.WIFI))
+        assertTrue(SmartModePolicy.isModeInStandby(prefs, NetworkTransport.WIFI))
+        assertFalse(SmartModePolicy.isModeInStandby(prefs, NetworkTransport.CELLULAR))
+        assertTrue(SmartModePolicy.isNetworkCardLocked(prefs, NetworkTransport.CELLULAR))
+        assertFalse(SmartModePolicy.isNetworkCardLocked(prefs, NetworkTransport.WIFI))
+        assertEquals(AppRuleScope.CELLULAR, SmartModePolicy.lockedScope(prefs))
+
+        // On Cellular: uses mode speed & mode Video Saver
+        assertEquals(modeLimit300k, SmartModePolicy.resolveBaseGlobalLimit(prefs, NetworkTransport.CELLULAR))
+        assertTrue(SmartModePolicy.resolveEffectiveVideoSaver(prefs, NetworkTransport.CELLULAR))
+
+        // On Wi-Fi (standby): falls back to personal baseline limit & Video Saver
+        assertEquals(wifiLimit, SmartModePolicy.resolveBaseGlobalLimit(prefs, NetworkTransport.WIFI))
+        assertFalse(SmartModePolicy.resolveEffectiveVideoSaver(prefs, NetworkTransport.WIFI))
+    }
+
+    @Test
+    fun wifiOnlyModeIsStandbyAndEditableOnCellular() {
+        val wifiMode = SmartModeProfile(
+            id = "custom_wifi_only",
+            builtInScenario = null,
+            customName = "Home Limit",
+            globalLimit = modeLimit300k,
+            networkScope = AppRuleScope.WIFI,
+            enableVideoSaver = false,
+            lockManualControls = true,
+            isCustomized = true,
+        )
+        val prefs = AppPreferences(
+            activeLimit = modeLimit300k,
+            baselineActiveLimit = cellularLimit,
+            baselineBlockQuicUdp443 = true,
+            blockQuicUdp443 = false,
+            activeSmartModeId = wifiMode.id,
+            smartModesConfig = SmartModesConfig(customModes = listOf(wifiMode)),
+            networkProfiles = NetworkProfileRules(
+                usePerNetworkProfiles = true,
+                wifiLimit = wifiLimit,
+                cellularLimit = cellularLimit,
+            ),
+        )
+
+        assertTrue(SmartModePolicy.isModeEnforcedOn(prefs, NetworkTransport.WIFI))
+        assertFalse(SmartModePolicy.isModeEnforcedOn(prefs, NetworkTransport.CELLULAR))
+        assertTrue(SmartModePolicy.isModeInStandby(prefs, NetworkTransport.CELLULAR))
+        assertTrue(SmartModePolicy.isNetworkCardLocked(prefs, NetworkTransport.WIFI))
+        assertFalse(SmartModePolicy.isNetworkCardLocked(prefs, NetworkTransport.CELLULAR))
+        assertEquals(modeLimit300k, SmartModePolicy.resolveBaseGlobalLimit(prefs, NetworkTransport.WIFI))
+        assertEquals(cellularLimit, SmartModePolicy.resolveBaseGlobalLimit(prefs, NetworkTransport.CELLULAR))
+        assertFalse(SmartModePolicy.resolveEffectiveVideoSaver(prefs, NetworkTransport.WIFI))
+        assertTrue(SmartModePolicy.resolveEffectiveVideoSaver(prefs, NetworkTransport.CELLULAR))
+    }
+
+    @Test
+    fun unlockedModeAllowsManualEditsEvenOnMatchingTransport() {
+        val unlockedMode = SmartModeProfile(
+            id = "custom_template",
+            builtInScenario = null,
+            customName = "Flexible Mode",
+            globalLimit = modeLimit300k,
+            networkScope = AppRuleScope.ALL,
+            lockManualControls = false,
+            isCustomized = true,
+        )
+        val prefs = AppPreferences(
+            activeLimit = modeLimit300k,
+            activeSmartModeId = unlockedMode.id,
+            smartModesConfig = SmartModesConfig(customModes = listOf(unlockedMode)),
+        )
+
+        assertTrue(SmartModePolicy.isModeActiveOnTransport(prefs, NetworkTransport.WIFI))
+        assertFalse(SmartModePolicy.isModeEnforcedOn(prefs, NetworkTransport.WIFI))
+        assertFalse(SmartModePolicy.isModeInStandby(prefs, NetworkTransport.WIFI))
+        assertEquals(null, SmartModePolicy.lockedScope(prefs))
+        assertFalse(SmartModePolicy.isNetworkCardLocked(prefs, NetworkTransport.WIFI))
+        assertFalse(SmartModePolicy.isNetworkCardLocked(prefs, NetworkTransport.CELLULAR))
+        assertEquals(modeLimit300k, SmartModePolicy.resolveBaseGlobalLimit(prefs, NetworkTransport.WIFI))
+    }
 }

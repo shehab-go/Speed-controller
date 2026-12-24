@@ -124,6 +124,7 @@ import com.shehabgo.speedinternet.ui.components.STEPPER_MBPS_UNLIMITED
 import com.shehabgo.speedinternet.ui.components.ShimmerListPlaceholder
 import com.shehabgo.speedinternet.ui.components.SignalStrengthBars
 import com.shehabgo.speedinternet.ui.components.SmartModeLockedBanner
+import com.shehabgo.speedinternet.ui.components.SmartModeStandbyBanner
 import com.shehabgo.speedinternet.ui.components.SpeedGaugeTopHeader
 import com.shehabgo.speedinternet.ui.components.SpeedTierStepperControls
 import com.shehabgo.speedinternet.ui.components.TopFloatingAlertCard
@@ -345,19 +346,35 @@ fun AppsScreen(
                             onTrailingClick = { onEvent(AppsEvent.OnOpenSelectionSheet) },
                         )
 
-                        val lockedModeName = resolveSmartModeDisplayName(
+                        val activeModeName = resolveSmartModeDisplayName(
                             activeModeId = uiState.activeModeId,
                             activeScenario = uiState.activeScenario,
                             customModeName = uiState.activeCustomModeName,
                         )
-                        if (lockedModeName != null) {
+                        if (activeModeName != null && uiState.isLockedOnCurrentTransport) {
                             SmartModeLockedBanner(
-                                modeName = lockedModeName,
+                                modeName = activeModeName,
                                 description = stringResource(R.string.smart_mode_locked_apps_desc),
                                 onEditMode = {
                                     onOpenSmartModeEditor(uiState.activeModeId ?: uiState.activeScenario?.name)
                                 },
                                 onSwitchToAuto = {
+                                    onEvent(AppsEvent.OnRestoreAutoMode)
+                                },
+                            )
+                        } else if (activeModeName != null && uiState.isSmartModeStandby) {
+                            val standbyDesc = when (uiState.activeModeScope) {
+                                AppRuleScope.WIFI -> stringResource(R.string.smart_mode_standby_wifi_only)
+                                AppRuleScope.CELLULAR -> stringResource(R.string.smart_mode_standby_cellular_only)
+                                AppRuleScope.ALL -> stringResource(R.string.smart_mode_locked_apps_desc)
+                            }
+                            SmartModeStandbyBanner(
+                                modeName = activeModeName,
+                                scopeDescription = standbyDesc,
+                                onEditMode = {
+                                    onOpenSmartModeEditor(uiState.activeModeId ?: uiState.activeScenario?.name)
+                                },
+                                onDisableMode = {
                                     onEvent(AppsEvent.OnRestoreAutoMode)
                                 },
                             )
@@ -426,6 +443,7 @@ fun AppsScreen(
                         ) {
                             CategoryBatchActionCard(
                                 category = uiState.selectedCategory,
+                                lockedScope = uiState.lockedScope,
                                 onBatchSelect = { selection, scope ->
                                     onEvent(
                                         AppsEvent.OnBatchSetCategorySelection(
@@ -533,6 +551,7 @@ fun AppsScreen(
                     wifiLimit = app.wifiLimit,
                     cellularLimit = app.cellularLimit,
                     currentTransport = uiState.currentTransport,
+                    lockedScope = uiState.lockedScope,
                     unit = uiState.preferredUnit,
                     dlInput = uiState.dlInput,
                     ulInput = uiState.ulInput,
@@ -613,6 +632,7 @@ fun AppsScreen(
                     categoryCounts = uiState.categoryCounts,
                     perAppCustomSupported = uiState.perAppCustomSupported,
                     showOfflineSystemApps = uiState.showOfflineSystemApps,
+                    lockedScope = uiState.lockedScope,
                     filterModes = filterModes,
                     onFilterModeChange = { onEvent(AppsEvent.OnFilterModeChanged(it)) },
                     onBatchApplyToSelected = { selection, scope ->
@@ -733,6 +753,7 @@ private fun CategoryBatchActionCard(
     category: AppCategory,
     onBatchSelect: (AppSpeedSelection, AppRuleScope) -> Unit,
     modifier: Modifier = Modifier,
+    lockedScope: AppRuleScope? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
@@ -740,7 +761,12 @@ private fun CategoryBatchActionCard(
     val openLabel = stringResource(R.string.stepper_open)
     var batchDlMbps by remember(category) { mutableFloatStateOf(1f) }
     var batchUlMbps by remember(category) { mutableFloatStateOf(0.5f) }
-    var batchScope by remember(category) { mutableStateOf(AppRuleScope.ALL) }
+    val defaultScope = when (lockedScope) {
+        AppRuleScope.WIFI -> AppRuleScope.CELLULAR
+        AppRuleScope.CELLULAR -> AppRuleScope.WIFI
+        else -> AppRuleScope.ALL
+    }
+    var batchScope by remember(category, lockedScope) { mutableStateOf(defaultScope) }
 
     val categoryName = when (category) {
         AppCategory.ALL -> stringResource(R.string.category_all)
@@ -804,15 +830,22 @@ private fun CategoryBatchActionCard(
                 color = scheme.onSurfaceVariant,
             )
 
-            DsSegmentedPillRow(
-                items = listOf(
+            val batchScopeItems = when (lockedScope) {
+                AppRuleScope.WIFI -> listOf(AppRuleScope.CELLULAR to stringResource(R.string.rule_scope_cellular))
+                AppRuleScope.CELLULAR -> listOf(AppRuleScope.WIFI to stringResource(R.string.rule_scope_wifi))
+                else -> listOf(
                     AppRuleScope.ALL to stringResource(R.string.rule_scope_all),
                     AppRuleScope.WIFI to stringResource(R.string.rule_scope_wifi),
                     AppRuleScope.CELLULAR to stringResource(R.string.rule_scope_cellular),
-                ),
-                selectedItem = batchScope,
-                onSelect = { batchScope = it },
-            )
+                )
+            }
+            if (batchScopeItems.size > 1) {
+                DsSegmentedPillRow(
+                    items = batchScopeItems,
+                    selectedItem = batchScope,
+                    onSelect = { batchScope = it },
+                )
+            }
 
             SpeedTierStepperControls(
                 currentDlMbps = batchDlMbps,
@@ -990,6 +1023,7 @@ internal fun QuickSpeedPickerSheet(
     wifiLimit: LimitPair? = null,
     cellularLimit: LimitPair? = null,
     currentTransport: NetworkTransport = NetworkTransport.WIFI,
+    lockedScope: AppRuleScope? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
@@ -1005,12 +1039,16 @@ internal fun QuickSpeedPickerSheet(
     val blockedLabel = stringResource(R.string.stepper_blocked)
 
     val hasSplit = wifiLimit != null || cellularLimit != null
-    var selectedScope by remember(appName, hasSplit, currentTransport) {
+    var selectedScope by remember(appName, hasSplit, currentTransport, lockedScope) {
         mutableStateOf(
-            if (hasSplit) {
-                if (currentTransport == NetworkTransport.CELLULAR) AppRuleScope.CELLULAR else AppRuleScope.WIFI
-            } else {
-                AppRuleScope.ALL
+            when (lockedScope) {
+                AppRuleScope.WIFI -> AppRuleScope.CELLULAR
+                AppRuleScope.CELLULAR -> AppRuleScope.WIFI
+                else -> if (hasSplit) {
+                    if (currentTransport == NetworkTransport.CELLULAR) AppRuleScope.CELLULAR else AppRuleScope.WIFI
+                } else {
+                    AppRuleScope.ALL
+                }
             },
         )
     }
@@ -1102,16 +1140,27 @@ internal fun QuickSpeedPickerSheet(
 
             PocketHairlineDivider()
 
-            // Per-Network Rule Scope: All Networks · Wi-Fi · Mobile Data
-            DsSegmentedPillRow(
-                items = listOf(
+            // Per-Network Rule Scope: All Networks · Wi-Fi · Mobile Data (constrained if one scope is locked)
+            val pickerScopeItems = when (lockedScope) {
+                AppRuleScope.WIFI -> listOf(
+                    AppRuleScope.CELLULAR to (stringResource(R.string.rule_scope_cellular) + if (cellularLimit != null) " •" else ""),
+                )
+                AppRuleScope.CELLULAR -> listOf(
+                    AppRuleScope.WIFI to (stringResource(R.string.rule_scope_wifi) + if (wifiLimit != null) " •" else ""),
+                )
+                else -> listOf(
                     AppRuleScope.ALL to stringResource(R.string.rule_scope_all),
                     AppRuleScope.WIFI to (stringResource(R.string.rule_scope_wifi) + if (wifiLimit != null) " •" else ""),
                     AppRuleScope.CELLULAR to (stringResource(R.string.rule_scope_cellular) + if (cellularLimit != null) " •" else ""),
-                ),
-                selectedItem = selectedScope,
-                onSelect = { selectedScope = it },
-            )
+                )
+            }
+            if (pickerScopeItems.size > 1) {
+                DsSegmentedPillRow(
+                    items = pickerScopeItems,
+                    selectedItem = selectedScope,
+                    onSelect = { selectedScope = it },
+                )
+            }
 
             // Quick Mode Row: Auto (Follow Global) · Open ∞ (Unlimited) · Block
             Row(
@@ -1476,6 +1525,7 @@ private fun AppSelectionBottomSheet(
     categoryCounts: Map<AppCategory, Int>,
     perAppCustomSupported: Boolean,
     showOfflineSystemApps: Boolean,
+    lockedScope: AppRuleScope? = null,
     filterModes: List<Pair<AppFilterMode, Int>>,
     onFilterModeChange: (AppFilterMode) -> Unit,
     onBatchApplyToSelected: (AppSpeedSelection, AppRuleScope) -> Unit,
@@ -1493,7 +1543,12 @@ private fun AppSelectionBottomSheet(
 
     var draftDlMbps by remember { mutableFloatStateOf(4f) }
     var draftUlMbps by remember { mutableFloatStateOf(2f) }
-    var selectedBatchScope by remember { mutableStateOf(AppRuleScope.ALL) }
+    val defaultBatchScope = when (lockedScope) {
+        AppRuleScope.WIFI -> AppRuleScope.CELLULAR
+        AppRuleScope.CELLULAR -> AppRuleScope.WIFI
+        else -> AppRuleScope.ALL
+    }
+    var selectedBatchScope by remember(lockedScope) { mutableStateOf(defaultBatchScope) }
     val draftLabel = formatStepperSpeedLabel(draftDlMbps, openLabel)
 
     val quickSelectCategories = remember {
@@ -1640,15 +1695,22 @@ private fun AppSelectionBottomSheet(
                                 )
                             }
 
-                            DsSegmentedPillRow(
-                                items = listOf(
+                            val sheetScopeItems = when (lockedScope) {
+                                AppRuleScope.WIFI -> listOf(AppRuleScope.CELLULAR to stringResource(R.string.rule_scope_cellular))
+                                AppRuleScope.CELLULAR -> listOf(AppRuleScope.WIFI to stringResource(R.string.rule_scope_wifi))
+                                else -> listOf(
                                     AppRuleScope.ALL to stringResource(R.string.rule_scope_all),
                                     AppRuleScope.WIFI to stringResource(R.string.rule_scope_wifi),
                                     AppRuleScope.CELLULAR to stringResource(R.string.rule_scope_cellular),
-                                ),
-                                selectedItem = selectedBatchScope,
-                                onSelect = { selectedBatchScope = it },
-                            )
+                                )
+                            }
+                            if (sheetScopeItems.size > 1) {
+                                DsSegmentedPillRow(
+                                    items = sheetScopeItems,
+                                    selectedItem = selectedBatchScope,
+                                    onSelect = { selectedBatchScope = it },
+                                )
+                            }
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),

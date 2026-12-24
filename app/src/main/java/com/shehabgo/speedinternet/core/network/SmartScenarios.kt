@@ -9,6 +9,7 @@ import com.shehabgo.speedinternet.core.model.LimitPair
 import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.ScenarioCustomAppsConfig
 import com.shehabgo.speedinternet.core.model.SmartModeIcon
+import com.shehabgo.speedinternet.core.model.SmartModeNetworkTrigger
 import com.shehabgo.speedinternet.core.model.SmartModeProfile
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.model.SpeedUnit
@@ -70,7 +71,8 @@ object SmartScenarioEngine {
             scheduleEnabled = false,
             scheduleStartMinute = 0,
             scheduleEndMinute = 7 * 60,
-            autoTriggerOnCellular = false,
+            networkTrigger = SmartModeNetworkTrigger.NONE,
+            lockManualControls = true,
             isCustomized = false,
         )
 
@@ -90,7 +92,8 @@ object SmartScenarioEngine {
             scheduleEnabled = false,
             scheduleStartMinute = 20 * 60,
             scheduleEndMinute = 23 * 60,
-            autoTriggerOnCellular = false,
+            networkTrigger = SmartModeNetworkTrigger.NONE,
+            lockManualControls = true,
             isCustomized = false,
         )
 
@@ -110,7 +113,8 @@ object SmartScenarioEngine {
             scheduleEnabled = false,
             scheduleStartMinute = 0,
             scheduleEndMinute = 7 * 60,
-            autoTriggerOnCellular = false,
+            networkTrigger = SmartModeNetworkTrigger.NONE,
+            lockManualControls = true,
             isCustomized = false,
         )
     }
@@ -346,8 +350,11 @@ object SmartScenarioEngine {
  * 3. Auto Mode (manual speed + per-network profiles + personal app rules)
  */
 object SmartModePolicy {
-    fun isModeLockActive(prefs: AppPreferences): Boolean =
+    fun hasActiveMode(prefs: AppPreferences): Boolean =
         prefs.activeSmartModeId != null || prefs.activeSmartScenario != null
+
+    fun isModeLockActive(prefs: AppPreferences): Boolean =
+        hasActiveMode(prefs) && (activeModeProfile(prefs)?.lockManualControls ?: true)
 
     fun activeModeProfile(prefs: AppPreferences): SmartModeProfile? {
         val id = prefs.activeSmartModeId ?: prefs.activeSmartScenario?.name ?: return null
@@ -356,32 +363,62 @@ object SmartModePolicy {
 
     fun appliesToTransport(scope: AppRuleScope, transport: NetworkTransport): Boolean = when (scope) {
         AppRuleScope.ALL -> true
-        AppRuleScope.WIFI -> transport == NetworkTransport.WIFI ||
-            transport == NetworkTransport.OTHER ||
-            transport == NetworkTransport.NONE
-        AppRuleScope.CELLULAR -> transport == NetworkTransport.CELLULAR ||
-            transport == NetworkTransport.OTHER ||
-            transport == NetworkTransport.NONE
+        AppRuleScope.WIFI -> transport == NetworkTransport.WIFI
+        AppRuleScope.CELLULAR -> transport == NetworkTransport.CELLULAR
+    }
+
+    fun isModeActiveOnTransport(prefs: AppPreferences, transport: NetworkTransport): Boolean {
+        if (!hasActiveMode(prefs)) return false
+        val scope = activeModeProfile(prefs)?.networkScope ?: AppRuleScope.ALL
+        return appliesToTransport(scope, transport)
+    }
+
+    fun isModeEnforcedOn(prefs: AppPreferences, transport: NetworkTransport): Boolean {
+        if (!isModeActiveOnTransport(prefs, transport)) return false
+        return activeModeProfile(prefs)?.lockManualControls ?: true
+    }
+
+    fun isModeInStandby(prefs: AppPreferences, transport: NetworkTransport): Boolean =
+        hasActiveMode(prefs) && !isModeActiveOnTransport(prefs, transport)
+
+    fun lockedScope(prefs: AppPreferences): AppRuleScope? {
+        if (!hasActiveMode(prefs)) return null
+        val profile = activeModeProfile(prefs)
+        if (profile != null && !profile.lockManualControls) return null
+        return profile?.networkScope ?: AppRuleScope.ALL
+    }
+
+    fun isNetworkCardLocked(prefs: AppPreferences, targetTransport: NetworkTransport): Boolean {
+        val scope = lockedScope(prefs) ?: return false
+        return appliesToTransport(scope, targetTransport)
     }
 
     fun resolveBaseGlobalLimit(
         prefs: AppPreferences,
         transport: NetworkTransport,
     ): SpeedLimitConfig {
-        if (isModeLockActive(prefs)) {
-            val scope = activeModeProfile(prefs)?.networkScope ?: AppRuleScope.ALL
-            if (appliesToTransport(scope, transport)) {
-                return prefs.activeLimit
-            }
+        if (isModeActiveOnTransport(prefs, transport)) {
+            return activeModeProfile(prefs)?.globalLimit ?: prefs.activeLimit
         }
+        val personalFallback = prefs.baselineActiveLimit ?: prefs.activeLimit
         return if (!prefs.networkProfiles.usePerNetworkProfiles) {
-            prefs.activeLimit
+            personalFallback
         } else {
             when (transport) {
                 NetworkTransport.WIFI -> prefs.networkProfiles.wifiLimit
                 NetworkTransport.CELLULAR -> prefs.networkProfiles.cellularLimit
-                NetworkTransport.OTHER, NetworkTransport.NONE -> prefs.activeLimit
+                NetworkTransport.OTHER, NetworkTransport.NONE -> personalFallback
             }
         }
+    }
+
+    fun resolveEffectiveVideoSaver(
+        prefs: AppPreferences,
+        transport: NetworkTransport,
+    ): Boolean {
+        if (isModeActiveOnTransport(prefs, transport)) {
+            return activeModeProfile(prefs)?.enableVideoSaver ?: prefs.blockQuicUdp443
+        }
+        return prefs.baselineBlockQuicUdp443 ?: prefs.blockQuicUdp443
     }
 }

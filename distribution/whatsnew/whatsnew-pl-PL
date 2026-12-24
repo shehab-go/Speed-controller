@@ -1,5 +1,4 @@
-v1.2.1-alpha.8 (Ważna aktualizacja stabilności):
-• Znacznie stabilniejsze VPN przy przełączaniu Wi-Fi ↔ dane komórkowe bez przerw
-• Blokada ręcznych zmian w trybach smart z powrotem do Auto jednym dotknięciem
-• Mądrzejsze wskazówki testu prędkości uwzględniające aktywne limity
-• Dokładne statystyki 7-dniowe i w tle, szybszy start oraz mniejsze zużycie RAM i CPU
+v1.2.1-alpha.9:
+• Tryby inteligentne zależne od sieci i stan gotowości: tryby tylko dla danych komórkowych lub Wi-Fi przechodzą w czuwanie w innej sieci i oddają ręczną kontrolę
+• Automatyczne uruchamianie dla każdego trybu (dane, Wi-Fi lub ręcznie) oraz blokada sterowania ręcznego
+• Ujednolicona oficjalna ikona w pasku stanu, powiadomieniach, kafelku i aplikacji
