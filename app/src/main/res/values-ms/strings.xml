@@ -591,4 +591,11 @@
     <string name="smart_mode_lock_controls_desc">Nyahaktifkan kawalan pada rangkaian mod ini sehingga kembali ke Auto.</string>
     <string name="smart_mode_trigger_wifi">Wi-Fi</string>
     <string name="smart_mode_action_disable">Nyahaktifkan</string>
+    <string name="smart_mode_section_custom">Mod Tersuai Anda</string>
+    <string name="smart_mode_section_builtin">Mod Terbina Dalam</string>
+    <string name="smart_mode_create_hint">Tetapkan kelajuan, aplikasi &amp; pencetus sendiri</string>
+    <string name="smart_mode_badge_active">Aktif</string>
+    <string name="smart_mode_badge_custom">Tersuai</string>
+    <string name="smart_mode_name_required_hint">Masukkan nama mod untuk menciptanya</string>
+    <string name="smart_mode_back_to_modes">Kembali ke mod</string>
 </resources>

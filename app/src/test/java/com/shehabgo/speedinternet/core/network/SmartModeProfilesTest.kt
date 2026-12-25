@@ -12,9 +12,11 @@ import com.shehabgo.speedinternet.core.model.SmartModesCodec
 import com.shehabgo.speedinternet.core.model.SmartModesConfig
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.model.SpeedUnit
+import com.shehabgo.speedinternet.feature.smartmodes.SmartModeConfigUpdater
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Calendar
@@ -180,5 +182,65 @@ class SmartModeProfilesTest {
 
         assertEquals("07:05", SmartScenarioEngine.formatMinuteOfDay(7 * 60 + 5))
         assertNotNull(SmartModesConfig().findById(SmartScenario.DATA_SAVER.name))
+    }
+
+    @Test
+    fun configUpdaterAppendsNewCustomModeAndUpdatesInPlace() {
+        val base = SmartModesConfig()
+        val first = SmartModeProfile(
+            id = "custom_1",
+            customName = "  Work  ",
+            icon = SmartModeIcon.SPEED,
+            isCustomized = true,
+        )
+        val afterAdd = SmartModeConfigUpdater.upsertMode(base, first)
+        assertEquals(1, afterAdd.customModes.size)
+        assertEquals("Work", afterAdd.customModes.first().customName)
+        assertTrue(afterAdd.builtInOverrides.isEmpty())
+
+        val second = SmartModeProfile(id = "custom_2", customName = "Study", isCustomized = true)
+        val withTwo = SmartModeConfigUpdater.upsertMode(afterAdd, second)
+        val updatedFirst = withTwo.customModes[0].copy(customName = "Office")
+        val afterEdit = SmartModeConfigUpdater.upsertMode(withTwo, updatedFirst)
+        assertEquals(listOf("custom_1", "custom_2"), afterEdit.customModes.map { it.id })
+        assertEquals("Office", afterEdit.customModes[0].customName)
+    }
+
+    @Test
+    fun configUpdaterResolvesNetworkTriggerConflictsAndResetsBuiltIns() {
+        val saverOverride = SmartScenarioEngine.defaultProfileFor(SmartScenario.DATA_SAVER).copy(
+            networkTrigger = SmartModeNetworkTrigger.CELLULAR,
+            networkScope = AppRuleScope.CELLULAR,
+            isCustomized = true,
+        )
+        val existingCustom = SmartModeProfile(
+            id = "custom_wifi",
+            customName = "Home",
+            networkTrigger = SmartModeNetworkTrigger.WIFI,
+            networkScope = AppRuleScope.WIFI,
+            isCustomized = true,
+        )
+        val base = SmartModesConfig(
+            builtInOverrides = mapOf(SmartScenario.DATA_SAVER to saverOverride),
+            customModes = listOf(existingCustom),
+        )
+
+        // New custom mode claims CELLULAR trigger -> clears DATA_SAVER's CELLULAR trigger, leaves WIFI alone
+        val newCellular = SmartModeProfile(
+            id = "custom_travel",
+            customName = "Travel",
+            networkTrigger = SmartModeNetworkTrigger.CELLULAR,
+            networkScope = AppRuleScope.CELLULAR,
+            isCustomized = true,
+        )
+        val afterClaim = SmartModeConfigUpdater.upsertMode(base, newCellular)
+        assertEquals(SmartModeNetworkTrigger.NONE, afterClaim.builtInOverrides[SmartScenario.DATA_SAVER]?.networkTrigger)
+        assertEquals(SmartModeNetworkTrigger.WIFI, afterClaim.customModes.first { it.id == "custom_wifi" }.networkTrigger)
+        assertEquals(SmartModeNetworkTrigger.CELLULAR, afterClaim.customModes.first { it.id == "custom_travel" }.networkTrigger)
+
+        // Resetting a built-in mode removes its override
+        val resetSaver = SmartScenarioEngine.defaultProfileFor(SmartScenario.DATA_SAVER)
+        val afterReset = SmartModeConfigUpdater.upsertMode(afterClaim, resetSaver)
+        assertNull(afterReset.builtInOverrides[SmartScenario.DATA_SAVER])
     }
 }

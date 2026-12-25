@@ -591,4 +591,11 @@
     <string name="smart_mode_lock_controls_desc">Menonaktifkan pengatur kecepatan di jaringan mode ini hingga kembali ke Otomatis.</string>
     <string name="smart_mode_trigger_wifi">Wi-Fi</string>
     <string name="smart_mode_action_disable">Nonaktifkan</string>
+    <string name="smart_mode_section_custom">Mode Kustom Anda</string>
+    <string name="smart_mode_section_builtin">Mode Bawaan</string>
+    <string name="smart_mode_create_hint">Atur kecepatan, aplikasi &amp; pemicu sendiri</string>
+    <string name="smart_mode_badge_active">Aktif</string>
+    <string name="smart_mode_badge_custom">Kustom</string>
+    <string name="smart_mode_name_required_hint">Masukkan nama mode untuk membuatnya</string>
+    <string name="smart_mode_back_to_modes">Kembali ke mode</string>
 </resources>

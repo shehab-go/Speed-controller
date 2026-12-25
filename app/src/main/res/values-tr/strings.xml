@@ -592,4 +592,11 @@
     <string name="smart_mode_lock_controls_desc">Otomatik moda dönene kadar bu modun ağındaki kontrolleri kilitler.</string>
     <string name="smart_mode_trigger_wifi">Wi-Fi</string>
     <string name="smart_mode_action_disable">Devre dışı</string>
+    <string name="smart_mode_section_custom">Özel Modlarınız</string>
+    <string name="smart_mode_section_builtin">Yerleşik Modlar</string>
+    <string name="smart_mode_create_hint">Hız, uygulama ve tetikleyici belirleyin</string>
+    <string name="smart_mode_badge_active">Etkin</string>
+    <string name="smart_mode_badge_custom">Özelleştirildi</string>
+    <string name="smart_mode_name_required_hint">Oluşturmak için bir mod adı girin</string>
+    <string name="smart_mode_back_to_modes">Modlara dön</string>
 </resources>

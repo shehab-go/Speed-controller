@@ -591,4 +591,11 @@
     <string name="smart_mode_lock_controls_desc">Disable speed sliders and app overrides on this mode\'s network until you return to Auto.</string>
     <string name="smart_mode_trigger_wifi">Wi-Fi</string>
     <string name="smart_mode_action_disable">Disable</string>
+    <string name="smart_mode_section_custom">Your Custom Modes</string>
+    <string name="smart_mode_section_builtin">Built-in Modes</string>
+    <string name="smart_mode_create_hint">Set custom speed, apps &amp; triggers for any scenario</string>
+    <string name="smart_mode_badge_active">Active</string>
+    <string name="smart_mode_badge_custom">Customized</string>
+    <string name="smart_mode_name_required_hint">Enter a mode name to create it</string>
+    <string name="smart_mode_back_to_modes">Back to modes</string>
 </resources>

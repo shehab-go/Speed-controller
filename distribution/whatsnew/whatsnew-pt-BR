@@ -1,4 +1,4 @@
-v1.2.1-alpha.9:
-• Modos Inteligentes por rede e espera: modos restritos a dados móveis ou Wi-Fi ficam em espera na outra rede e liberam o controle manual
-• Gatilhos automáticos por modo (dados móveis, Wi-Fi ou manual) e opção para travar ajustes manuais
-• Ícone oficial unificado na barra de status, notificações, bloco de Configurações Rápidas e no app
+v1.2.1-alpha.10:
+• Modos Inteligentes redesenhados em duas telas: lista clara de modos personalizados e integrados (botão "+ Novo modo" na base) e editor focado por modo
+• Proteção contra fechamento acidental ao deslizar, tocar fora ou voltar — fecha apenas com Cancelar, Fechar, Salvar ou Criar
+• Salvamento atômico por modo sem diálogo sobreposto e resolução automática de conflitos de gatilho

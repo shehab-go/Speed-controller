@@ -592,4 +592,11 @@
     <string name="smart_mode_lock_controls_desc">Отключает ползунки и правила в сети режима до возврата в Авто.</string>
     <string name="smart_mode_trigger_wifi">Wi-Fi</string>
     <string name="smart_mode_action_disable">Отключить</string>
+    <string name="smart_mode_section_custom">Ваши режимы</string>
+    <string name="smart_mode_section_builtin">Встроенные режимы</string>
+    <string name="smart_mode_create_hint">Задайте скорость, приложения и условия</string>
+    <string name="smart_mode_badge_active">Активен</string>
+    <string name="smart_mode_badge_custom">Изменён</string>
+    <string name="smart_mode_name_required_hint">Введите название, чтобы создать режим</string>
+    <string name="smart_mode_back_to_modes">Назад к режимам</string>
 </resources>

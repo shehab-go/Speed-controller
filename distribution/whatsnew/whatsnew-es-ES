@@ -1,4 +1,4 @@
-v1.2.1-alpha.9:
-• Modos inteligentes según red y estado en espera: los modos de datos móviles o Wi-Fi se pausan en la otra red y devuelven el control manual
-• Activación automática por modo (datos móviles, Wi-Fi o manual) y opción para bloquear o permitir ajustes manuales
-• Icono oficial unificado en barra de estado, notificaciones, ajustes rápidos y dentro de la app
+v1.2.1-alpha.10:
+• Modos inteligentes rediseñados en dos vistas: un panel claro con modos personalizados e integrados (botón «+ Nuevo modo» abajo) y un editor enfocado por modo
+• Protección contra cierre accidental al deslizar, tocar fuera o retroceder: solo se cierra con Cancelar, Cerrar, Guardar o Crear
+• Guardado atómico por modo sin diálogo anidado y resolución automática de conflictos de activación

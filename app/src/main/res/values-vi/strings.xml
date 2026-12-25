@@ -591,4 +591,11 @@
     <string name="smart_mode_lock_controls_desc">Khóa thanh tốc độ trên mạng của chế độ này cho đến khi về Tự động.</string>
     <string name="smart_mode_trigger_wifi">Wi-Fi</string>
     <string name="smart_mode_action_disable">Tắt</string>
+    <string name="smart_mode_section_custom">Chế độ tùy chỉnh của bạn</string>
+    <string name="smart_mode_section_builtin">Chế độ có sẵn</string>
+    <string name="smart_mode_create_hint">Đặt tốc độ, ứng dụng &amp; tự động bật</string>
+    <string name="smart_mode_badge_active">Đang bật</string>
+    <string name="smart_mode_badge_custom">Đã tùy chỉnh</string>
+    <string name="smart_mode_name_required_hint">Nhập tên chế độ để tạo</string>
+    <string name="smart_mode_back_to_modes">Quay lại danh sách</string>
 </resources>

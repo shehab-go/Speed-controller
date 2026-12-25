@@ -591,4 +591,11 @@
     <string name="smart_mode_lock_controls_desc">Wyłącza suwaki w sieci tego trybu do powrotu do Auto.</string>
     <string name="smart_mode_trigger_wifi">Wi-Fi</string>
     <string name="smart_mode_action_disable">Wyłącz</string>
+    <string name="smart_mode_section_custom">Twoje tryby</string>
+    <string name="smart_mode_section_builtin">Tryby wbudowane</string>
+    <string name="smart_mode_create_hint">Ustaw prędkość, aplikacje i wyzwalacze</string>
+    <string name="smart_mode_badge_active">Aktywny</string>
+    <string name="smart_mode_badge_custom">Zmieniony</string>
+    <string name="smart_mode_name_required_hint">Wpisz nazwę, aby utworzyć tryb</string>
+    <string name="smart_mode_back_to_modes">Wróć do trybów</string>
 </resources>

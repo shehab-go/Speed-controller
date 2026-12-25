@@ -1,4 +1,4 @@
-v1.2.1-alpha.9:
-• Tryby inteligentne zależne od sieci i stan gotowości: tryby tylko dla danych komórkowych lub Wi-Fi przechodzą w czuwanie w innej sieci i oddają ręczną kontrolę
-• Automatyczne uruchamianie dla każdego trybu (dane, Wi-Fi lub ręcznie) oraz blokada sterowania ręcznego
-• Ujednolicona oficjalna ikona w pasku stanu, powiadomieniach, kafelku i aplikacji
+v1.2.1-alpha.10:
+• Tryby inteligentne przeprojektowane na dwa widoki: przejrzysta lista trybów własnych i wbudowanych (przycisk „+ Nowy tryb” na dole) oraz osobny edytor trybu
+• Ochrona przed przypadkowym zamknięciem gestem, dotknięciem tła lub wstecz — zamknięcie tylko przyciskami Anuluj, Zamknij, Zapisz lub Utwórz
+• Atomowy zapis pojedynczego trybu bez zagnieżdżonego okna i automatyczne rozwiązywanie konfliktów wyzwalaczy

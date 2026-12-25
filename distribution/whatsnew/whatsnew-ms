@@ -1,4 +1,4 @@
-v1.2.1-alpha.9:
-• Mod Pintar peka rangkaian & Siaga: mod khusus Data Mudah Alih atau Wi-Fi akan berada dalam Siaga pada rangkaian lain dan memulihkan kawalan manual
-• Pencetus automatik setiap mod (Data Mudah Alih, Wi-Fi atau manual) serta togol kunci kawalan manual
-• Ikon jenama rasmi diseragamkan pada bar status, pemberitahuan, jubin Tetapan Pantas dan dalam aplikasi
+v1.2.1-alpha.10:
+• Mod Pintar direka semula kepada dua paparan jelas: senarai mod Tersuai & Terbina Dalam (butang "+ Mod Tersuai Baharu" di bawah) dan editor fokus satu mod
+• Dilindungi daripada tertutup secara tidak sengaja melalui leret, ketik luar atau kembali — hanya ditutup dengan Batal, Tutup, Simpan atau Cipta
+• Simpanan atomik setiap mod tanpa dialog bertindih dan penyelesaian konflik pencetus automatik

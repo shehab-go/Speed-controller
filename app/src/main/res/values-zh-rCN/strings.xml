@@ -591,4 +591,11 @@
     <string name="smart_mode_lock_controls_desc">在恢复自动模式前，禁用该模式所属网络上的手动调节。</string>
     <string name="smart_mode_trigger_wifi">Wi-Fi</string>
     <string name="smart_mode_action_disable">取消</string>
+    <string name="smart_mode_section_custom">自定义模式</string>
+    <string name="smart_mode_section_builtin">内置模式</string>
+    <string name="smart_mode_create_hint">自由设置限速、应用与自动触发</string>
+    <string name="smart_mode_badge_active">当前</string>
+    <string name="smart_mode_badge_custom">已自定义</string>
+    <string name="smart_mode_name_required_hint">请输入模式名称以完成创建</string>
+    <string name="smart_mode_back_to_modes">返回模式列表</string>
 </resources>

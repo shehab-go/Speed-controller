@@ -591,4 +591,11 @@
     <string name="smart_mode_lock_controls_desc">ऑटो पर लौटने तक इस मोड के नेटवर्क पर कंट्रोल लॉक रहेंगे।</string>
     <string name="smart_mode_trigger_wifi">Wi-Fi</string>
     <string name="smart_mode_action_disable">बंद करें</string>
+    <string name="smart_mode_section_custom">आपके कस्टम मोड</string>
+    <string name="smart_mode_section_builtin">बिल्ट-इन मोड</string>
+    <string name="smart_mode_create_hint">अपनी गति, ऐप और ट्रिगर सेट करें</string>
+    <string name="smart_mode_badge_active">सक्रिय</string>
+    <string name="smart_mode_badge_custom">कस्टमाइज़्ड</string>
+    <string name="smart_mode_name_required_hint">मोड बनाने के लिए नाम दर्ज करें</string>
+    <string name="smart_mode_back_to_modes">मोड पर वापस जाएं</string>
 </resources>

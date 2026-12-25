@@ -591,4 +591,11 @@
     <string name="smart_mode_lock_controls_desc">자동으로 돌아갈 때까지 해당 네트워크의 속도 조절을 잠급니다.</string>
     <string name="smart_mode_trigger_wifi">Wi-Fi</string>
     <string name="smart_mode_action_disable">해제</string>
+    <string name="smart_mode_section_custom">사용자 지정 모드</string>
+    <string name="smart_mode_section_builtin">기본 모드</string>
+    <string name="smart_mode_create_hint">속도, 앱, 자동 실행 조건을 자유롭게 설정</string>
+    <string name="smart_mode_badge_active">사용 중</string>
+    <string name="smart_mode_badge_custom">맞춤 설정</string>
+    <string name="smart_mode_name_required_hint">모드를 만들려면 이름을 입력하세요</string>
+    <string name="smart_mode_back_to_modes">모드 목록으로</string>
 </resources>

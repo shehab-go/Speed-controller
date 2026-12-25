@@ -1,4 +1,4 @@
-v1.2.1-alpha.9 :
-• Modes intelligents selon le réseau et mode veille : un mode limité aux données mobiles ou au Wi-Fi passe en veille sur l’autre réseau et libère le contrôle manuel
-• Déclencheurs auto par mode (données mobiles, Wi-Fi ou manuel) et option de verrouillage manuel
-• Icône officielle unifiée dans la barre d’état, les notifications, les réglages rapides et l’application
+v1.2.1-alpha.10 :
+• Modes intelligents repensés en deux vues claires : liste des modes personnalisés et intégrés (bouton « + Nouveau mode » en bas) et éditeur dédié par mode
+• Protection contre la fermeture accidentelle par glissement, appui extérieur ou retour — fermeture uniquement via Annuler, Fermer, Enregistrer ou Créer
+• Sauvegarde atomique par mode sans boîte imbriquée et résolution auto des conflits de déclencheur

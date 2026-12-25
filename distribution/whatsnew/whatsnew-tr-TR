@@ -1,4 +1,4 @@
-v1.2.1-alpha.9:
-• Ağ duyarlı Akıllı Modlar ve Bekleme: Mobil veri veya Wi-Fi ile sınırlı modlar diğer ağda beklemeye geçer ve manuel kontrolü geri verir
-• Mod başına otomatik tetikleyici (Mobil veri, Wi-Fi veya manuel) ve manuel kilit anahtarı
-• Durum çubuğu, bildirimler, Hızlı Ayarlar kutusu ve uygulama içi simge resmi logoyla birleştirildi
+v1.2.1-alpha.10:
+• Akıllı Modlar iki net ekrana ayrıldı: özel ve yerleşik modların düzenli listesi (altta "+ Yeni Özel Mod" butonu) ve tek moda odaklı düzenleyici
+• Kaydırma, dışarı dokunma veya geri hareketiyle yanlışlıkla kapanmaya karşı koruma — yalnızca İptal, Kapat, Kaydet veya Oluştur ile kapanır
+• İç içe pencere olmadan mod bazında güvenli kayıt ve otomatik tetikleyici çakışma çözümü

@@ -1,4 +1,4 @@
-v1.2.1-alpha.9:
-• Bereichsbezogene Smart-Modi & Standby: Auf Mobilfunk oder Wi-Fi beschränkte Modi pausieren im anderen Netz und geben die manuelle Steuerung frei
-• Flexible Auto-Auslöser je Modus (Mobilfunk, Wi-Fi oder manuell) sowie eigener Schalter für die manuelle Sperre
-• Einheitliches offizielles App-Symbol in Statusleiste, Benachrichtigungen, Schnelleinstellungen und App
+v1.2.1-alpha.10:
+• Smart-Modi neu strukturiert: klare Übersicht für eigene & integrierte Modi (mit „+ Neuer benutzerdefinierter Modus“ unten) und fokussierter Einzel-Editor
+• Schutz vor versehentlichem Schließen per Wischen, Tippen daneben oder Zurück-Geste — nur über Abbrechen, Schließen, Speichern oder Erstellen
+• Atomares Speichern je Modus ohne verschachtelten Dialog und automatische Konfliktlösung bei Auslösern

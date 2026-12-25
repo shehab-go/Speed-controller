@@ -591,4 +591,11 @@
     <string name="smart_mode_lock_controls_desc">آٹو پر واپس جانے تک اس موڈ کے نیٹ ورک کے کنٹرول بند رہیں گے۔</string>
     <string name="smart_mode_trigger_wifi">Wi-Fi</string>
     <string name="smart_mode_action_disable">بند کریں</string>
+    <string name="smart_mode_section_custom">آپ کے حسب ضرورت موڈز</string>
+    <string name="smart_mode_section_builtin">بنیادی موڈز</string>
+    <string name="smart_mode_create_hint">اپنی رفتار، ایپس اور ٹرگرز مقرر کریں</string>
+    <string name="smart_mode_badge_active">فعال</string>
+    <string name="smart_mode_badge_custom">ترمیم شدہ</string>
+    <string name="smart_mode_name_required_hint">موڈ بنانے کے لیے نام درج کریں</string>
+    <string name="smart_mode_back_to_modes">موڈز پر واپس جائیں</string>
 </resources>

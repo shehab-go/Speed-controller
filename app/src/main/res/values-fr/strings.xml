@@ -591,4 +591,11 @@
     <string name="smart_mode_lock_controls_desc">Désactive les contrôles sur le réseau de ce mode jusqu\'au retour en Auto.</string>
     <string name="smart_mode_trigger_wifi">Wi-Fi</string>
     <string name="smart_mode_action_disable">Désactiver</string>
+    <string name="smart_mode_section_custom">Vos modes personnalisés</string>
+    <string name="smart_mode_section_builtin">Modes intégrés</string>
+    <string name="smart_mode_create_hint">Définissez vitesse, applis et déclencheurs</string>
+    <string name="smart_mode_badge_active">Actif</string>
+    <string name="smart_mode_badge_custom">Personnalisé</string>
+    <string name="smart_mode_name_required_hint">Saisissez un nom pour créer le mode</string>
+    <string name="smart_mode_back_to_modes">Retour aux modes</string>
 </resources>

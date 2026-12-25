@@ -591,4 +591,11 @@
     <string name="smart_mode_lock_controls_desc">تا بازگشت به خودکار، کنترل‌های شبکه این حالت غیرفعال می‌مانند.</string>
     <string name="smart_mode_trigger_wifi">Wi-Fi</string>
     <string name="smart_mode_action_disable">غیرفعال</string>
+    <string name="smart_mode_section_custom">حالت‌های سفارشی شما</string>
+    <string name="smart_mode_section_builtin">حالت‌های پیش‌فرض</string>
+    <string name="smart_mode_create_hint">سرعت، برنامه‌ها و فعال‌سازی دلخواه بسازید</string>
+    <string name="smart_mode_badge_active">فعال</string>
+    <string name="smart_mode_badge_custom">سفارشی</string>
+    <string name="smart_mode_name_required_hint">برای ساخت حالت، یک نام وارد کنید</string>
+    <string name="smart_mode_back_to_modes">بازگشت به حالت‌ها</string>
 </resources>

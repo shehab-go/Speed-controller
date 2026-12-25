@@ -1,4 +1,4 @@
-v1.2.1-alpha.9:
-• Scope-aware Smart Modes & Standby: modes limited to Mobile Data or Wi-Fi now enter Standby on the other network and restore full manual speed control
-• Flexible auto-triggers per Smart Mode (Mobile Data, Wi-Fi, or manual) plus a per-mode toggle to lock or allow manual controls
-• Unified official brand icon across Status Bar, all notifications, Quick Settings tile, and in-app speedometer UI
+v1.2.1-alpha.10:
+• Redesigned Smart Modes into two clear views: a clean Hub separating Custom & Built-in modes (with "+ New Custom Mode" pinned at the bottom) and a focused single-mode editor
+• Locked against accidental dismissal via swipe, outside tap, or edge-back — closes only with explicit Cancel, Close, Save, or Create buttons
+• Atomic per-mode saving with no nested Create dialog and automatic network-trigger conflict resolution

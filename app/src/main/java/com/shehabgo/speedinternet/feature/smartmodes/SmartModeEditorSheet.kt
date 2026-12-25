@@ -1,6 +1,13 @@
 package com.shehabgo.speedinternet.feature.smartmodes
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,7 +16,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -30,6 +36,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -52,13 +60,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -78,8 +86,6 @@ import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.network.SmartScenario
 import com.shehabgo.speedinternet.core.network.SmartScenarioEngine
 import com.shehabgo.speedinternet.ui.components.DsButton
-import com.shehabgo.speedinternet.ui.components.DsButtonSize
-import com.shehabgo.speedinternet.ui.components.DsButtonVariant
 import com.shehabgo.speedinternet.ui.components.DsSegmentedPillRow
 import com.shehabgo.speedinternet.ui.components.ShimmerListPlaceholder
 import com.shehabgo.speedinternet.ui.components.SpeedTierStepperControls
@@ -123,27 +129,28 @@ fun SmartModeEditorSheet(
     modifier: Modifier = Modifier,
 ) {
     if (!uiState.isOpen) return
-    val selectedMode = uiState.selectedMode ?: return
 
     val scheme = MaterialTheme.colorScheme
-    val haptic = LocalHapticFeedback.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden },
+    )
+    val sheetProperties = remember {
+        ModalBottomSheetProperties(
+            shouldDismissOnBackPress = false,
+            shouldDismissOnClickOutside = false,
+        )
+    }
     var timePickerTarget by remember { mutableStateOf<Boolean?>(null) } // true = start, false = end
 
     ModalBottomSheet(
-        onDismissRequest = { onEvent(SmartModeEditorEvent.Dismiss) },
+        onDismissRequest = {},
         sheetState = sheetState,
+        sheetGesturesEnabled = false,
+        properties = sheetProperties,
         containerColor = scheme.surface,
         shape = Radius600,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(vertical = 10.dp)
-                    .size(width = 36.dp, height = 4.dp)
-                    .clip(CircleShape)
-                    .background(scheme.onSurfaceVariant.copy(alpha = 0.28f)),
-            )
-        },
+        dragHandle = null,
         modifier = modifier,
     ) {
         Column(
@@ -151,171 +158,57 @@ fun SmartModeEditorSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .imePadding()
+                .padding(top = SpacingTokens.Spacing400)
                 .padding(horizontal = SpacingTokens.Spacing500)
                 .padding(bottom = SpacingTokens.Spacing300),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_custom_scenarios_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = scheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                if (uiState.canCreateMore) {
-                    Surface(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onEvent(SmartModeEditorEvent.OpenCreateDialog)
-                        },
-                        shape = CircleShape,
-                        color = scheme.primaryContainer,
-                        modifier = Modifier.minimumInteractiveComponentSize(),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.smart_mode_new_btn),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = scheme.accentForeground,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            AnimatedContent(
+                targetState = uiState.screen,
+                transitionSpec = {
+                    val forward = targetState == SmartModeSheetScreen.EDITOR
+                    val slideIn = slideInHorizontally(animationSpec = tween(220)) { width ->
+                        if (forward) width / 6 else -width / 6
+                    }
+                    val slideOut = slideOutHorizontally(animationSpec = tween(180)) { width ->
+                        if (forward) -width / 8 else width / 8
+                    }
+                    (fadeIn(tween(220)) + slideIn) togetherWith (fadeOut(tween(150)) + slideOut)
+                },
+                label = "smart_mode_sheet_screen",
+            ) { screen ->
+                when (screen) {
+                    SmartModeSheetScreen.HUB -> {
+                        SmartModeHubContent(
+                            uiState = uiState,
+                            onEvent = onEvent,
                         )
                     }
-                }
-                IconButton(
-                    onClick = { onEvent(SmartModeEditorEvent.Dismiss) },
-                    modifier = Modifier.minimumInteractiveComponentSize(),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_close),
-                        contentDescription = stringResource(R.string.action_dismiss),
-                        tint = scheme.onSurfaceVariant,
-                    )
-                }
-            }
 
-            // Mode selector strip (3 built-ins + up to 3 custom modes)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                for (mode in uiState.modes) {
-                    val isSelected = mode.id == selectedMode.id
-                    val isDirty = mode.id in uiState.dirtyModeIds
-                    val label = smartModeDisplayName(mode)
-                    Surface(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onEvent(SmartModeEditorEvent.SelectMode(mode.id))
-                        },
-                        shape = CircleShape,
-                        color = if (isSelected) scheme.primary else scheme.surfaceContainer,
-                        modifier = Modifier
-                            .heightIn(min = 40.dp)
-                            .semantics {
-                                role = Role.Tab
-                                selected = isSelected
-                            },
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(mode.icon.toDrawableRes()),
-                                contentDescription = null,
-                                tint = if (isSelected) scheme.onPrimary else scheme.accentForeground,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = if (isDirty) "$label •" else label,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isSelected) scheme.onPrimary else scheme.onSurface,
-                                maxLines = 1,
+                    SmartModeSheetScreen.EDITOR -> {
+                        val draft = uiState.editingDraft
+                        if (draft != null) {
+                            SmartModeFocusedEditorContent(
+                                draft = draft,
+                                uiState = uiState,
+                                loadAppIcon = loadAppIcon,
+                                onEvent = onEvent,
+                                onOpenStartTimePicker = { timePickerTarget = true },
+                                onOpenEndTimePicker = { timePickerTarget = false },
                             )
                         }
                     }
                 }
             }
-
-            // Live Summary Card
-            LiveModeSummaryCard(
-                mode = selectedMode,
-                selectedAppsCount = uiState.selectedAppsCount,
-            )
-
-            // 3-Tab Segmented Navigation
-            val tabItems = listOf(
-                SmartModeEditorTab.SPEED_RULES to stringResource(R.string.smart_mode_tab_rules),
-                SmartModeEditorTab.APPS to stringResource(R.string.smart_mode_tab_apps),
-                SmartModeEditorTab.AUTOMATION to stringResource(R.string.smart_mode_tab_auto),
-            )
-            DsSegmentedPillRow(
-                items = tabItems,
-                selectedItem = uiState.activeTab,
-                onSelect = { onEvent(SmartModeEditorEvent.SelectTab(it)) },
-            )
-
-            // Tab Content
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 240.dp, max = 380.dp),
-            ) {
-                when (uiState.activeTab) {
-                    SmartModeEditorTab.SPEED_RULES -> SpeedRulesTab(
-                        mode = selectedMode,
-                        onEvent = onEvent,
-                    )
-
-                    SmartModeEditorTab.APPS -> AppsTab(
-                        mode = selectedMode,
-                        uiState = uiState,
-                        loadAppIcon = loadAppIcon,
-                        onEvent = onEvent,
-                    )
-
-                    SmartModeEditorTab.AUTOMATION -> AutomationTab(
-                        mode = selectedMode,
-                        onEvent = onEvent,
-                        onOpenStartTimePicker = { timePickerTarget = true },
-                        onOpenEndTimePicker = { timePickerTarget = false },
-                    )
-                }
-            }
-
-            // Sticky Save Button
-            val saveLabel = if (uiState.dirtyModeIds.size > 1) {
-                stringResource(R.string.smart_mode_save_count_fmt, uiState.dirtyModeIds.size)
-            } else {
-                stringResource(R.string.action_save)
-            }
-            DsButton(
-                text = saveLabel,
-                onClick = { onEvent(SmartModeEditorEvent.SaveAll) },
-                enabled = !uiState.isSaving,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 
     // Per-App Speed Override Dialog
     val editingApp = uiState.editingAppRow
-    if (editingApp != null) {
+    val currentDraft = uiState.editingDraft
+    if (editingApp != null && currentDraft != null) {
         ModeAppSpeedDialog(
             appName = editingApp.displayName,
-            initialLimit = editingApp.effectiveLimit ?: selectedMode.defaultAppLimit,
+            initialLimit = editingApp.effectiveLimit ?: currentDraft.defaultAppLimit,
             onApply = { newLimit ->
                 onEvent(SmartModeEditorEvent.SetSingleAppSpeed(editingApp.packageName, newLimit))
             },
@@ -328,8 +221,8 @@ fun SmartModeEditorSheet(
 
     // Time Picker Dialog
     val pickingStart = timePickerTarget
-    if (pickingStart != null) {
-        val currentMinutes = if (pickingStart) selectedMode.scheduleStartMinute else selectedMode.scheduleEndMinute
+    if (pickingStart != null && currentDraft != null) {
+        val currentMinutes = if (pickingStart) currentDraft.scheduleStartMinute else currentDraft.scheduleEndMinute
         val timePickerState = rememberTimePickerState(
             initialHour = currentMinutes / 60,
             initialMinute = currentMinutes % 60,
@@ -384,16 +277,6 @@ fun SmartModeEditorSheet(
         )
     }
 
-    // Create Custom Mode Dialog
-    if (uiState.isCreateDialogOpen) {
-        CreateCustomModeDialog(
-            onCreate = { name, icon, capture ->
-                onEvent(SmartModeEditorEvent.CreateCustomMode(name, icon, capture))
-            },
-            onDismiss = { onEvent(SmartModeEditorEvent.DismissCreateDialog) },
-        )
-    }
-
     // Delete Custom Mode Confirmation Dialog
     val deleteId = uiState.pendingDeleteModeId
     if (deleteId != null) {
@@ -440,11 +323,346 @@ fun SmartModeEditorSheet(
 }
 
 @Composable
-private fun LiveModeSummaryCard(
-    mode: SmartModeProfile,
-    selectedAppsCount: Int,
+private fun SmartModeHubContent(
+    uiState: SmartModeEditorUiState,
+    onEvent: (SmartModeEditorEvent) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val haptic = LocalHapticFeedback.current
+    val customModes = remember(uiState.modes) { uiState.modes.filter { it.isCustomMode } }
+    val builtInModes = remember(uiState.modes) { uiState.modes.filter { !it.isCustomMode } }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        // Clean Hub Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_custom_scenarios_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(
+                onClick = { onEvent(SmartModeEditorEvent.Dismiss) },
+                enabled = !uiState.isSaving,
+                modifier = Modifier.minimumInteractiveComponentSize(),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_close),
+                    contentDescription = stringResource(R.string.action_dismiss),
+                    tint = scheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        // Scrollable Hub Sections
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 280.dp, max = 500.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            // Section 1: Custom Modes + Create New Card
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.smart_mode_section_custom),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = scheme.surfaceContainer,
+                    ) {
+                        Text(
+                            text = "${customModes.size}/${SmartModeProfile.MAX_CUSTOM_MODES}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+
+                if (customModes.isEmpty()) {
+                    Surface(
+                        shape = Radius400,
+                        color = scheme.surfaceContainer.copy(alpha = 0.6f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.smart_mode_create_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.padding(14.dp),
+                        )
+                    }
+                } else {
+                    for (mode in customModes) {
+                        ModeHubCard(
+                            mode = mode,
+                            selectedAppsCount = uiState.modeAppCounts[mode.id] ?: mode.appOverrides.size,
+                            isActive = uiState.activeModeId == mode.id,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onEvent(SmartModeEditorEvent.StartEditMode(mode.id))
+                            },
+                        )
+                    }
+                }
+            }
+
+            // Section 2: Built-in Modes
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.smart_mode_section_builtin),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurfaceVariant,
+                )
+
+                for (mode in builtInModes) {
+                    ModeHubCard(
+                        mode = mode,
+                        selectedAppsCount = uiState.modeAppCounts[mode.id] ?: mode.appOverrides.size,
+                        isActive = uiState.activeModeId == mode.id,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onEvent(SmartModeEditorEvent.StartEditMode(mode.id))
+                        },
+                    )
+                }
+            }
+        }
+
+        // Sticky Hub Footer: Dismiss + Primary "New Custom Mode"
+        if (uiState.canCreateMore) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onEvent(SmartModeEditorEvent.Dismiss)
+                    },
+                    shape = Radius400,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = scheme.surfaceContainer,
+                        contentColor = scheme.onSurface,
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp,
+                        focusedElevation = 0.dp,
+                        hoveredElevation = 0.dp,
+                    ),
+                    modifier = Modifier
+                        .weight(0.36f)
+                        .minimumInteractiveComponentSize()
+                        .heightIn(min = SpacingTokens.ControlHeight),
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_dismiss),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                DsButton(
+                    text = stringResource(R.string.smart_mode_create_title),
+                    onClick = { onEvent(SmartModeEditorEvent.StartCreateMode) },
+                    icon = {
+                        Text(
+                            text = "+",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.onPrimary,
+                        )
+                    },
+                    modifier = Modifier.weight(0.64f),
+                )
+            }
+        } else {
+            Button(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onEvent(SmartModeEditorEvent.Dismiss)
+                },
+                shape = Radius400,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = scheme.surfaceContainer,
+                    contentColor = scheme.onSurface,
+                ),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp,
+                    focusedElevation = 0.dp,
+                    hoveredElevation = 0.dp,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .heightIn(min = SpacingTokens.ControlHeight),
+            ) {
+                Text(
+                    text = stringResource(R.string.action_dismiss),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModeHubCard(
+    mode: SmartModeProfile,
+    selectedAppsCount: Int,
+    isActive: Boolean,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val summary = buildModeSummaryText(mode = mode, selectedAppsCount = selectedAppsCount)
+    val autoBadge = when {
+        mode.scheduleEnabled -> "${SmartScenarioEngine.formatMinuteOfDay(mode.scheduleStartMinute)}–${SmartScenarioEngine.formatMinuteOfDay(mode.scheduleEndMinute)}"
+        mode.networkTrigger == SmartModeNetworkTrigger.CELLULAR -> stringResource(R.string.rule_scope_cellular)
+        mode.networkTrigger == SmartModeNetworkTrigger.WIFI -> stringResource(R.string.smart_mode_trigger_wifi)
+        else -> null
+    }
+
+    Surface(
+        onClick = onClick,
+        shape = Radius400,
+        color = scheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = if (isActive) scheme.primary else scheme.primaryContainer,
+                modifier = Modifier.size(40.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(mode.icon.toDrawableRes()),
+                        contentDescription = null,
+                        tint = if (isActive) scheme.onPrimary else scheme.accentForeground,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = smartModeDisplayName(mode),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (isActive) {
+                        StatusPillBadge(
+                            label = stringResource(R.string.smart_mode_badge_active),
+                            backgroundColor = scheme.primaryContainer,
+                            textColor = scheme.accentForeground,
+                        )
+                    } else if (!mode.isCustomMode && mode.isCustomized) {
+                        StatusPillBadge(
+                            label = stringResource(R.string.smart_mode_badge_custom),
+                            backgroundColor = scheme.surface,
+                            textColor = scheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (autoBadge != null) {
+                        StatusPillBadge(
+                            label = autoBadge,
+                            backgroundColor = scheme.surface,
+                            textColor = scheme.accentForeground,
+                        )
+                    }
+                }
+            }
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = scheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatusPillBadge(
+    label: String,
+    backgroundColor: Color,
+    textColor: Color,
+) {
+    Surface(
+        shape = Radius200,
+        color = backgroundColor,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = textColor,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun buildModeSummaryText(
+    mode: SmartModeProfile,
+    selectedAppsCount: Int,
+): String {
     val openLabel = stringResource(R.string.stepper_open)
     val blockedLabel = stringResource(R.string.stepper_blocked)
     val speedLabel = formatStepperSpeedLabel(
@@ -457,58 +675,246 @@ private fun LiveModeSummaryCard(
         AppRuleScope.WIFI -> stringResource(R.string.rule_scope_wifi)
         AppRuleScope.CELLULAR -> stringResource(R.string.rule_scope_cellular)
     }
-    val autoBadge = when {
-        mode.scheduleEnabled -> "${SmartScenarioEngine.formatMinuteOfDay(mode.scheduleStartMinute)}–${SmartScenarioEngine.formatMinuteOfDay(mode.scheduleEndMinute)}"
-        mode.networkTrigger == SmartModeNetworkTrigger.CELLULAR -> stringResource(R.string.rule_scope_cellular)
-        mode.networkTrigger == SmartModeNetworkTrigger.WIFI -> stringResource(R.string.smart_mode_trigger_wifi)
-        else -> null
-    }
+    val base = stringResource(R.string.smart_mode_summary_speed_fmt, speedLabel, scopeLabel)
+    val appsText = stringResource(R.string.settings_scenario_selected_count_fmt, selectedAppsCount)
+    return "$base · $appsText"
+}
 
-    Surface(
-        shape = Radius400,
-        color = scheme.surfaceContainer,
+@Composable
+private fun SmartModeFocusedEditorContent(
+    draft: SmartModeProfile,
+    uiState: SmartModeEditorUiState,
+    loadAppIcon: suspend (String) -> ImageBitmap?,
+    onEvent: (SmartModeEditorEvent) -> Unit,
+    onOpenStartTimePicker: () -> Unit,
+    onOpenEndTimePicker: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val haptic = LocalHapticFeedback.current
+    val summary = buildModeSummaryText(mode = draft, selectedAppsCount = uiState.selectedAppsCount)
+
+    Column(
         modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // Clean Contextual Header (Back + Icon/Title/Summary + Single Relevant Action)
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (!uiState.openedDirectlyToEditor) {
+                IconButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onEvent(SmartModeEditorEvent.CancelEditor)
+                    },
+                    enabled = !uiState.isSaving,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_chevron_right),
+                        contentDescription = stringResource(R.string.smart_mode_back_to_modes),
+                        tint = scheme.onSurface,
+                        modifier = Modifier
+                            .size(22.dp)
+                            .graphicsLayer { rotationZ = 180f },
+                    )
+                }
+            }
+
+            Surface(
+                shape = CircleShape,
+                color = scheme.primaryContainer,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(draft.icon.toDrawableRes()),
+                        contentDescription = null,
+                        tint = scheme.accentForeground,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.smart_mode_summary_speed_fmt, speedLabel, scopeLabel),
-                    style = MaterialTheme.typography.labelMedium,
+                    text = if (uiState.isCreatingNew) {
+                        stringResource(R.string.smart_mode_create_title)
+                    } else {
+                        smartModeDisplayName(draft)
+                    },
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = scheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = stringResource(R.string.settings_scenario_selected_count_fmt, selectedAppsCount),
+                    text = summary,
                     style = MaterialTheme.typography.labelSmall,
                     color = scheme.onSurfaceVariant,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (autoBadge != null) {
-                Surface(
-                    shape = Radius200,
-                    color = scheme.primaryContainer,
-                ) {
-                    Text(
-                        text = autoBadge,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.accentForeground,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
+
+            // Single contextual trailing action
+            val builtIn = draft.builtInScenario
+            when {
+                !uiState.isCreatingNew && draft.isCustomMode -> {
+                    Surface(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onEvent(SmartModeEditorEvent.RequestDeleteCustomMode(draft.id))
+                        },
+                        enabled = !uiState.isSaving,
+                        shape = CircleShape,
+                        color = scheme.errorContainer,
+                        modifier = Modifier.minimumInteractiveComponentSize(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.smart_mode_delete_action),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (scheme.isDarkSurface) scheme.onErrorContainer else scheme.error,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+
+                !uiState.isCreatingNew && builtIn != null && draft.isCustomized -> {
+                    Surface(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onEvent(SmartModeEditorEvent.ResetBuiltInMode(builtIn))
+                        },
+                        enabled = !uiState.isSaving,
+                        shape = CircleShape,
+                        color = scheme.surfaceContainer,
+                        modifier = Modifier.minimumInteractiveComponentSize(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_scenario_reset_auto),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.accentForeground,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+
+                uiState.isCreatingNew || uiState.openedDirectlyToEditor -> {
+                    IconButton(
+                        onClick = { onEvent(SmartModeEditorEvent.CancelEditor) },
+                        enabled = !uiState.isSaving,
+                        modifier = Modifier.minimumInteractiveComponentSize(),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = stringResource(R.string.action_cancel),
+                            tint = scheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
+        }
+
+        // 3-Tab Segmented Navigation
+        val tabItems = listOf(
+            SmartModeEditorTab.SPEED_RULES to stringResource(R.string.smart_mode_tab_rules),
+            SmartModeEditorTab.APPS to stringResource(R.string.smart_mode_tab_apps),
+            SmartModeEditorTab.AUTOMATION to stringResource(R.string.smart_mode_tab_auto),
+        )
+        DsSegmentedPillRow(
+            items = tabItems,
+            selectedItem = uiState.activeTab,
+            onSelect = { onEvent(SmartModeEditorEvent.SelectTab(it)) },
+        )
+
+        // Generous Focused Tab Content
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 300.dp, max = 440.dp),
+        ) {
+            when (uiState.activeTab) {
+                SmartModeEditorTab.SPEED_RULES -> SpeedRulesTab(
+                    mode = draft,
+                    isCreatingNew = uiState.isCreatingNew,
+                    onEvent = onEvent,
+                )
+
+                SmartModeEditorTab.APPS -> AppsTab(
+                    mode = draft,
+                    uiState = uiState,
+                    loadAppIcon = loadAppIcon,
+                    onEvent = onEvent,
+                )
+
+                SmartModeEditorTab.AUTOMATION -> AutomationTab(
+                    mode = draft,
+                    onEvent = onEvent,
+                    onOpenStartTimePicker = onOpenStartTimePicker,
+                    onOpenEndTimePicker = onOpenEndTimePicker,
+                )
+            }
+        }
+
+        // Sticky Footer: Explicit Cancel + Primary Create/Save
+        val primaryLabel = if (uiState.isCreatingNew) {
+            stringResource(R.string.smart_mode_create_action)
+        } else {
+            stringResource(R.string.action_save)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Button(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onEvent(SmartModeEditorEvent.CancelEditor)
+                },
+                enabled = !uiState.isSaving,
+                shape = Radius400,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = scheme.surfaceContainer,
+                    contentColor = scheme.onSurface,
+                    disabledContainerColor = scheme.surfaceContainer.copy(alpha = 0.55f),
+                    disabledContentColor = scheme.onSurfaceVariant.copy(alpha = 0.55f),
+                ),
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp,
+                    focusedElevation = 0.dp,
+                    hoveredElevation = 0.dp,
+                ),
+                modifier = Modifier
+                    .weight(0.40f)
+                    .minimumInteractiveComponentSize()
+                    .heightIn(min = SpacingTokens.ControlHeight),
+            ) {
+                Text(
+                    text = stringResource(R.string.action_cancel),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            DsButton(
+                text = primaryLabel,
+                onClick = { onEvent(SmartModeEditorEvent.SaveCurrentMode) },
+                enabled = uiState.canSaveCurrent,
+                modifier = Modifier.weight(0.60f),
+            )
         }
     }
 }
@@ -516,6 +922,7 @@ private fun LiveModeSummaryCard(
 @Composable
 private fun SpeedRulesTab(
     mode: SmartModeProfile,
+    isCreatingNew: Boolean,
     onEvent: (SmartModeEditorEvent) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -526,30 +933,52 @@ private fun SpeedRulesTab(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (mode.isCustomMode) {
-            TextField(
-                value = mode.customName,
-                onValueChange = { onEvent(SmartModeEditorEvent.UpdateCustomName(it)) },
-                placeholder = { Text(stringResource(R.string.smart_mode_name_hint)) },
-                singleLine = true,
+            // Cohesive Identity Card (Name + Required Hint + Icon Picker)
+            Surface(
                 shape = Radius400,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = scheme.surfaceContainer,
-                    unfocusedContainerColor = scheme.surfaceContainer,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                ),
+                color = scheme.surfaceContainer,
                 modifier = Modifier.fillMaxWidth(),
-            )
-            IconPickerRow(
-                selectedIcon = mode.icon,
-                onSelectIcon = { onEvent(SmartModeEditorEvent.UpdateIcon(it)) },
-            )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    TextField(
+                        value = mode.customName,
+                        onValueChange = { onEvent(SmartModeEditorEvent.UpdateCustomName(it)) },
+                        placeholder = { Text(stringResource(R.string.smart_mode_name_hint)) },
+                        singleLine = true,
+                        shape = Radius400,
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = scheme.surface,
+                            unfocusedContainerColor = scheme.surface,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (isCreatingNew && mode.customName.trim().isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.smart_mode_name_required_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.accentForeground,
+                        )
+                    }
+                    IconPickerRow(
+                        selectedIcon = mode.icon,
+                        onSelectIcon = { onEvent(SmartModeEditorEvent.UpdateIcon(it)) },
+                        unselectedContainerColor = scheme.surface,
+                    )
+                }
+            }
         }
 
         // Global Speed Stepper Card
         Surface(
             shape = Radius400,
-            color = scheme.surfaceContainer.copy(alpha = 0.65f),
+            color = scheme.surfaceContainer,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -608,37 +1037,48 @@ private fun SpeedRulesTab(
             }
         }
 
-        // Network Scope
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = stringResource(R.string.smart_mode_network_scope),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = scheme.onSurfaceVariant,
-            )
-            val scopes = listOf(
-                AppRuleScope.ALL to stringResource(R.string.rule_scope_all),
-                AppRuleScope.WIFI to stringResource(R.string.rule_scope_wifi),
-                AppRuleScope.CELLULAR to stringResource(R.string.rule_scope_cellular),
-            )
-            DsSegmentedPillRow(
-                items = scopes,
-                selectedItem = mode.networkScope,
-                onSelect = { onEvent(SmartModeEditorEvent.UpdateNetworkScope(it)) },
-            )
-            val scopeHintRes = when (mode.networkScope) {
-                AppRuleScope.ALL -> R.string.smart_mode_scope_hint_all
-                AppRuleScope.WIFI -> R.string.smart_mode_scope_hint_wifi
-                AppRuleScope.CELLULAR -> R.string.smart_mode_scope_hint_cellular
+        // Network Scope Card
+        Surface(
+            shape = Radius400,
+            color = scheme.surfaceContainer,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.smart_mode_network_scope),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                )
+                val scopes = listOf(
+                    AppRuleScope.ALL to stringResource(R.string.rule_scope_all),
+                    AppRuleScope.WIFI to stringResource(R.string.rule_scope_wifi),
+                    AppRuleScope.CELLULAR to stringResource(R.string.rule_scope_cellular),
+                )
+                DsSegmentedPillRow(
+                    items = scopes,
+                    selectedItem = mode.networkScope,
+                    onSelect = { onEvent(SmartModeEditorEvent.UpdateNetworkScope(it)) },
+                )
+                val scopeHintRes = when (mode.networkScope) {
+                    AppRuleScope.ALL -> R.string.smart_mode_scope_hint_all
+                    AppRuleScope.WIFI -> R.string.smart_mode_scope_hint_wifi
+                    AppRuleScope.CELLULAR -> R.string.smart_mode_scope_hint_cellular
+                }
+                Text(
+                    text = stringResource(scopeHintRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
             }
-            Text(
-                text = stringResource(scopeHintRes),
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-            )
         }
 
-        // Video Data Saver Toggle
+        // Video Data Saver Toggle Card
         Surface(
             onClick = { onEvent(SmartModeEditorEvent.ToggleVideoSaver(!mode.enableVideoSaver)) },
             shape = Radius400,
@@ -814,8 +1254,8 @@ private fun AppsTab(
         // Apps List
         when {
             uiState.isLoadingApps -> {
-                Box(modifier = Modifier.fillMaxWidth().height(180.dp)) {
-                    ShimmerListPlaceholder(itemCount = 3)
+                Box(modifier = Modifier.fillMaxWidth().height(200.dp)) {
+                    ShimmerListPlaceholder(itemCount = 4)
                 }
             }
 
@@ -853,7 +1293,7 @@ private fun AppsTab(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 220.dp),
+                        .heightIn(max = 280.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     items(
@@ -1156,28 +1596,6 @@ private fun AutomationTab(
                 )
             }
         }
-
-        // Reset or Delete Action
-        val builtIn = mode.builtInScenario
-        if (builtIn != null) {
-            if (mode.isCustomized) {
-                DsButton(
-                    text = stringResource(R.string.settings_scenario_reset_auto),
-                    onClick = { onEvent(SmartModeEditorEvent.ResetBuiltInMode(builtIn)) },
-                    variant = DsButtonVariant.Ghost,
-                    size = DsButtonSize.Medium,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        } else {
-            DsButton(
-                text = stringResource(R.string.smart_mode_delete_action),
-                onClick = { onEvent(SmartModeEditorEvent.RequestDeleteCustomMode(mode.id)) },
-                variant = DsButtonVariant.Destructive,
-                size = DsButtonSize.Medium,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
     }
 }
 
@@ -1241,6 +1659,7 @@ private fun FilterChipPill(
 private fun IconPickerRow(
     selectedIcon: SmartModeIcon,
     onSelectIcon: (SmartModeIcon) -> Unit,
+    unselectedContainerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
@@ -1254,7 +1673,7 @@ private fun IconPickerRow(
             Surface(
                 onClick = { onSelectIcon(icon) },
                 shape = CircleShape,
-                color = if (isSelected) scheme.primary else scheme.surfaceContainer,
+                color = if (isSelected) scheme.primary else unselectedContainerColor,
                 modifier = Modifier.size(40.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -1353,111 +1772,22 @@ private fun ModeAppSpeedDialog(
             }
         },
         dismissButton = {
-            TextButton(
-                onClick = onRemove,
-                modifier = Modifier.minimumInteractiveComponentSize(),
-            ) {
-                Text(
-                    text = stringResource(R.string.smart_mode_remove_app),
-                    color = scheme.error,
-                )
-            }
-        },
-    )
-}
-
-@Composable
-private fun CreateCustomModeDialog(
-    onCreate: (String, SmartModeIcon, Boolean) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    var name by remember { mutableStateOf("") }
-    var icon by remember { mutableStateOf(SmartModeIcon.STAR) }
-    var captureCurrent by remember { mutableStateOf(true) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = Radius600,
-        containerColor = scheme.surface,
-        title = {
-            Text(
-                text = stringResource(R.string.smart_mode_create_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextField(
-                    value = name,
-                    onValueChange = { name = it.take(28) },
-                    placeholder = { Text(stringResource(R.string.smart_mode_name_hint)) },
-                    singleLine = true,
-                    shape = Radius400,
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = scheme.surfaceContainer,
-                        unfocusedContainerColor = scheme.surfaceContainer,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                IconPickerRow(
-                    selectedIcon = icon,
-                    onSelectIcon = { icon = it },
-                )
-                Surface(
-                    onClick = { captureCurrent = !captureCurrent },
-                    shape = Radius400,
-                    color = scheme.surfaceContainer,
-                    modifier = Modifier.fillMaxWidth(),
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(
+                    onClick = onRemove,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.smart_mode_copy_current_toggle),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = scheme.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Switch(
-                            checked = captureCurrent,
-                            onCheckedChange = null,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = scheme.onPrimary,
-                                checkedTrackColor = scheme.primary,
-                                uncheckedThumbColor = scheme.onSurfaceVariant,
-                                uncheckedTrackColor = scheme.surface,
-                                uncheckedBorderColor = Color.Transparent,
-                            ),
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.smart_mode_remove_app),
+                        color = scheme.error,
+                    )
                 }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onCreate(name, icon, captureCurrent) },
-                enabled = name.trim().isNotEmpty(),
-                shape = Radius400,
-                modifier = Modifier.minimumInteractiveComponentSize(),
-            ) {
-                Text(stringResource(R.string.smart_mode_create_action))
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.minimumInteractiveComponentSize(),
-            ) {
-                Text(stringResource(R.string.action_cancel))
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             }
         },
     )

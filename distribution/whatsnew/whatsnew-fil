@@ -1,4 +1,4 @@
-v1.2.1-alpha.9:
-• Scope-aware Smart Modes at Standby: ang mga mode na para lang sa Mobile Data o Wi-Fi ay nagiging Standby sa ibang network at ibinabalik ang manual control
-• Auto-trigger bawat mode (Mobile Data, Wi-Fi, o manual) at toggle para i-lock o payagan ang manual speed controls
-• Pinag-isang opisyal na brand icon sa Status Bar, notifications, Quick Settings tile, at sa app
+v1.2.1-alpha.10:
+• Inayos ang Smart Modes sa dalawang malinaw na view: listahan ng Custom at Built-in modes (nasa ibaba ang "+ Bagong Custom Mode") at hiwalay na editor para sa isang mode
+• Proteksyon laban sa hindi sinasadyang pagsara sa swipe, tap sa labas, o back — isasara lang sa Cancel, Close, Save, o Create
+• Atomic na pag-save bawat mode nang walang nested dialog at awtomatikong pag-ayos ng trigger conflict

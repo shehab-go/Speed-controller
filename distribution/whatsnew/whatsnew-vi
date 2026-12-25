@@ -1,4 +1,4 @@
-v1.2.1-alpha.9:
-• Chế độ thông minh theo mạng & Chờ: chế độ chỉ dành cho dữ liệu di động hoặc Wi-Fi sẽ chuyển sang chờ trên mạng khác và trả lại điều khiển thủ công
-• Tự động kích hoạt theo từng chế độ (dữ liệu di động, Wi-Fi hoặc thủ công) và công tắc khóa thủ công
-• Đồng bộ biểu tượng logo chính thức trên thanh trạng thái, thông báo, ô Cài đặt nhanh và trong ứng dụng
+v1.2.1-alpha.10:
+• Thiết kế lại Chế độ thông minh thành 2 giao diện rõ ràng: danh sách chế độ tùy chỉnh & có sẵn (nút "+ Chế độ tùy chỉnh mới" ở dưới) và trình chỉnh sửa riêng từng chế độ
+• Chống đóng nhầm khi vuốt, chạm ra ngoài hoặc nhấn quay lại — chỉ đóng bằng nút Hủy, Đóng, Lưu hoặc Tạo
+• Lưu độc lập từng chế độ, bỏ hộp thoại chồng lấp và tự động xử lý xung đột kích hoạt

@@ -1,4 +1,4 @@
-v1.2.1-alpha.9:
-• Modalità intelligenti per rete e Standby: le modalità limitate a dati mobili o Wi-Fi vanno in standby sull’altra rete ripristinando il controllo manuale
-• Attivazione automatica per modalità (dati mobili, Wi-Fi o manuale) con interruttore per il blocco manuale
-• Icona ufficiale unificata in barra di stato, notifiche, riquadro impostazioni rapide e nell’app
+v1.2.1-alpha.10:
+• Modalità intelligenti riprogettate in due viste: elenco pulito di modalità personalizzate e integrate (pulsante «+ Nuova modalità» in basso) ed editor dedicato
+• Protezione contro chiusure accidentali con swipe, tocco esterno o tasto indietro: si chiude solo con Annulla, Chiudi, Salva o Crea
+• Salvataggio atomico per singola modalità senza dialog annidati e gestione conflitti di attivazione

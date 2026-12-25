@@ -591,4 +591,11 @@
     <string name="smart_mode_lock_controls_desc">自動に戻るまで、対象ネットワーク上の操作をロックします。</string>
     <string name="smart_mode_trigger_wifi">Wi-Fi</string>
     <string name="smart_mode_action_disable">解除</string>
+    <string name="smart_mode_section_custom">カスタムモード</string>
+    <string name="smart_mode_section_builtin">標準モード</string>
+    <string name="smart_mode_create_hint">速度・アプリ・自動起動を自由に設定</string>
+    <string name="smart_mode_badge_active">有効</string>
+    <string name="smart_mode_badge_custom">変更済み</string>
+    <string name="smart_mode_name_required_hint">作成するにはモード名を入力してください</string>
+    <string name="smart_mode_back_to_modes">モード一覧に戻る</string>
 </resources>

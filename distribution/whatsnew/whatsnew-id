@@ -1,4 +1,4 @@
-v1.2.1-alpha.9:
-• Mode Pintar sadar jaringan & Siaga: mode khusus Data Seluler atau Wi-Fi beralih ke Siaga di jaringan lain dan mengembalikan kontrol manual penuh
-• Pemicu otomatis per mode (Data Seluler, Wi-Fi, atau manual) serta tombol kunci kontrol manual
-• Ikon merek resmi yang seragam di Bilah Status, notifikasi, ubin Pengaturan Cepat, dan dalam aplikasi
+v1.2.1-alpha.10:
+• Mode Pintar dirancang ulang menjadi dua tampilan jelas: daftar mode Kustom & Bawaan (tombol "+ Mode Kustom Baru" di bawah) dan editor fokus satu mode
+• Perlindungan dari tertutup tanpa sengaja saat menggeser, mengetuk di luar, atau kembali — hanya tertutup lewat Batal, Tutup, Simpan, atau Buat
+• Simpan atomik per mode tanpa dialog bertumpuk dan penyelesaian konflik pemicu otomatis

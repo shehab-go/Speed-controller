@@ -591,4 +591,11 @@
     <string name="smart_mode_lock_controls_desc">تعطيل أزرار السرعة وتخصيص التطبيقات على شبكة هذا الوضع حتى العودة للتلقائي.</string>
     <string name="smart_mode_trigger_wifi">Wi-Fi</string>
     <string name="smart_mode_action_disable">إلغاء</string>
+    <string name="smart_mode_section_custom">أوضاعك المخصصة</string>
+    <string name="smart_mode_section_builtin">الأوضاع الأساسية</string>
+    <string name="smart_mode_create_hint">أنشئ وضعاً بسرعتك وتطبيقاتك ومشغّلاتك الخاصة</string>
+    <string name="smart_mode_badge_active">نشط</string>
+    <string name="smart_mode_badge_custom">مخصّص</string>
+    <string name="smart_mode_name_required_hint">أدخل اسماً للوضع لإتمام الإنشاء</string>
+    <string name="smart_mode_back_to_modes">العودة للأوضاع</string>
 </resources>

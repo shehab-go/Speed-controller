@@ -31,6 +31,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class SmartModeSheetScreen {
+    HUB,
+    EDITOR,
+}
+
 enum class SmartModeEditorTab {
     SPEED_RULES,
     APPS,
@@ -49,10 +54,15 @@ data class SmartModeAppRow(
 @Immutable
 data class SmartModeEditorUiState(
     val isOpen: Boolean = false,
-    val selectedModeId: String = SmartScenario.DATA_SAVER.name,
-    val activeTab: SmartModeEditorTab = SmartModeEditorTab.SPEED_RULES,
+    val screen: SmartModeSheetScreen = SmartModeSheetScreen.HUB,
+    val openedDirectlyToEditor: Boolean = false,
+    val isCreatingNew: Boolean = false,
+    val activeModeId: String? = null,
     val modes: List<SmartModeProfile> = emptyList(),
-    val dirtyModeIds: Set<String> = emptySet(),
+    val modeAppCounts: Map<String, Int> = emptyMap(),
+    val editingDraft: SmartModeProfile? = null,
+    val hasUnsavedChanges: Boolean = false,
+    val activeTab: SmartModeEditorTab = SmartModeEditorTab.SPEED_RULES,
     val isLoadingApps: Boolean = false,
     val loadError: Boolean = false,
     val searchQuery: String = "",
@@ -61,16 +71,16 @@ data class SmartModeEditorUiState(
     val filteredApps: List<SmartModeAppRow> = emptyList(),
     val selectedAppsCount: Int = 0,
     val editingAppPackage: String? = null,
-    val isCreateDialogOpen: Boolean = false,
     val pendingDeleteModeId: String? = null,
     val customModesCount: Int = 0,
     val isSaving: Boolean = false,
 ) {
-    val selectedMode: SmartModeProfile?
-        get() = modes.firstOrNull { it.id == selectedModeId } ?: modes.firstOrNull()
-
     val canCreateMore: Boolean
         get() = customModesCount < SmartModeProfile.MAX_CUSTOM_MODES
+
+    val canSaveCurrent: Boolean
+        get() = !isSaving && editingDraft != null &&
+            (!editingDraft.isCustomMode || editingDraft.customName.trim().isNotEmpty())
 
     val editingAppRow: SmartModeAppRow?
         get() = editingAppPackage?.let { pkg -> filteredApps.firstOrNull { it.packageName == pkg } }
@@ -82,7 +92,10 @@ sealed interface SmartModeEditorEvent {
         val openCreateNew: Boolean = false,
     ) : SmartModeEditorEvent
     data object Dismiss : SmartModeEditorEvent
-    data class SelectMode(val modeId: String) : SmartModeEditorEvent
+    data class StartEditMode(val modeId: String) : SmartModeEditorEvent
+    data object StartCreateMode : SmartModeEditorEvent
+    data object CancelEditor : SmartModeEditorEvent
+    data object SaveCurrentMode : SmartModeEditorEvent
     data class SelectTab(val tab: SmartModeEditorTab) : SmartModeEditorEvent
     data class UpdateCustomName(val name: String) : SmartModeEditorEvent
     data class UpdateIcon(val icon: SmartModeIcon) : SmartModeEditorEvent
@@ -104,19 +117,11 @@ sealed interface SmartModeEditorEvent {
     data object DismissAppSpeedPicker : SmartModeEditorEvent
     data class SetSingleAppSpeed(val packageName: String, val limit: LimitPair?) : SmartModeEditorEvent
     data object CaptureCurrentSetup : SmartModeEditorEvent
-    data object OpenCreateDialog : SmartModeEditorEvent
-    data object DismissCreateDialog : SmartModeEditorEvent
-    data class CreateCustomMode(
-        val name: String,
-        val icon: SmartModeIcon,
-        val captureCurrent: Boolean,
-    ) : SmartModeEditorEvent
     data class ResetBuiltInMode(val scenario: SmartScenario) : SmartModeEditorEvent
     data class RequestDeleteCustomMode(val modeId: String) : SmartModeEditorEvent
     data object CancelDeleteCustomMode : SmartModeEditorEvent
     data object ConfirmDeleteCustomMode : SmartModeEditorEvent
     data object RetryLoadApps : SmartModeEditorEvent
-    data object SaveAll : SmartModeEditorEvent
 }
 
 sealed interface SmartModeEditorEffect {
@@ -127,6 +132,69 @@ sealed interface SmartModeEditorEffect {
     data object Error : SmartModeEditorEffect
 }
 
+/**
+ * Pure atomic updater for [SmartModesConfig].
+ * Ensures at most one mode claims a given network auto-trigger and updates
+ * built-in overrides or custom modes cleanly in place.
+ */
+internal object SmartModeConfigUpdater {
+    fun upsertMode(baseConfig: SmartModesConfig, draft: SmartModeProfile): SmartModesConfig {
+        val cleaned = if (draft.isCustomMode) {
+            draft.copy(customName = draft.customName.trim().take(28))
+        } else {
+            draft
+        }
+
+        val builtInMap = LinkedHashMap<SmartScenario, SmartModeProfile>(baseConfig.builtInOverrides)
+        val customList = baseConfig.customModes.toMutableList()
+
+        // Ensure at most one mode claims a given automatic network trigger
+        if (cleaned.networkTrigger != SmartModeNetworkTrigger.NONE) {
+            for (scenario in SmartScenario.entries) {
+                if (scenario != cleaned.builtInScenario) {
+                    val existing = builtInMap[scenario]
+                    if (existing != null && existing.networkTrigger == cleaned.networkTrigger) {
+                        builtInMap[scenario] = existing.copy(
+                            networkTrigger = SmartModeNetworkTrigger.NONE,
+                            isCustomized = true,
+                        )
+                    }
+                }
+            }
+            for (i in customList.indices) {
+                val existing = customList[i]
+                if (existing.id != cleaned.id && existing.networkTrigger == cleaned.networkTrigger) {
+                    customList[i] = existing.copy(
+                        networkTrigger = SmartModeNetworkTrigger.NONE,
+                        isCustomized = true,
+                    )
+                }
+            }
+        }
+
+        val scenario = cleaned.builtInScenario
+        if (scenario != null) {
+            if (cleaned.isCustomized) {
+                builtInMap[scenario] = cleaned
+            } else {
+                builtInMap.remove(scenario)
+            }
+        } else {
+            val existingIndex = customList.indexOfFirst { it.id == cleaned.id }
+            if (existingIndex >= 0) {
+                customList[existingIndex] = cleaned
+            } else if (customList.size < SmartModeProfile.MAX_CUSTOM_MODES) {
+                customList.add(cleaned)
+            }
+        }
+
+        return SmartModesConfig(
+            builtInOverrides = builtInMap,
+            customModes = customList.take(SmartModeProfile.MAX_CUSTOM_MODES),
+        )
+    }
+}
+
 class SmartModeEditorViewModel(
     private val appContext: Context,
     private val preferencesRepository: SpeedPreferencesRepository,
@@ -135,9 +203,8 @@ class SmartModeEditorViewModel(
 
     private var installedApps: List<AppInfo> = emptyList()
     private var baseConfig: SmartModesConfig = SmartModesConfig()
-    private var draftsById: LinkedHashMap<String, SmartModeProfile> = LinkedHashMap()
-    private var customOrder: MutableList<String> = ArrayList()
-    private var dirtyIds: MutableSet<String> = LinkedHashSet()
+    private var originalDraft: SmartModeProfile? = null
+    private var currentDraft: SmartModeProfile? = null
 
     private val _uiState = MutableStateFlow(SmartModeEditorUiState())
     val uiState: StateFlow<SmartModeEditorUiState> = _uiState.asStateFlow()
@@ -148,43 +215,43 @@ class SmartModeEditorViewModel(
     fun onEvent(event: SmartModeEditorEvent) {
         when (event) {
             is SmartModeEditorEvent.Open -> open(event.initialModeId, event.openCreateNew)
-            SmartModeEditorEvent.Dismiss -> _uiState.update {
-                it.copy(
-                    isOpen = false,
-                    searchQuery = "",
-                    editingAppPackage = null,
-                    isCreateDialogOpen = false,
-                    pendingDeleteModeId = null,
-                )
-            }
-            is SmartModeEditorEvent.SelectMode -> {
-                _uiState.update {
-                    it.copy(
-                        selectedModeId = event.modeId,
-                        searchQuery = "",
-                        editingAppPackage = null,
-                    )
-                }
-                emitSnapshot()
-            }
+            SmartModeEditorEvent.Dismiss -> closeSheet()
+            is SmartModeEditorEvent.StartEditMode -> startEditMode(event.modeId)
+            SmartModeEditorEvent.StartCreateMode -> startCreateMode()
+            SmartModeEditorEvent.CancelEditor -> cancelEditor()
+            SmartModeEditorEvent.SaveCurrentMode -> saveCurrentMode()
             is SmartModeEditorEvent.SelectTab -> _uiState.update {
                 it.copy(activeTab = event.tab, editingAppPackage = null)
             }
-            is SmartModeEditorEvent.UpdateCustomName -> mutateSelected { it.copy(customName = event.name.take(28), isCustomized = true) }
-            is SmartModeEditorEvent.UpdateIcon -> mutateSelected { it.copy(icon = event.icon, isCustomized = true) }
-            is SmartModeEditorEvent.UpdateGlobalLimit -> mutateSelected { it.copy(globalLimit = event.limit, isCustomized = true) }
-            is SmartModeEditorEvent.UpdateDefaultAppLimit -> mutateSelected { it.copy(defaultAppLimit = event.limit, isCustomized = true) }
-            is SmartModeEditorEvent.UpdateNetworkScope -> mutateSelected { it.copy(networkScope = event.scope, isCustomized = true) }
-            is SmartModeEditorEvent.ToggleVideoSaver -> mutateSelected { it.copy(enableVideoSaver = event.enabled, isCustomized = true) }
-            is SmartModeEditorEvent.ToggleSchedule -> mutateSelected { it.copy(scheduleEnabled = event.enabled, isCustomized = true) }
-            is SmartModeEditorEvent.UpdateScheduleStart -> mutateSelected {
+            is SmartModeEditorEvent.UpdateCustomName -> mutateDraft {
+                it.copy(customName = event.name.take(28), isCustomized = true)
+            }
+            is SmartModeEditorEvent.UpdateIcon -> mutateDraft {
+                it.copy(icon = event.icon, isCustomized = true)
+            }
+            is SmartModeEditorEvent.UpdateGlobalLimit -> mutateDraft {
+                it.copy(globalLimit = event.limit, isCustomized = true)
+            }
+            is SmartModeEditorEvent.UpdateDefaultAppLimit -> mutateDraft {
+                it.copy(defaultAppLimit = event.limit, isCustomized = true)
+            }
+            is SmartModeEditorEvent.UpdateNetworkScope -> mutateDraft {
+                it.copy(networkScope = event.scope, isCustomized = true)
+            }
+            is SmartModeEditorEvent.ToggleVideoSaver -> mutateDraft {
+                it.copy(enableVideoSaver = event.enabled, isCustomized = true)
+            }
+            is SmartModeEditorEvent.ToggleSchedule -> mutateDraft {
+                it.copy(scheduleEnabled = event.enabled, isCustomized = true)
+            }
+            is SmartModeEditorEvent.UpdateScheduleStart -> mutateDraft {
                 it.copy(scheduleStartMinute = event.minuteOfDay.coerceIn(0, 1439), isCustomized = true)
             }
-            is SmartModeEditorEvent.UpdateScheduleEnd -> mutateSelected {
+            is SmartModeEditorEvent.UpdateScheduleEnd -> mutateDraft {
                 it.copy(scheduleEndMinute = event.minuteOfDay.coerceIn(0, 1439), isCustomized = true)
             }
             is SmartModeEditorEvent.UpdateNetworkTrigger -> updateNetworkTrigger(event.trigger)
-            is SmartModeEditorEvent.ToggleLockManualControls -> mutateSelected {
+            is SmartModeEditorEvent.ToggleLockManualControls -> mutateDraft {
                 it.copy(lockManualControls = event.enabled, isCustomized = true)
             }
             is SmartModeEditorEvent.SearchChanged -> {
@@ -200,19 +267,44 @@ class SmartModeEditorViewModel(
             is SmartModeEditorEvent.ToggleApp -> toggleApp(event.packageName)
             SmartModeEditorEvent.SelectAllVisibleApps -> selectAllVisibleApps()
             SmartModeEditorEvent.ClearAllApps -> clearAllApps()
-            is SmartModeEditorEvent.OpenAppSpeedPicker -> _uiState.update { it.copy(editingAppPackage = event.packageName) }
-            SmartModeEditorEvent.DismissAppSpeedPicker -> _uiState.update { it.copy(editingAppPackage = null) }
+            is SmartModeEditorEvent.OpenAppSpeedPicker -> _uiState.update {
+                it.copy(editingAppPackage = event.packageName)
+            }
+            SmartModeEditorEvent.DismissAppSpeedPicker -> _uiState.update {
+                it.copy(editingAppPackage = null)
+            }
             is SmartModeEditorEvent.SetSingleAppSpeed -> setSingleAppSpeed(event.packageName, event.limit)
             SmartModeEditorEvent.CaptureCurrentSetup -> captureCurrentSetup()
-            SmartModeEditorEvent.OpenCreateDialog -> _uiState.update { it.copy(isCreateDialogOpen = true) }
-            SmartModeEditorEvent.DismissCreateDialog -> _uiState.update { it.copy(isCreateDialogOpen = false) }
-            is SmartModeEditorEvent.CreateCustomMode -> createCustomMode(event.name, event.icon, event.captureCurrent)
             is SmartModeEditorEvent.ResetBuiltInMode -> resetBuiltInMode(event.scenario)
-            is SmartModeEditorEvent.RequestDeleteCustomMode -> _uiState.update { it.copy(pendingDeleteModeId = event.modeId) }
-            SmartModeEditorEvent.CancelDeleteCustomMode -> _uiState.update { it.copy(pendingDeleteModeId = null) }
+            is SmartModeEditorEvent.RequestDeleteCustomMode -> _uiState.update {
+                it.copy(pendingDeleteModeId = event.modeId)
+            }
+            SmartModeEditorEvent.CancelDeleteCustomMode -> _uiState.update {
+                it.copy(pendingDeleteModeId = null)
+            }
             SmartModeEditorEvent.ConfirmDeleteCustomMode -> confirmDeleteCustomMode()
             SmartModeEditorEvent.RetryLoadApps -> loadApps()
-            SmartModeEditorEvent.SaveAll -> saveAll()
+        }
+    }
+
+    private fun closeSheet() {
+        originalDraft = null
+        currentDraft = null
+        _uiState.update {
+            it.copy(
+                isOpen = false,
+                screen = SmartModeSheetScreen.HUB,
+                openedDirectlyToEditor = false,
+                isCreatingNew = false,
+                editingDraft = null,
+                hasUnsavedChanges = false,
+                searchQuery = "",
+                selectedCategory = null,
+                showSelectedOnly = false,
+                editingAppPackage = null,
+                pendingDeleteModeId = null,
+                isSaving = false,
+            )
         }
     }
 
@@ -220,34 +312,72 @@ class SmartModeEditorViewModel(
         viewModelScope.launch {
             val prefs = preferencesRepository.preferencesFlow.first()
             baseConfig = prefs.smartModesConfig
-            draftsById = LinkedHashMap()
-            customOrder = ArrayList()
-            dirtyIds = LinkedHashSet()
+            val targetMode = initialModeId?.let { baseConfig.findById(it) }
 
-            for (profile in baseConfig.allModes()) {
-                draftsById[profile.id] = profile
-                if (profile.isCustomMode) customOrder.add(profile.id)
-            }
+            when {
+                openCreateNew && baseConfig.customModes.size < SmartModeProfile.MAX_CUSTOM_MODES -> {
+                    val fresh = createBlankCustomDraft()
+                    originalDraft = null
+                    currentDraft = fresh
+                    _uiState.update {
+                        it.copy(
+                            isOpen = true,
+                            screen = SmartModeSheetScreen.EDITOR,
+                            openedDirectlyToEditor = true,
+                            isCreatingNew = true,
+                            activeModeId = prefs.activeSmartModeId,
+                            activeTab = SmartModeEditorTab.SPEED_RULES,
+                            searchQuery = "",
+                            selectedCategory = null,
+                            showSelectedOnly = false,
+                            editingAppPackage = null,
+                            pendingDeleteModeId = null,
+                            isSaving = false,
+                        )
+                    }
+                }
 
-            val resolvedInitial = when {
-                initialModeId != null && initialModeId in draftsById -> initialModeId
-                prefs.activeSmartModeId != null && prefs.activeSmartModeId in draftsById -> prefs.activeSmartModeId
-                else -> SmartScenario.DATA_SAVER.name
-            }
+                targetMode != null -> {
+                    originalDraft = targetMode
+                    currentDraft = targetMode
+                    _uiState.update {
+                        it.copy(
+                            isOpen = true,
+                            screen = SmartModeSheetScreen.EDITOR,
+                            openedDirectlyToEditor = true,
+                            isCreatingNew = false,
+                            activeModeId = prefs.activeSmartModeId,
+                            activeTab = SmartModeEditorTab.SPEED_RULES,
+                            searchQuery = "",
+                            selectedCategory = null,
+                            showSelectedOnly = false,
+                            editingAppPackage = null,
+                            pendingDeleteModeId = null,
+                            isSaving = false,
+                        )
+                    }
+                }
 
-            _uiState.update {
-                it.copy(
-                    isOpen = true,
-                    selectedModeId = resolvedInitial,
-                    activeTab = SmartModeEditorTab.SPEED_RULES,
-                    searchQuery = "",
-                    selectedCategory = null,
-                    showSelectedOnly = false,
-                    editingAppPackage = null,
-                    isCreateDialogOpen = openCreateNew && customOrder.size < SmartModeProfile.MAX_CUSTOM_MODES,
-                    pendingDeleteModeId = null,
-                    isSaving = false,
-                )
+                else -> {
+                    originalDraft = null
+                    currentDraft = null
+                    _uiState.update {
+                        it.copy(
+                            isOpen = true,
+                            screen = SmartModeSheetScreen.HUB,
+                            openedDirectlyToEditor = false,
+                            isCreatingNew = false,
+                            activeModeId = prefs.activeSmartModeId,
+                            activeTab = SmartModeEditorTab.SPEED_RULES,
+                            searchQuery = "",
+                            selectedCategory = null,
+                            showSelectedOnly = false,
+                            editingAppPackage = null,
+                            pendingDeleteModeId = null,
+                            isSaving = false,
+                        )
+                    }
+                }
             }
             emitSnapshot()
 
@@ -255,6 +385,93 @@ class SmartModeEditorViewModel(
                 loadApps()
             }
         }
+    }
+
+    private fun startEditMode(modeId: String) {
+        val target = baseConfig.findById(modeId) ?: return
+        originalDraft = target
+        currentDraft = target
+        _uiState.update {
+            it.copy(
+                screen = SmartModeSheetScreen.EDITOR,
+                isCreatingNew = false,
+                activeTab = SmartModeEditorTab.SPEED_RULES,
+                searchQuery = "",
+                selectedCategory = null,
+                showSelectedOnly = false,
+                editingAppPackage = null,
+                pendingDeleteModeId = null,
+            )
+        }
+        emitSnapshot()
+    }
+
+    private fun startCreateMode() {
+        if (baseConfig.customModes.size >= SmartModeProfile.MAX_CUSTOM_MODES) return
+        val fresh = createBlankCustomDraft()
+        originalDraft = null
+        currentDraft = fresh
+        _uiState.update {
+            it.copy(
+                screen = SmartModeSheetScreen.EDITOR,
+                isCreatingNew = true,
+                activeTab = SmartModeEditorTab.SPEED_RULES,
+                searchQuery = "",
+                selectedCategory = null,
+                showSelectedOnly = false,
+                editingAppPackage = null,
+                pendingDeleteModeId = null,
+            )
+        }
+        emitSnapshot()
+    }
+
+    private fun cancelEditor() {
+        originalDraft = null
+        currentDraft = null
+        if (_uiState.value.openedDirectlyToEditor) {
+            closeSheet()
+        } else {
+            _uiState.update {
+                it.copy(
+                    screen = SmartModeSheetScreen.HUB,
+                    isCreatingNew = false,
+                    editingDraft = null,
+                    hasUnsavedChanges = false,
+                    searchQuery = "",
+                    selectedCategory = null,
+                    showSelectedOnly = false,
+                    editingAppPackage = null,
+                    pendingDeleteModeId = null,
+                )
+            }
+            emitSnapshot()
+        }
+    }
+
+    private fun createBlankCustomDraft(): SmartModeProfile {
+        val newId = "custom_${System.currentTimeMillis() % 1_000_000L}"
+        return SmartModeProfile(
+            id = newId,
+            builtInScenario = null,
+            customName = "",
+            icon = SmartModeIcon.STAR,
+            globalLimit = SpeedLimitConfig(
+                downloadBytesPerSec = SmartScenarioEngine.BPS_2M_DL,
+                uploadBytesPerSec = SmartScenarioEngine.BPS_2M_UL,
+                presetId = SpeedLimitConfig.PRESET_CUSTOM_ID,
+            ),
+            defaultAppLimit = LimitPair(
+                downloadBytesPerSec = SmartScenarioEngine.BPS_2M_DL,
+                uploadBytesPerSec = SmartScenarioEngine.BPS_2M_UL,
+            ),
+            appOverrides = emptyMap(),
+            useCustomApps = true,
+            networkScope = AppRuleScope.ALL,
+            enableVideoSaver = true,
+            lockManualControls = true,
+            isCustomized = true,
+        )
     }
 
     private fun loadApps() {
@@ -272,39 +489,25 @@ class SmartModeEditorViewModel(
         }
     }
 
-    private fun currentDraft(): SmartModeProfile? = draftsById[_uiState.value.selectedModeId]
-
-    private fun mutateSelected(transform: (SmartModeProfile) -> SmartModeProfile) {
-        val current = currentDraft() ?: return
-        val updated = transform(current)
-        draftsById[updated.id] = updated
-        dirtyIds.add(updated.id)
+    private fun mutateDraft(transform: (SmartModeProfile) -> SmartModeProfile) {
+        val draft = currentDraft ?: return
+        currentDraft = transform(draft)
         emitSnapshot()
     }
 
     private fun updateNetworkTrigger(trigger: SmartModeNetworkTrigger) {
-        val selected = currentDraft() ?: return
-        if (trigger != SmartModeNetworkTrigger.NONE) {
-            // Ensure at most one mode triggers automatically per network transport
-            for ((id, profile) in draftsById.entries.toList()) {
-                if (id != selected.id && profile.networkTrigger == trigger) {
-                    draftsById[id] = profile.copy(networkTrigger = SmartModeNetworkTrigger.NONE, isCustomized = true)
-                    dirtyIds.add(id)
-                }
+        mutateDraft { draft ->
+            val nextScope = when {
+                trigger == SmartModeNetworkTrigger.CELLULAR && draft.networkScope == AppRuleScope.ALL -> AppRuleScope.CELLULAR
+                trigger == SmartModeNetworkTrigger.WIFI && draft.networkScope == AppRuleScope.ALL -> AppRuleScope.WIFI
+                else -> draft.networkScope
             }
+            draft.copy(
+                networkTrigger = trigger,
+                networkScope = nextScope,
+                isCustomized = true,
+            )
         }
-        val nextScope = when {
-            trigger == SmartModeNetworkTrigger.CELLULAR && selected.networkScope == AppRuleScope.ALL -> AppRuleScope.CELLULAR
-            trigger == SmartModeNetworkTrigger.WIFI && selected.networkScope == AppRuleScope.ALL -> AppRuleScope.WIFI
-            else -> selected.networkScope
-        }
-        draftsById[selected.id] = selected.copy(
-            networkTrigger = trigger,
-            networkScope = nextScope,
-            isCustomized = true,
-        )
-        dirtyIds.add(selected.id)
-        emitSnapshot()
     }
 
     private fun resolvedAppOverridesFor(profile: SmartModeProfile): Map<String, LimitPair> {
@@ -317,7 +520,7 @@ class SmartModeEditorViewModel(
     }
 
     private fun toggleApp(packageName: String) {
-        mutateSelected { profile ->
+        mutateDraft { profile ->
             val currentMap = resolvedAppOverridesFor(profile).toMutableMap()
             if (packageName in currentMap) {
                 currentMap.remove(packageName)
@@ -335,7 +538,7 @@ class SmartModeEditorViewModel(
     private fun selectAllVisibleApps() {
         val visiblePkgs = _uiState.value.filteredApps.map { it.packageName }
         if (visiblePkgs.isEmpty()) return
-        mutateSelected { profile ->
+        mutateDraft { profile ->
             val currentMap = resolvedAppOverridesFor(profile).toMutableMap()
             for (pkg in visiblePkgs) {
                 if (pkg !in currentMap) {
@@ -351,7 +554,7 @@ class SmartModeEditorViewModel(
     }
 
     private fun clearAllApps() {
-        mutateSelected { profile ->
+        mutateDraft { profile ->
             profile.copy(
                 appOverrides = emptyMap(),
                 useCustomApps = true,
@@ -361,7 +564,7 @@ class SmartModeEditorViewModel(
     }
 
     private fun setSingleAppSpeed(packageName: String, limit: LimitPair?) {
-        mutateSelected { profile ->
+        mutateDraft { profile ->
             val currentMap = resolvedAppOverridesFor(profile).toMutableMap()
             if (limit == null) {
                 currentMap.remove(packageName)
@@ -384,7 +587,7 @@ class SmartModeEditorViewModel(
                 val transport = VpnStateHolder.physicalTransport.value
                 val effectiveApps = prefs.effectivePerAppLimits(transport)
                 val capturedGlobal = prefs.activeLimit.copy(presetId = SpeedLimitConfig.PRESET_CUSTOM_ID)
-                mutateSelected { profile ->
+                mutateDraft { profile ->
                     profile.copy(
                         globalLimit = capturedGlobal,
                         appOverrides = LinkedHashMap(effectiveApps),
@@ -400,78 +603,8 @@ class SmartModeEditorViewModel(
         }
     }
 
-    private fun createCustomMode(name: String, icon: SmartModeIcon, captureCurrent: Boolean) {
-        if (customOrder.size >= SmartModeProfile.MAX_CUSTOM_MODES) return
-        val trimmed = name.trim().take(28)
-        if (trimmed.isEmpty()) return
-
-        viewModelScope.launch {
-            runCatching {
-                val prefs = preferencesRepository.preferencesFlow.first()
-                val transport = VpnStateHolder.physicalTransport.value
-                val newId = "custom_${System.currentTimeMillis() % 1_000_000L}"
-                val newProfile = if (captureCurrent) {
-                    SmartModeProfile(
-                        id = newId,
-                        builtInScenario = null,
-                        customName = trimmed,
-                        icon = icon,
-                        globalLimit = prefs.activeLimit.copy(presetId = SpeedLimitConfig.PRESET_CUSTOM_ID),
-                        defaultAppLimit = LimitPair(
-                            downloadBytesPerSec = SmartScenarioEngine.BPS_2M_DL,
-                            uploadBytesPerSec = SmartScenarioEngine.BPS_2M_UL,
-                        ),
-                        appOverrides = LinkedHashMap(prefs.effectivePerAppLimits(transport)),
-                        useCustomApps = true,
-                        networkScope = AppRuleScope.ALL,
-                        enableVideoSaver = prefs.blockQuicUdp443,
-                        isCustomized = true,
-                    )
-                } else {
-                    SmartModeProfile(
-                        id = newId,
-                        builtInScenario = null,
-                        customName = trimmed,
-                        icon = icon,
-                        globalLimit = SpeedLimitConfig(
-                            downloadBytesPerSec = SmartScenarioEngine.BPS_2M_DL,
-                            uploadBytesPerSec = SmartScenarioEngine.BPS_2M_UL,
-                            presetId = SpeedLimitConfig.PRESET_CUSTOM_ID,
-                        ),
-                        defaultAppLimit = LimitPair(
-                            downloadBytesPerSec = SmartScenarioEngine.BPS_2M_DL,
-                            uploadBytesPerSec = SmartScenarioEngine.BPS_2M_UL,
-                        ),
-                        appOverrides = emptyMap(),
-                        useCustomApps = true,
-                        networkScope = AppRuleScope.ALL,
-                        enableVideoSaver = true,
-                        isCustomized = true,
-                    )
-                }
-
-                draftsById[newId] = newProfile
-                customOrder.add(newId)
-                dirtyIds.add(newId)
-                _uiState.update {
-                    it.copy(
-                        selectedModeId = newId,
-                        isCreateDialogOpen = false,
-                        activeTab = SmartModeEditorTab.SPEED_RULES,
-                        searchQuery = "",
-                    )
-                }
-                emitSnapshot()
-            }.onFailure {
-                _effects.emit(SmartModeEditorEffect.Error)
-            }
-        }
-    }
-
     private fun resetBuiltInMode(scenario: SmartScenario) {
-        val fresh = SmartScenarioEngine.defaultProfileFor(scenario)
-        draftsById[scenario.name] = fresh
-        dirtyIds.add(scenario.name)
+        currentDraft = SmartScenarioEngine.defaultProfileFor(scenario)
         emitSnapshot()
         viewModelScope.launch {
             _effects.emit(SmartModeEditorEffect.ResetToAuto)
@@ -482,52 +615,56 @@ class SmartModeEditorViewModel(
         val modeId = _uiState.value.pendingDeleteModeId ?: return
         viewModelScope.launch {
             runCatching {
-                draftsById.remove(modeId)
-                customOrder.remove(modeId)
-                dirtyIds.remove(modeId)
                 preferencesRepository.deleteCustomSmartMode(modeId)
+                val refreshedPrefs = preferencesRepository.preferencesFlow.first()
+                baseConfig = refreshedPrefs.smartModesConfig
+                runCatching { SmartModeScheduleManager.syncSchedules(appContext, baseConfig) }
 
-                val nextSelected = draftsById.keys.firstOrNull() ?: SmartScenario.DATA_SAVER.name
-                _uiState.update {
-                    it.copy(
-                        pendingDeleteModeId = null,
-                        selectedModeId = nextSelected,
-                        activeTab = SmartModeEditorTab.SPEED_RULES,
-                    )
-                }
-                emitSnapshot()
+                originalDraft = null
+                currentDraft = null
                 _effects.emit(SmartModeEditorEffect.Deleted)
+
+                if (_uiState.value.openedDirectlyToEditor) {
+                    closeSheet()
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            activeModeId = refreshedPrefs.activeSmartModeId,
+                            screen = SmartModeSheetScreen.HUB,
+                            isCreatingNew = false,
+                            editingDraft = null,
+                            hasUnsavedChanges = false,
+                            pendingDeleteModeId = null,
+                        )
+                    }
+                    emitSnapshot()
+                }
             }.onFailure {
                 _effects.emit(SmartModeEditorEffect.Error)
             }
         }
     }
 
-    private fun saveAll() {
+    private fun saveCurrentMode() {
+        val draft = currentDraft ?: return
+        if (draft.isCustomMode && draft.customName.trim().isEmpty()) return
+
         _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             runCatching {
-                val builtInMap = LinkedHashMap<SmartScenario, SmartModeProfile>()
-                for (scenario in SmartScenario.entries) {
-                    val draft = draftsById[scenario.name]
-                    if (draft != null && draft.isCustomized) {
-                        builtInMap[scenario] = draft
-                    }
+                val cleaned = if (draft.isCustomMode) {
+                    draft.copy(customName = draft.customName.trim().take(28))
+                } else {
+                    draft
                 }
-                val customList = customOrder.mapNotNull { draftsById[it] }.take(SmartModeProfile.MAX_CUSTOM_MODES)
-                val configToSave = SmartModesConfig(
-                    builtInOverrides = builtInMap,
-                    customModes = customList,
-                )
+                val updatedConfig = SmartModeConfigUpdater.upsertMode(baseConfig, cleaned)
+                preferencesRepository.saveSmartModesConfig(updatedConfig)
+                runCatching { SmartModeScheduleManager.syncSchedules(appContext, updatedConfig) }
 
-                preferencesRepository.saveSmartModesConfig(configToSave)
-                runCatching { SmartModeScheduleManager.syncSchedules(appContext, configToSave) }
-
-                // Live re-apply immediately if the currently active mode was updated
+                // Live re-apply immediately if the active mode was edited
                 val prefs = preferencesRepository.preferencesFlow.first()
-                val activeId = prefs.activeSmartModeId
-                if (activeId != null && activeId in dirtyIds) {
-                    val updatedActive = configToSave.findById(activeId)
+                if (prefs.activeSmartModeId == cleaned.id) {
+                    val updatedActive = updatedConfig.findById(cleaned.id)
                     if (updatedActive != null) {
                         val apps = if (installedApps.isNotEmpty()) {
                             installedApps
@@ -543,16 +680,31 @@ class SmartModeEditorViewModel(
                     }
                 }
 
-                dirtyIds.clear()
-                _uiState.update {
-                    it.copy(
-                        isSaving = false,
-                        isOpen = false,
-                        searchQuery = "",
-                        editingAppPackage = null,
-                    )
-                }
+                baseConfig = updatedConfig
+                originalDraft = null
+                currentDraft = null
                 _effects.emit(SmartModeEditorEffect.Saved)
+
+                if (_uiState.value.openedDirectlyToEditor) {
+                    closeSheet()
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            activeModeId = prefs.activeSmartModeId,
+                            screen = SmartModeSheetScreen.HUB,
+                            isCreatingNew = false,
+                            editingDraft = null,
+                            hasUnsavedChanges = false,
+                            searchQuery = "",
+                            selectedCategory = null,
+                            showSelectedOnly = false,
+                            editingAppPackage = null,
+                            pendingDeleteModeId = null,
+                        )
+                    }
+                    emitSnapshot()
+                }
             }.onFailure {
                 _uiState.update { it.copy(isSaving = false) }
                 _effects.emit(SmartModeEditorEffect.Error)
@@ -562,55 +714,61 @@ class SmartModeEditorViewModel(
 
     private fun emitSnapshot() {
         val state = _uiState.value
-        val orderedModes = buildList {
-            for (scenario in SmartScenario.entries) {
-                add(draftsById[scenario.name] ?: SmartScenarioEngine.defaultProfileFor(scenario))
-            }
-            for (id in customOrder) {
-                draftsById[id]?.let { add(it) }
-            }
+        val allModes = baseConfig.allModes()
+        val appCounts = HashMap<String, Int>(allModes.size)
+        for (mode in allModes) {
+            appCounts[mode.id] = resolvedAppOverridesFor(mode).size
         }
-        val selected = orderedModes.firstOrNull { it.id == state.selectedModeId } ?: orderedModes.firstOrNull()
-        val effectiveMap = selected?.let { resolvedAppOverridesFor(it) } ?: emptyMap()
+
+        val draft = currentDraft
+        val effectiveMap = draft?.let { resolvedAppOverridesFor(it) } ?: emptyMap()
         val query = state.searchQuery.trim().lowercase()
 
-        val rows = installedApps
-            .asSequence()
-            .map { app ->
-                val cat = AppCategorizer.categorize(app)
-                val limit = effectiveMap[app.packageName]
-                SmartModeAppRow(
-                    packageName = app.packageName,
-                    displayName = app.displayName,
-                    category = cat,
-                    isSelected = limit != null,
-                    effectiveLimit = limit,
-                )
-            }
-            .filter { row ->
-                val matchesQuery = query.isEmpty() ||
-                    row.displayName.lowercase().contains(query) ||
-                    row.packageName.lowercase().contains(query)
-                val matchesCategory = when {
-                    state.showSelectedOnly -> row.isSelected
-                    state.selectedCategory != null -> row.category == state.selectedCategory
-                    else -> true
+        val rows = if (draft != null) {
+            installedApps
+                .asSequence()
+                .map { app ->
+                    val cat = AppCategorizer.categorize(app)
+                    val limit = effectiveMap[app.packageName]
+                    SmartModeAppRow(
+                        packageName = app.packageName,
+                        displayName = app.displayName,
+                        category = cat,
+                        isSelected = limit != null,
+                        effectiveLimit = limit,
+                    )
                 }
-                matchesQuery && matchesCategory
-            }
-            .sortedWith(
-                compareByDescending<SmartModeAppRow> { it.isSelected }
-                    .thenBy { it.displayName.lowercase() },
-            )
-            .toList()
+                .filter { row ->
+                    val matchesQuery = query.isEmpty() ||
+                        row.displayName.lowercase().contains(query) ||
+                        row.packageName.lowercase().contains(query)
+                    val matchesCategory = when {
+                        state.showSelectedOnly -> row.isSelected
+                        state.selectedCategory != null -> row.category == state.selectedCategory
+                        else -> true
+                    }
+                    matchesQuery && matchesCategory
+                }
+                .sortedWith(
+                    compareByDescending<SmartModeAppRow> { it.isSelected }
+                        .thenBy { it.displayName.lowercase() },
+                )
+                .toList()
+        } else {
+            emptyList()
+        }
+
+        val isDirty = draft != null && draft != originalDraft
 
         _uiState.update {
             it.copy(
-                modes = orderedModes,
-                dirtyModeIds = dirtyIds.toSet(),
+                modes = allModes,
+                modeAppCounts = appCounts,
+                editingDraft = draft,
+                hasUnsavedChanges = isDirty,
                 filteredApps = rows,
                 selectedAppsCount = effectiveMap.size,
-                customModesCount = customOrder.size,
+                customModesCount = baseConfig.customModes.size,
             )
         }
     }

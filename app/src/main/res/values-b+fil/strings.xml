@@ -591,4 +591,11 @@
     <string name="smart_mode_lock_controls_desc">Huwag payagan ang manual edit sa network ng mode hanggang bumalik sa Auto.</string>
     <string name="smart_mode_trigger_wifi">Wi-Fi</string>
     <string name="smart_mode_action_disable">I-disable</string>
+    <string name="smart_mode_section_custom">Iyong Mga Custom Mode</string>
+    <string name="smart_mode_section_builtin">Mga Built-in na Mode</string>
+    <string name="smart_mode_create_hint">Magtakda ng sariling bilis, app, at trigger</string>
+    <string name="smart_mode_badge_active">Aktibo</string>
+    <string name="smart_mode_badge_custom">Custom</string>
+    <string name="smart_mode_name_required_hint">Maglagay ng pangalan ng mode para mabuo ito</string>
+    <string name="smart_mode_back_to_modes">Bumalik sa mga mode</string>
 </resources>
