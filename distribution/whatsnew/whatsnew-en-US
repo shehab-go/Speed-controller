@@ -1,4 +1,5 @@
-v1.2.1-alpha.10:
-• Redesigned Smart Modes into two clear views: a clean Hub separating Custom & Built-in modes (with "+ New Custom Mode" pinned at the bottom) and a focused single-mode editor
-• Locked against accidental dismissal via swipe, outside tap, or edge-back — closes only with explicit Cancel, Close, Save, or Create buttons
-• Atomic per-mode saving with no nested Create dialog and automatic network-trigger conflict resolution
+v1.3.0 — Official Launch Release:
+• 100% on-device local VPN speed control from 0 (Block) to ∞ (Unlimited) — zero root, zero external servers, zero logging
+• Per-app & separate Wi-Fi / Mobile Data rules with live active-app monitor and built-in speed test
+• Custom & built-in Smart Modes with schedules, Wi-Fi/cellular auto-triggers & daily Data Budget Guard
+• Quick Settings tile, standby alert, Dark/Light themes, and full 22-language support

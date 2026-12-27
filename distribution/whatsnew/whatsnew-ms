@@ -1,4 +1,5 @@
-v1.2.1-alpha.10:
-• Mod Pintar direka semula kepada dua paparan jelas: senarai mod Tersuai & Terbina Dalam (butang "+ Mod Tersuai Baharu" di bawah) dan editor fokus satu mod
-• Dilindungi daripada tertutup secara tidak sengaja melalui leret, ketik luar atau kembali — hanya ditutup dengan Batal, Tutup, Simpan atau Cipta
-• Simpanan atomik setiap mod tanpa dialog bertindih dan penyelesaian konflik pencetus automatik
+v1.3.0 — Pelancaran Rasmi:
+• Kawalan kelajuan VPN tempatan 100% pada peranti (0 hingga ∞ Tanpa Had) tanpa root, pelayan luar atau log
+• Peraturan setiap aplikasi serta berasingan Wi-Fi / Data Mudah Alih, pemantau langsung & ujian kelajuan terbina dalam
+• Mod Pintar tersuai & terbina dalam dengan jadual, pencetus automatik & Pengawal Kuota harian
+• Jubin Tetapan Pantas, tema Gelap/Cerah dan 22 bahasa

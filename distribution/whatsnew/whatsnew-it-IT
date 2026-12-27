@@ -1,4 +1,5 @@
-v1.2.1-alpha.10:
-• Modalità intelligenti riprogettate in due viste: elenco pulito di modalità personalizzate e integrate (pulsante «+ Nuova modalità» in basso) ed editor dedicato
-• Protezione contro chiusure accidentali con swipe, tocco esterno o tasto indietro: si chiude solo con Annulla, Chiudi, Salva o Crea
-• Salvataggio atomico per singola modalità senza dialog annidati e gestione conflitti di attivazione
+v1.3.0 — Lancio ufficiale:
+• Controllo velocità 100% locale via VPN (da 0 a ∞ illimitato): senza root, server esterni o log
+• Regole per app e separate per Wi-Fi / dati mobili con monitor in tempo reale e speed test integrato
+• Modalità intelligenti con orari, attivazioni automatiche e controllo soglia dati giornaliera
+• Riquadro impostazioni rapide, tema chiaro/scuro e 22 lingue

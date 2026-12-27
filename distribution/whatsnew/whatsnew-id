@@ -1,4 +1,5 @@
-v1.2.1-alpha.10:
-• Mode Pintar dirancang ulang menjadi dua tampilan jelas: daftar mode Kustom & Bawaan (tombol "+ Mode Kustom Baru" di bawah) dan editor fokus satu mode
-• Perlindungan dari tertutup tanpa sengaja saat menggeser, mengetuk di luar, atau kembali — hanya tertutup lewat Batal, Tutup, Simpan, atau Buat
-• Simpan atomik per mode tanpa dialog bertumpuk dan penyelesaian konflik pemicu otomatis
+v1.3.0 — Rilis Resmi:
+• Kontrol kecepatan VPN lokal 100% di perangkat (0 hingga ∞ Tanpa Batas) tanpa root, server luar, atau log
+• Aturan per aplikasi serta terpisah Wi-Fi / Data Seluler, monitor aktif langsung, & tes kecepatan bawaan
+• Mode Pintar kustom & bawaan dengan jadwal, pemicu otomatis, & Penjaga Kuota harian
+• Ubin Pengaturan Cepat, tema Gelap/Terang, dan dukungan 22 bahasa

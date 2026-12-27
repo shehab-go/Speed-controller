@@ -1,4 +1,5 @@
-v1.2.1-alpha.10:
-• Thiết kế lại Chế độ thông minh thành 2 giao diện rõ ràng: danh sách chế độ tùy chỉnh & có sẵn (nút "+ Chế độ tùy chỉnh mới" ở dưới) và trình chỉnh sửa riêng từng chế độ
-• Chống đóng nhầm khi vuốt, chạm ra ngoài hoặc nhấn quay lại — chỉ đóng bằng nút Hủy, Đóng, Lưu hoặc Tạo
-• Lưu độc lập từng chế độ, bỏ hộp thoại chồng lấp và tự động xử lý xung đột kích hoạt
+v1.3.0 — Phiên bản chính thức:
+• Kiểm soát tốc độ bằng VPN cục bộ 100% trên thiết bị (0 đến ∞ không giới hạn) — không root, máy chủ ngoài hay lưu log
+• Quy tắc riêng cho từng ứng dụng & Wi-Fi / dữ liệu di động, theo dõi trực tiếp và đo tốc độ tích hợp
+• Chế độ thông minh có hẹn giờ, tự động bật và bảo vệ hạn mức dữ liệu hằng ngày
+• Ô Cài đặt nhanh, giao diện sáng/tối và hỗ trợ 22 ngôn ngữ

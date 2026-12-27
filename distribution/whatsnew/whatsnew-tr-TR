@@ -1,4 +1,5 @@
-v1.2.1-alpha.10:
-• Akıllı Modlar iki net ekrana ayrıldı: özel ve yerleşik modların düzenli listesi (altta "+ Yeni Özel Mod" butonu) ve tek moda odaklı düzenleyici
-• Kaydırma, dışarı dokunma veya geri hareketiyle yanlışlıkla kapanmaya karşı koruma — yalnızca İptal, Kapat, Kaydet veya Oluştur ile kapanır
-• İç içe pencere olmadan mod bazında güvenli kayıt ve otomatik tetikleyici çakışma çözümü
+v1.3.0 — Resmi Sürüm:
+• Cihaz içi yerel VPN ile 0 (Engel) – ∞ (Sınırsız) hız kontrolü — root, harici sunucu veya kayıt yok
+• Uygulama bazlı ve ayrı Wi-Fi / Mobil veri kuralları, canlı takip ve yerleşik hız testi
+• Zamanlama, otomatik tetikleyici ve günlük veri bütçesi korumalı Akıllı Modlar
+• Hızlı Ayarlar kutusu, koyu/açık tema ve 22 dil desteği

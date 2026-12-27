@@ -1,4 +1,5 @@
-v1.2.1-alpha.10:
-• Inayos ang Smart Modes sa dalawang malinaw na view: listahan ng Custom at Built-in modes (nasa ibaba ang "+ Bagong Custom Mode") at hiwalay na editor para sa isang mode
-• Proteksyon laban sa hindi sinasadyang pagsara sa swipe, tap sa labas, o back — isasara lang sa Cancel, Close, Save, o Create
-• Atomic na pag-save bawat mode nang walang nested dialog at awtomatikong pag-ayos ng trigger conflict
+v1.3.0 — Opisyal na Release:
+• 100% on-device local VPN speed control mula 0 (Block) hanggang ∞ (Unlimited) — walang root, server, o logging
+• Hiwalay na rules para sa Wi-Fi / Mobile Data at bawat app, live active-app monitor, at built-in speed test
+• Custom at built-in Smart Modes na may schedule, auto-trigger, at daily Data Budget Guard
+• Quick Settings tile, Dark/Light theme, at suporta sa 22 wika

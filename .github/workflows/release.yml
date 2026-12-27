@@ -10,7 +10,7 @@ on:
         description: 'Google Play track'
         type: choice
         required: true
-        default: 'beta'
+        default: 'production'
         options:
           - beta
           - alpha
@@ -110,10 +110,12 @@ jobs:
           else
             if [[ "$REF_NAME" == *"-alpha"* ]]; then
               TRACK="alpha"
+            elif [[ "$REF_NAME" == *"-beta"* ]]; then
+              TRACK="beta"
             elif [[ "$REF_NAME" == *"-internal"* ]]; then
               TRACK="internal"
             else
-              TRACK="beta"
+              TRACK="production"
             fi
             STATUS="completed"
             DEPLOY_TO_PLAY="true"

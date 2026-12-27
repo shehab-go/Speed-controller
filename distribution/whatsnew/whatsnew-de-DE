@@ -1,4 +1,5 @@
-v1.2.1-alpha.10:
-• Smart-Modi neu strukturiert: klare Übersicht für eigene & integrierte Modi (mit „+ Neuer benutzerdefinierter Modus“ unten) und fokussierter Einzel-Editor
-• Schutz vor versehentlichem Schließen per Wischen, Tippen daneben oder Zurück-Geste — nur über Abbrechen, Schließen, Speichern oder Erstellen
-• Atomares Speichern je Modus ohne verschachtelten Dialog und automatische Konfliktlösung bei Auslösern
+v1.3.0 — Offizieller Start:
+• Lokale VPN-Temposteuerung (0 bis ∞ Unbegrenzt) direkt auf dem Gerät — ohne Root, Server oder Protokollierung
+• Regeln pro App sowie getrennt für Wi-Fi & Mobilfunk mit Live-App-Monitor und Speedtest
+• Eigene & integrierte Smart-Modi mit Zeitplan, Auto-Auslösern & täglichem Datenbudget-Wächter
+• Schnelleinstellungen-Kachel, Hell-/Dunkel-Design und 22 Sprachen
