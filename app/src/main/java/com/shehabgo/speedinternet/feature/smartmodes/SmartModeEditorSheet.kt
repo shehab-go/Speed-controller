@@ -79,7 +79,6 @@ import com.shehabgo.speedinternet.core.model.AppCategory
 import com.shehabgo.speedinternet.core.model.AppRuleScope
 import com.shehabgo.speedinternet.core.model.LimitPair
 import com.shehabgo.speedinternet.core.model.SmartModeIcon
-import com.shehabgo.speedinternet.core.model.SmartModeNetworkTrigger
 import com.shehabgo.speedinternet.core.model.SmartModeProfile
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.model.SpeedUnit
@@ -418,6 +417,8 @@ private fun SmartModeHubContent(
                             mode = mode,
                             selectedAppsCount = uiState.modeAppCounts[mode.id] ?: mode.appOverrides.size,
                             isActive = uiState.activeModeId == mode.id,
+                            assignedToWifi = uiState.wifiAutoModeId == mode.id,
+                            assignedToCellular = uiState.cellularAutoModeId == mode.id,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onEvent(SmartModeEditorEvent.StartEditMode(mode.id))
@@ -441,6 +442,8 @@ private fun SmartModeHubContent(
                         mode = mode,
                         selectedAppsCount = uiState.modeAppCounts[mode.id] ?: mode.appOverrides.size,
                         isActive = uiState.activeModeId == mode.id,
+                        assignedToWifi = uiState.wifiAutoModeId == mode.id,
+                        assignedToCellular = uiState.cellularAutoModeId == mode.id,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onEvent(SmartModeEditorEvent.StartEditMode(mode.id))
@@ -537,14 +540,17 @@ private fun ModeHubCard(
     mode: SmartModeProfile,
     selectedAppsCount: Int,
     isActive: Boolean,
+    assignedToWifi: Boolean,
+    assignedToCellular: Boolean,
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val summary = buildModeSummaryText(mode = mode, selectedAppsCount = selectedAppsCount)
     val autoBadge = when {
         mode.scheduleEnabled -> "${SmartScenarioEngine.formatMinuteOfDay(mode.scheduleStartMinute)}–${SmartScenarioEngine.formatMinuteOfDay(mode.scheduleEndMinute)}"
-        mode.networkTrigger == SmartModeNetworkTrigger.CELLULAR -> stringResource(R.string.rule_scope_cellular)
-        mode.networkTrigger == SmartModeNetworkTrigger.WIFI -> stringResource(R.string.smart_mode_trigger_wifi)
+        assignedToWifi && assignedToCellular -> stringResource(R.string.rule_scope_all)
+        assignedToCellular -> stringResource(R.string.rule_scope_cellular)
+        assignedToWifi -> stringResource(R.string.smart_mode_trigger_wifi)
         else -> null
     }
 
@@ -1495,53 +1501,38 @@ private fun AutomationTab(
             }
         }
 
-        // Network Auto-Trigger Card (Off / Mobile Data / Wi-Fi)
+        // Info Pointer: per-network auto-switching now lives in the Networks tab
         Surface(
             shape = Radius400,
-            color = scheme.surfaceContainer,
+            color = scheme.surfaceContainer.copy(alpha = 0.72f),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            if (mode.networkTrigger == SmartModeNetworkTrigger.WIFI) R.drawable.ic_wifi else R.drawable.ic_cellular,
-                        ),
-                        contentDescription = null,
-                        tint = scheme.accentForeground,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.smart_mode_auto_network_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = scheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(R.string.smart_mode_auto_network_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = scheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                DsSegmentedPillRow(
-                    items = listOf(
-                        SmartModeNetworkTrigger.NONE to stringResource(R.string.smart_mode_auto_network_off),
-                        SmartModeNetworkTrigger.CELLULAR to stringResource(R.string.rule_scope_cellular),
-                        SmartModeNetworkTrigger.WIFI to stringResource(R.string.smart_mode_trigger_wifi),
-                    ),
-                    selectedItem = mode.networkTrigger,
-                    onSelect = { onEvent(SmartModeEditorEvent.UpdateNetworkTrigger(it)) },
+                Icon(
+                    painter = painterResource(R.drawable.ic_network_switch),
+                    contentDescription = null,
+                    tint = scheme.accentForeground,
+                    modifier = Modifier.size(20.dp),
                 )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.profiles_auto_toggle_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.smart_mode_network_switch_hint_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
             }
         }
 

@@ -83,6 +83,8 @@ import com.shehabgo.speedinternet.R
 import com.shehabgo.speedinternet.core.model.BudgetCycle
 import com.shehabgo.speedinternet.core.model.NetworkProfileRules
 import com.shehabgo.speedinternet.core.model.NetworkTransport
+import com.shehabgo.speedinternet.core.model.SmartModeProfile
+import com.shehabgo.speedinternet.core.model.SmartModeTriggerSource
 import com.shehabgo.speedinternet.core.model.SpeedFormatter
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.model.SpeedUnit
@@ -98,7 +100,10 @@ import com.shehabgo.speedinternet.ui.components.SpeedTierStepperControls
 import com.shehabgo.speedinternet.ui.components.bytesPerSecToStepperMbps
 import com.shehabgo.speedinternet.ui.components.resolveSmartModeDisplayName
 import com.shehabgo.speedinternet.ui.components.showTopAlert
+import com.shehabgo.speedinternet.feature.smartmodes.smartModeDisplayName
+import com.shehabgo.speedinternet.feature.smartmodes.toDrawableRes
 import com.shehabgo.speedinternet.ui.theme.Radius200
+import com.shehabgo.speedinternet.ui.theme.Radius300
 import com.shehabgo.speedinternet.ui.theme.Radius400
 import com.shehabgo.speedinternet.ui.theme.MotionTokens
 import com.shehabgo.speedinternet.ui.theme.Radius500
@@ -222,8 +227,11 @@ fun ProfilesScreen(
                     )
                 }
 
+                val isAutoTriggeredMode = uiState.activeModeTriggerSource == SmartModeTriggerSource.WIFI ||
+                    uiState.activeModeTriggerSource == SmartModeTriggerSource.CELLULAR
+                val isToggleDisabled = isFullyLockedByMode && !isAutoTriggeredMode
                 val toggleCardAlpha by animateFloatAsState(
-                    targetValue = if (isFullyLockedByMode) 0.55f else 1f,
+                    targetValue = if (isToggleDisabled) 0.55f else 1f,
                     animationSpec = tween(200),
                     label = "profilesToggleAlpha",
                 )
@@ -249,7 +257,7 @@ fun ProfilesScreen(
                             .clip(Radius500)
                             .toggleable(
                                 value = isAutoEnabled,
-                                enabled = !isFullyLockedByMode,
+                                enabled = !isToggleDisabled,
                                 role = Role.Switch,
                                 onValueChange = { onEvent(ProfilesEvent.OnTogglePerNetwork(it)) },
                             )
@@ -346,6 +354,14 @@ fun ProfilesScreen(
                     unit = uiState.preferredUnit,
                     unlimitedLabel = unlimitedLabel,
                     speedControlsEnabled = !isWifiLocked,
+                    availableModes = uiState.availableModes,
+                    selectedAutoModeId = uiState.rules.wifiAutoModeId,
+                    onSelectAutoMode = { modeId ->
+                        onEvent(ProfilesEvent.OnSelectAutoMode(ProfileTargetNetwork.WIFI, modeId))
+                    },
+                    onEditAutoMode = { modeId ->
+                        onOpenSmartModeEditor(modeId)
+                    },
                     selectedBudgetMb = uiState.dailyWifiBudgetMb,
                     budgetStatus = uiState.wifiBudgetStatus,
                     onSelectBudgetMb = { mb ->
@@ -374,6 +390,14 @@ fun ProfilesScreen(
                     unit = uiState.preferredUnit,
                     unlimitedLabel = unlimitedLabel,
                     speedControlsEnabled = !isCellularLocked,
+                    availableModes = uiState.availableModes,
+                    selectedAutoModeId = uiState.rules.cellularAutoModeId,
+                    onSelectAutoMode = { modeId ->
+                        onEvent(ProfilesEvent.OnSelectAutoMode(ProfileTargetNetwork.CELLULAR, modeId))
+                    },
+                    onEditAutoMode = { modeId ->
+                        onOpenSmartModeEditor(modeId)
+                    },
                     selectedBudgetMb = uiState.dailyCellularBudgetMb,
                     budgetStatus = uiState.cellularBudgetStatus,
                     onSelectBudgetMb = { mb ->
@@ -453,9 +477,15 @@ private fun SmartNetworkProfileCard(
     onCustomClick: () -> Unit,
     modifier: Modifier = Modifier,
     speedControlsEnabled: Boolean = true,
+    availableModes: List<SmartModeProfile> = emptyList(),
+    selectedAutoModeId: String? = null,
+    onSelectAutoMode: (String?) -> Unit = {},
+    onEditAutoMode: (String) -> Unit = {},
 ) {
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
+    val assignedMode = availableModes.firstOrNull { it.id == selectedAutoModeId }
+    val effectiveSpeedEnabled = speedControlsEnabled && assignedMode == null
     val currentDlMbps = bytesPerSecToStepperMbps(limit.downloadBytesPerSec)
     val isBlocked = limit.isBlocked
     val shadowTint = when {
@@ -552,7 +582,7 @@ private fun SmartNetworkProfileCard(
                 ) {
                     SignalStrengthBars(level = signalBars)
                     val speedAlpha by animateFloatAsState(
-                        targetValue = if (speedControlsEnabled) 1f else 0.45f,
+                        targetValue = if (effectiveSpeedEnabled) 1f else 0.45f,
                         animationSpec = tween(200),
                         label = "profileSpeedAlpha",
                     )
@@ -561,7 +591,7 @@ private fun SmartNetworkProfileCard(
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onCustomClick()
                         },
-                        enabled = speedControlsEnabled,
+                        enabled = effectiveSpeedEnabled,
                         shape = CircleShape,
                         color = scheme.surfaceContainer,
                         modifier = Modifier
@@ -591,15 +621,152 @@ private fun SmartNetworkProfileCard(
                 }
             }
 
+            if (availableModes.isNotEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.profiles_auto_mode_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val isAutoSelected = assignedMode == null
+                        Surface(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectAutoMode(null)
+                            },
+                            shape = CircleShape,
+                            color = if (isAutoSelected) scheme.primary else scheme.surfaceContainer,
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_tune),
+                                    contentDescription = null,
+                                    tint = if (isAutoSelected) scheme.onPrimary else scheme.accentForeground,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.scenario_auto_personal),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isAutoSelected) scheme.onPrimary else scheme.onSurface,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+
+                        for (mode in availableModes) {
+                            val selected = assignedMode?.id == mode.id
+                            Surface(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSelectAutoMode(mode.id)
+                                },
+                                shape = CircleShape,
+                                color = if (selected) scheme.primary else scheme.surfaceContainer,
+                                modifier = Modifier.minimumInteractiveComponentSize(),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(mode.icon.toDrawableRes()),
+                                        contentDescription = null,
+                                        tint = if (selected) scheme.onPrimary else scheme.accentForeground,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Text(
+                                        text = smartModeDisplayName(mode),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (selected) scheme.onPrimary else scheme.onSurface,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (assignedMode != null) {
+                        Surface(
+                            shape = Radius300,
+                            color = scheme.primaryContainer,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(assignedMode.icon.toDrawableRes()),
+                                    contentDescription = null,
+                                    tint = scheme.accentForeground,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = stringResource(
+                                        R.string.profiles_auto_mode_active_fmt,
+                                        smartModeDisplayName(assignedMode),
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = scheme.accentForeground,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Surface(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onEditAutoMode(assignedMode.id)
+                                    },
+                                    shape = CircleShape,
+                                    color = scheme.surface,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.profiles_auto_mode_edit),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = scheme.accentForeground,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             val stepperAlpha by animateFloatAsState(
-                targetValue = if (speedControlsEnabled) 1f else 0.48f,
+                targetValue = if (effectiveSpeedEnabled) 1f else 0.45f,
                 animationSpec = tween(200),
                 label = "profileStepperAlpha",
             )
             SpeedTierStepperControls(
                 currentDlMbps = currentDlMbps,
                 onSpeedChange = onSpeedChange,
-                enabled = speedControlsEnabled,
+                enabled = effectiveSpeedEnabled,
                 compact = true,
                 showDescription = false,
                 modifier = Modifier.alpha(stepperAlpha),

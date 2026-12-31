@@ -1,5 +1,4 @@
-v1.3.0 — Offizieller Start:
-• Lokale VPN-Temposteuerung (0 bis ∞ Unbegrenzt) direkt auf dem Gerät — ohne Root, Server oder Protokollierung
-• Regeln pro App sowie getrennt für Wi-Fi & Mobilfunk mit Live-App-Monitor und Speedtest
-• Eigene & integrierte Smart-Modi mit Zeitplan, Auto-Auslösern & täglichem Datenbudget-Wächter
-• Schnelleinstellungen-Kachel, Hell-/Dunkel-Design und 22 Sprachen
+v1.3.1-beta.1 (Geschlossener & offener Test):
+• Neuer „Automatischer Smart-Modus“-Wähler direkt im Tab Netzwerke — getrennt für Wi-Fi und Mobilfunk ohne Konflikte
+• Sofortige Aktivierung, Schnellzugriff auf „Bearbeiten“ und automatische Bereichskompatibilität
+• Aufgeräumter Automatisierungs-Tab ohne doppelten Netzwerk-Auslöser

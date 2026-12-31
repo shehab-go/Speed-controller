@@ -10,18 +10,23 @@ import com.shehabgo.speedinternet.core.data.DailyUsageStore
 import com.shehabgo.speedinternet.core.data.InstalledAppsRepository
 import com.shehabgo.speedinternet.core.data.SpeedPreferencesRepository
 import com.shehabgo.speedinternet.core.data.WeeklyAppUsage
+import com.shehabgo.speedinternet.core.model.AppCategorizer
 import com.shehabgo.speedinternet.core.model.AppInfo
 import com.shehabgo.speedinternet.core.model.AppRuleScope
 import com.shehabgo.speedinternet.core.model.NetworkBudgetConfig
 import com.shehabgo.speedinternet.core.model.NetworkProfileRules
 import com.shehabgo.speedinternet.core.model.NetworkTransport
+import com.shehabgo.speedinternet.core.model.SmartModeProfile
+import com.shehabgo.speedinternet.core.model.SmartModeTriggerSource
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.network.DataBudgetPolicy
 import com.shehabgo.speedinternet.core.network.DataBudgetStatus
 import com.shehabgo.speedinternet.core.network.SmartModePolicy
 import com.shehabgo.speedinternet.core.network.SmartScenario
+import com.shehabgo.speedinternet.core.network.SmartScenarioEngine
 import com.shehabgo.speedinternet.core.network.VpnStateHolder
+import com.shehabgo.speedinternet.feature.smartmodes.SmartModeConfigUpdater
 import com.shehabgo.speedinternet.ui.components.mbpsToBytesPerSec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,6 +74,8 @@ sealed interface ProfilesUiState {
         val activeScenario: SmartScenario? = null,
         val activeCustomModeName: String? = null,
         val activeModeScope: AppRuleScope = AppRuleScope.ALL,
+        val activeModeTriggerSource: SmartModeTriggerSource = SmartModeTriggerSource.MANUAL,
+        val availableModes: List<SmartModeProfile> = emptyList(),
         val isWifiLockedBySmartMode: Boolean = false,
         val isCellularLockedBySmartMode: Boolean = false,
     ) : ProfilesUiState {
@@ -92,6 +99,10 @@ sealed interface ProfilesEvent {
         val target: ProfileTargetNetwork,
         val dlMbps: Float,
         val ulMbps: Float,
+    ) : ProfilesEvent
+    data class OnSelectAutoMode(
+        val target: ProfileTargetNetwork,
+        val modeId: String?,
     ) : ProfilesEvent
     data class OnSelectDailyBudget(
         val target: ProfileTargetNetwork,
@@ -212,6 +223,8 @@ class ProfilesViewModel(
             activeScenario = prefs.activeSmartScenario,
             activeCustomModeName = activeProfile?.customName?.takeIf { activeProfile.isCustomMode },
             activeModeScope = activeModeScope,
+            activeModeTriggerSource = prefs.activeModeTriggerSource,
+            availableModes = prefs.smartModesConfig.allModes(),
             isWifiLockedBySmartMode = isWifiLocked,
             isCellularLockedBySmartMode = isCellularLocked,
         )
@@ -225,8 +238,100 @@ class ProfilesViewModel(
         val current = uiState.value as? ProfilesUiState.Content
         when (event) {
             is ProfilesEvent.OnTogglePerNetwork -> {
-                if (current == null || current.isLockedBySmartMode) return
-                saveRules(current.rules.copy(usePerNetworkProfiles = event.enabled))
+                if (current == null) return
+                val isAutoTriggered = current.activeModeTriggerSource == SmartModeTriggerSource.WIFI ||
+                    current.activeModeTriggerSource == SmartModeTriggerSource.CELLULAR
+                if (current.isLockedBySmartMode && !isAutoTriggered) return
+                val updatedRules = current.rules.copy(usePerNetworkProfiles = event.enabled)
+                viewModelScope.launch {
+                    runCatching {
+                        preferencesRepository.updateNetworkProfiles(updatedRules)
+                        val prefs = preferencesRepository.preferencesFlow.first()
+                        val activeIsAuto = prefs.activeModeTriggerSource == SmartModeTriggerSource.WIFI ||
+                            prefs.activeModeTriggerSource == SmartModeTriggerSource.CELLULAR
+                        if (!event.enabled && activeIsAuto && prefs.activeSmartModeId != null) {
+                            preferencesRepository.restoreAutoPersonalMode()
+                        } else if (event.enabled) {
+                            val transport = current.currentTransport
+                            val targetMode = prefs.resolveAutoModeForTransport(transport)
+                            val canApply = prefs.activeSmartModeId == null || activeIsAuto
+                            if (targetMode != null && canApply &&
+                                (transport == NetworkTransport.WIFI || transport == NetworkTransport.CELLULAR)
+                            ) {
+                                val apps = appsRepository?.loadLaunchableApps()?.getOrNull().orEmpty()
+                                val plan = SmartScenarioEngine.buildPlan(
+                                    profile = targetMode,
+                                    installedApps = apps,
+                                    categorize = AppCategorizer::categorize,
+                                )
+                                val source = if (transport == NetworkTransport.WIFI) {
+                                    SmartModeTriggerSource.WIFI
+                                } else {
+                                    SmartModeTriggerSource.CELLULAR
+                                }
+                                preferencesRepository.applySmartScenario(plan, source)
+                            }
+                        }
+                    }.onFailure { draft.update { it.copy(saveError = true) } }
+                }
+            }
+
+            is ProfilesEvent.OnSelectAutoMode -> {
+                if (current == null) return
+                val targetTransport = event.target.toTransport()
+                val previousModeId = current.rules.autoModeIdFor(targetTransport)
+                val updatedRules = when (event.target) {
+                    ProfileTargetNetwork.WIFI -> current.rules.copy(
+                        usePerNetworkProfiles = true,
+                        wifiAutoModeId = event.modeId,
+                    )
+                    ProfileTargetNetwork.CELLULAR -> current.rules.copy(
+                        usePerNetworkProfiles = true,
+                        cellularAutoModeId = event.modeId,
+                    )
+                }
+                viewModelScope.launch {
+                    runCatching {
+                        val prefs = preferencesRepository.preferencesFlow.first()
+                        var compatibleMode: SmartModeProfile? = null
+                        if (event.modeId != null) {
+                            val found = prefs.smartModesConfig.findById(event.modeId)
+                            if (found != null) {
+                                val compatible = SmartModeConfigUpdater.ensureCompatibleScope(found, targetTransport)
+                                if (compatible != found) {
+                                    preferencesRepository.saveSmartModesConfig(
+                                        SmartModeConfigUpdater.upsertMode(prefs.smartModesConfig, compatible),
+                                    )
+                                }
+                                compatibleMode = compatible
+                            }
+                        }
+                        preferencesRepository.updateNetworkProfiles(updatedRules)
+
+                        if (targetTransport == current.currentTransport) {
+                            val source = if (event.target == ProfileTargetNetwork.WIFI) {
+                                SmartModeTriggerSource.WIFI
+                            } else {
+                                SmartModeTriggerSource.CELLULAR
+                            }
+                            if (compatibleMode != null) {
+                                val apps = appsRepository?.loadLaunchableApps()?.getOrNull().orEmpty()
+                                val plan = SmartScenarioEngine.buildPlan(
+                                    profile = compatibleMode,
+                                    installedApps = apps,
+                                    categorize = AppCategorizer::categorize,
+                                )
+                                preferencesRepository.applySmartScenario(plan, source)
+                            } else if (prefs.activeSmartModeId != null &&
+                                (prefs.activeModeTriggerSource == SmartModeTriggerSource.WIFI ||
+                                    prefs.activeModeTriggerSource == SmartModeTriggerSource.CELLULAR ||
+                                    prefs.activeSmartModeId == previousModeId)
+                            ) {
+                                preferencesRepository.restoreAutoPersonalMode()
+                            }
+                        }
+                    }.onFailure { draft.update { it.copy(saveError = true) } }
+                }
             }
 
             is ProfilesEvent.OnSelectSpeedMbps -> {

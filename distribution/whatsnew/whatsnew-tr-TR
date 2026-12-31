@@ -1,5 +1,4 @@
-v1.3.0 — Resmi Sürüm:
-• Cihaz içi yerel VPN ile 0 (Engel) – ∞ (Sınırsız) hız kontrolü — root, harici sunucu veya kayıt yok
-• Uygulama bazlı ve ayrı Wi-Fi / Mobil veri kuralları, canlı takip ve yerleşik hız testi
-• Zamanlama, otomatik tetikleyici ve günlük veri bütçesi korumalı Akıllı Modlar
-• Hızlı Ayarlar kutusu, koyu/açık tema ve 22 dil desteği
+v1.3.1-beta.1 (Kapalı ve Açık Test):
+• Ağlar sekmesine Wi-Fi ve Mobil veri için ayrı, çakışmasız Otomatik Akıllı Mod seçici eklendi
+• Seçildiğinde anında geçiş, hızlı Düzenle düğmesi ve otomatik kapsam uyumluluğu
+• Yinelenen ağ tetikleyicisi kaldırılarak Otomasyon sekmesi sadeleştirildi

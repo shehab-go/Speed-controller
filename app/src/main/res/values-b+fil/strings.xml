@@ -598,4 +598,8 @@
     <string name="smart_mode_badge_custom">Custom</string>
     <string name="smart_mode_name_required_hint">Maglagay ng pangalan ng mode para mabuo ito</string>
     <string name="smart_mode_back_to_modes">Bumalik sa mga mode</string>
+    <string name="profiles_auto_mode_label">Auto Smart Mode</string>
+    <string name="profiles_auto_mode_active_fmt">Awtomatikong bubukas: %1$s</string>
+    <string name="profiles_auto_mode_edit">I-edit</string>
+    <string name="smart_mode_network_switch_hint_desc">Para awtomatikong i-activate ang mode na ito sa Wi-Fi o Mobile Data, piliin ito sa tab na Networks.</string>
 </resources>

@@ -1,5 +1,4 @@
-v1.3.0 — Oficjalne wydanie:
-• Lokalna kontrola prędkości VPN na urządzeniu (0 do ∞ bez limitu) — bez roota, serwerów i logów
-• Reguły dla aplikacji oraz osobno dla Wi-Fi i danych mobilnych z podglądem na żywo i testem prędkości
-• Tryby inteligentne z harmonogramem, wyzwalaczami auto i dzienną ochroną pakietu
-• Kafelek szybkich ustawień, motyw jasny/ciemny i 22 języki
+v1.3.1-beta.1 (Testy zamknięte i otwarte):
+• Dodano wybór „Automatycznego trybu inteligentnego” bezpośrednio w karcie Sieci osobno dla Wi-Fi i danych mobilnych
+• Natychmiastowe przełączanie, szybki przycisk Edytuj oraz automatyczne dopasowanie zakresu
+• Czystsza karta Automatyzacja bez zduplikowanego wyzwalacza sieciowego

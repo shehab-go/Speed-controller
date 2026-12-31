@@ -12,6 +12,7 @@ on:
         required: true
         default: 'production'
         options:
+          - alpha,beta
           - beta
           - alpha
           - internal
@@ -111,7 +112,7 @@ jobs:
             if [[ "$REF_NAME" == *"-alpha"* ]]; then
               TRACK="alpha"
             elif [[ "$REF_NAME" == *"-beta"* ]]; then
-              TRACK="beta"
+              TRACK="alpha,beta"
             elif [[ "$REF_NAME" == *"-internal"* ]]; then
               TRACK="internal"
             else

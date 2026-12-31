@@ -1,5 +1,4 @@
-v1.3.0 — Lanzamiento oficial:
-• Control de velocidad local por VPN en el dispositivo (0 a ∞ ilimitado), sin root, sin servidores externos ni registros
-• Reglas por app y separadas para Wi-Fi / datos móviles, monitor en vivo y test de velocidad integrado
-• Modos inteligentes con horarios, activación automática y guardián diario de datos
-• Ajuste rápido, tema claro/oscuro y soporte para 22 idiomas
+v1.3.1-beta.1 (Prueba cerrada y abierta):
+• Nuevo selector de «Modo inteligente automático» directamente en la pestaña Redes para Wi-Fi y datos móviles por separado y sin conflictos
+• Cambio inmediato al seleccionar, barra «Se activa solo» con botón Editar y compatibilidad automática de alcance
+• Pestaña Automatización más limpia y centralizada en Redes

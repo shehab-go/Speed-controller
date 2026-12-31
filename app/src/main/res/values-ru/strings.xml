@@ -599,4 +599,8 @@
     <string name="smart_mode_badge_custom">Изменён</string>
     <string name="smart_mode_name_required_hint">Введите название, чтобы создать режим</string>
     <string name="smart_mode_back_to_modes">Назад к режимам</string>
+    <string name="profiles_auto_mode_label">Автоматический умный режим</string>
+    <string name="profiles_auto_mode_active_fmt">Автозапуск: %1$s</string>
+    <string name="profiles_auto_mode_edit">Изменить</string>
+    <string name="smart_mode_network_switch_hint_desc">Чтобы включать этот режим автоматически для Wi-Fi или мобильных данных, выберите его во вкладке «Сети».</string>
 </resources>

@@ -598,4 +598,8 @@
     <string name="smart_mode_badge_custom">Tersuai</string>
     <string name="smart_mode_name_required_hint">Masukkan nama mod untuk menciptanya</string>
     <string name="smart_mode_back_to_modes">Kembali ke mod</string>
+    <string name="profiles_auto_mode_label">Mod Pintar Automatik</string>
+    <string name="profiles_auto_mode_active_fmt">Diaktifkan automatik: %1$s</string>
+    <string name="profiles_auto_mode_edit">Edit</string>
+    <string name="smart_mode_network_switch_hint_desc">Untuk mengaktifkan mod ini secara automatik pada Wi-Fi atau Data Mudah Alih, pilihnya di tab Rangkaian.</string>
 </resources>

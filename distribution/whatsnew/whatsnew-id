@@ -1,5 +1,4 @@
-v1.3.0 — Rilis Resmi:
-• Kontrol kecepatan VPN lokal 100% di perangkat (0 hingga ∞ Tanpa Batas) tanpa root, server luar, atau log
-• Aturan per aplikasi serta terpisah Wi-Fi / Data Seluler, monitor aktif langsung, & tes kecepatan bawaan
-• Mode Pintar kustom & bawaan dengan jadwal, pemicu otomatis, & Penjaga Kuota harian
-• Ubin Pengaturan Cepat, tema Gelap/Terang, dan dukungan 22 bahasa
+v1.3.1-beta.1 (Uji Tertutup & Terbuka):
+• Pemilih Mode Pintar Otomatis langsung di tab Jaringan untuk Wi-Fi dan Data Seluler secara terpisah tanpa konflik
+• Berpindah seketika saat dipilih, tombol Edit cepat, dan kompatibilitas cakupan otomatis
+• Tab Otomatisasi lebih bersih tanpa pemicu jaringan ganda

@@ -72,6 +72,9 @@ class SpeedPreferencesRepository(private val context: Context) {
         val WIFI_UL_BPS = longPreferencesKey("wifi_ul_bps")
         val CELL_DL_BPS = longPreferencesKey("cell_dl_bps")
         val CELL_UL_BPS = longPreferencesKey("cell_ul_bps")
+        val WIFI_AUTO_MODE_ID = stringPreferencesKey("wifi_auto_mode_id")
+        val CELLULAR_AUTO_MODE_ID = stringPreferencesKey("cellular_auto_mode_id")
+        val HAS_EXPLICIT_NETWORK_AUTO_MODES = booleanPreferencesKey("has_explicit_network_auto_modes")
         val BLOCK_QUIC_UDP_443 = booleanPreferencesKey("block_quic_udp_443")
         val MARK_VPN_METERED = booleanPreferencesKey("mark_vpn_metered")
         val SHOW_STANDBY_NOTIFICATION = booleanPreferencesKey("show_standby_notification")
@@ -505,6 +508,12 @@ class SpeedPreferencesRepository(private val context: Context) {
             } else {
                 prefs[Keys.SMART_MODE_PROFILES] = encoded
             }
+            if (prefs[Keys.WIFI_AUTO_MODE_ID] == modeId) {
+                prefs.remove(Keys.WIFI_AUTO_MODE_ID)
+            }
+            if (prefs[Keys.CELLULAR_AUTO_MODE_ID] == modeId) {
+                prefs.remove(Keys.CELLULAR_AUTO_MODE_ID)
+            }
             if (prefs[Keys.ACTIVE_SMART_MODE_ID] == modeId) {
                 if (prefs[Keys.HAS_SCENARIO_BASELINE] == true) {
                     prefs[Keys.BASELINE_ACTIVE_DL_BPS]?.let { prefs[Keys.ACTIVE_DL_BPS] = it }
@@ -535,6 +544,19 @@ class SpeedPreferencesRepository(private val context: Context) {
             prefs[Keys.WIFI_UL_BPS] = rules.wifiLimit.uploadBytesPerSec.coerceAtLeast(0L)
             prefs[Keys.CELL_DL_BPS] = rules.cellularLimit.downloadBytesPerSec.coerceAtLeast(0L)
             prefs[Keys.CELL_UL_BPS] = rules.cellularLimit.uploadBytesPerSec.coerceAtLeast(0L)
+            prefs[Keys.HAS_EXPLICIT_NETWORK_AUTO_MODES] = true
+            val wifiMode = rules.wifiAutoModeId?.takeIf { it.isNotBlank() }
+            if (wifiMode != null) {
+                prefs[Keys.WIFI_AUTO_MODE_ID] = wifiMode
+            } else {
+                prefs.remove(Keys.WIFI_AUTO_MODE_ID)
+            }
+            val cellMode = rules.cellularAutoModeId?.takeIf { it.isNotBlank() }
+            if (cellMode != null) {
+                prefs[Keys.CELLULAR_AUTO_MODE_ID] = cellMode
+            } else {
+                prefs.remove(Keys.CELLULAR_AUTO_MODE_ID)
+            }
         }
     }
 
@@ -899,20 +921,39 @@ class SpeedPreferencesRepository(private val context: Context) {
                 perAppLimits = perAppLimits,
                 perAppWifiLimits = perAppWifiLimits,
                 perAppCellularLimits = perAppCellularLimits,
-                networkProfiles = NetworkProfileRules(
-                    usePerNetworkProfiles = prefs[Keys.USE_PER_NETWORK]
-                        ?: defaults.networkProfiles.usePerNetworkProfiles,
-                    wifiLimit = SpeedLimitConfig(
-                        downloadBytesPerSec = wifiDl.coerceAtLeast(0L),
-                        uploadBytesPerSec = wifiUl.coerceAtLeast(0L),
-                        presetId = SpeedLimitConfig.PRESET_CUSTOM_ID,
-                    ),
-                    cellularLimit = SpeedLimitConfig(
-                        downloadBytesPerSec = cellDl.coerceAtLeast(0L),
-                        uploadBytesPerSec = cellUl.coerceAtLeast(0L),
-                        presetId = SpeedLimitConfig.PRESET_CUSTOM_ID,
-                    ),
-                ),
+                networkProfiles = run {
+                    val hasExplicitAutoModes = prefs[Keys.HAS_EXPLICIT_NETWORK_AUTO_MODES] == true
+                    val wifiAutoId = if (hasExplicitAutoModes) {
+                        prefs[Keys.WIFI_AUTO_MODE_ID]?.takeIf { resolvedSmartModes.findById(it) != null }
+                    } else {
+                        resolvedSmartModes.wifiTriggerMode()?.id
+                    }
+                    val cellularAutoId = if (hasExplicitAutoModes) {
+                        prefs[Keys.CELLULAR_AUTO_MODE_ID]?.takeIf { resolvedSmartModes.findById(it) != null }
+                    } else {
+                        resolvedSmartModes.cellularTriggerMode()?.id
+                    }
+                    val usePerNetwork = if (!hasExplicitAutoModes && (wifiAutoId != null || cellularAutoId != null)) {
+                        true
+                    } else {
+                        prefs[Keys.USE_PER_NETWORK] ?: defaults.networkProfiles.usePerNetworkProfiles
+                    }
+                    NetworkProfileRules(
+                        usePerNetworkProfiles = usePerNetwork,
+                        wifiLimit = SpeedLimitConfig(
+                            downloadBytesPerSec = wifiDl.coerceAtLeast(0L),
+                            uploadBytesPerSec = wifiUl.coerceAtLeast(0L),
+                            presetId = SpeedLimitConfig.PRESET_CUSTOM_ID,
+                        ),
+                        cellularLimit = SpeedLimitConfig(
+                            downloadBytesPerSec = cellDl.coerceAtLeast(0L),
+                            uploadBytesPerSec = cellUl.coerceAtLeast(0L),
+                            presetId = SpeedLimitConfig.PRESET_CUSTOM_ID,
+                        ),
+                        wifiAutoModeId = wifiAutoId,
+                        cellularAutoModeId = cellularAutoId,
+                    )
+                },
                 blockQuicUdp443 = prefs[Keys.BLOCK_QUIC_UDP_443] ?: defaults.blockQuicUdp443,
                 markVpnAsMetered = prefs[Keys.MARK_VPN_METERED] ?: defaults.markVpnAsMetered,
                 showStandbyNotification = prefs[Keys.SHOW_STANDBY_NOTIFICATION]

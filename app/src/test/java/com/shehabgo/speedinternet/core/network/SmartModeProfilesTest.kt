@@ -2,8 +2,10 @@ package com.shehabgo.speedinternet.core.network
 
 import com.shehabgo.speedinternet.core.model.AppCategory
 import com.shehabgo.speedinternet.core.model.AppInfo
+import com.shehabgo.speedinternet.core.model.AppPreferences
 import com.shehabgo.speedinternet.core.model.AppRuleScope
 import com.shehabgo.speedinternet.core.model.LimitPair
+import com.shehabgo.speedinternet.core.model.NetworkProfileRules
 import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.SmartModeIcon
 import com.shehabgo.speedinternet.core.model.SmartModeNetworkTrigger
@@ -242,5 +244,69 @@ class SmartModeProfilesTest {
         val resetSaver = SmartScenarioEngine.defaultProfileFor(SmartScenario.DATA_SAVER)
         val afterReset = SmartModeConfigUpdater.upsertMode(afterClaim, resetSaver)
         assertNull(afterReset.builtInOverrides[SmartScenario.DATA_SAVER])
+    }
+
+    @Test
+    fun resolveAutoModeForTransportRespectsToggleAndPerNetworkSelection() {
+        val customWifi = SmartModeProfile(id = "custom_wifi", customName = "Home", isCustomized = true)
+        val customCell = SmartModeProfile(id = "custom_cell", customName = "Road", isCustomized = true)
+        val config = SmartModesConfig(customModes = listOf(customWifi, customCell))
+
+        val disabledPrefs = AppPreferences(
+            smartModesConfig = config,
+            networkProfiles = NetworkProfileRules(
+                usePerNetworkProfiles = false,
+                wifiAutoModeId = "custom_wifi",
+                cellularAutoModeId = "custom_cell",
+            ),
+        )
+        assertNull(disabledPrefs.resolveAutoModeForTransport(NetworkTransport.WIFI))
+        assertNull(disabledPrefs.resolveAutoModeForTransport(NetworkTransport.CELLULAR))
+
+        val enabledPrefs = disabledPrefs.copy(
+            networkProfiles = disabledPrefs.networkProfiles.copy(usePerNetworkProfiles = true),
+        )
+        assertEquals("custom_wifi", enabledPrefs.resolveAutoModeForTransport(NetworkTransport.WIFI)?.id)
+        assertEquals("custom_cell", enabledPrefs.resolveAutoModeForTransport(NetworkTransport.CELLULAR)?.id)
+        assertNull(enabledPrefs.resolveAutoModeForTransport(NetworkTransport.NONE))
+
+        // Deleted / unknown mode ID falls back safely to null
+        val stalePrefs = enabledPrefs.copy(
+            networkProfiles = enabledPrefs.networkProfiles.copy(wifiAutoModeId = "missing_id"),
+        )
+        assertNull(stalePrefs.resolveAutoModeForTransport(NetworkTransport.WIFI))
+    }
+
+    @Test
+    fun ensureCompatibleScopeExpandsConflictingSingleNetworkScopeToAll() {
+        val wifiOnly = SmartModeProfile(
+            id = "custom_w",
+            customName = "WiFi Only",
+            networkScope = AppRuleScope.WIFI,
+            isCustomized = true,
+        )
+        assertEquals(
+            AppRuleScope.WIFI,
+            SmartModeConfigUpdater.ensureCompatibleScope(wifiOnly, NetworkTransport.WIFI).networkScope,
+        )
+        assertEquals(
+            AppRuleScope.ALL,
+            SmartModeConfigUpdater.ensureCompatibleScope(wifiOnly, NetworkTransport.CELLULAR).networkScope,
+        )
+
+        val cellOnly = SmartModeProfile(
+            id = "custom_c",
+            customName = "Cell Only",
+            networkScope = AppRuleScope.CELLULAR,
+            isCustomized = true,
+        )
+        assertEquals(
+            AppRuleScope.CELLULAR,
+            SmartModeConfigUpdater.ensureCompatibleScope(cellOnly, NetworkTransport.CELLULAR).networkScope,
+        )
+        assertEquals(
+            AppRuleScope.ALL,
+            SmartModeConfigUpdater.ensureCompatibleScope(cellOnly, NetworkTransport.WIFI).networkScope,
+        )
     }
 }

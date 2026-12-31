@@ -598,4 +598,8 @@
     <string name="smart_mode_badge_custom">Personalizzata</string>
     <string name="smart_mode_name_required_hint">Inserisci un nome per creare la modalità</string>
     <string name="smart_mode_back_to_modes">Torna alle modalità</string>
+    <string name="profiles_auto_mode_label">Modalità intelligente automatica</string>
+    <string name="profiles_auto_mode_active_fmt">Attiva automaticamente: %1$s</string>
+    <string name="profiles_auto_mode_edit">Modifica</string>
+    <string name="smart_mode_network_switch_hint_desc">Per attivare questa modalità automaticamente su Wi-Fi o dati mobili, selezionala nella scheda Reti.</string>
 </resources>

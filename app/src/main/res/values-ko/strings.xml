@@ -598,4 +598,8 @@
     <string name="smart_mode_badge_custom">맞춤 설정</string>
     <string name="smart_mode_name_required_hint">모드를 만들려면 이름을 입력하세요</string>
     <string name="smart_mode_back_to_modes">모드 목록으로</string>
+    <string name="profiles_auto_mode_label">자동 스마트 모드</string>
+    <string name="profiles_auto_mode_active_fmt">자동 활성화: %1$s</string>
+    <string name="profiles_auto_mode_edit">편집</string>
+    <string name="smart_mode_network_switch_hint_desc">Wi-Fi 또는 모바일 데이터에서 이 모드를 자동 실행하려면 네트워크 탭에서 선택하세요.</string>
 </resources>

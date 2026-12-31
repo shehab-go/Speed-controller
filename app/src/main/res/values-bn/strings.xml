@@ -598,4 +598,8 @@
     <string name="smart_mode_badge_custom">কাস্টমাইজড</string>
     <string name="smart_mode_name_required_hint">তৈরি করতে একটি মোডের নাম লিখুন</string>
     <string name="smart_mode_back_to_modes">মোডে ফিরে যান</string>
+    <string name="profiles_auto_mode_label">অটো স্মার্ট মোড</string>
+    <string name="profiles_auto_mode_active_fmt">স্বয়ংক্রিয়ভাবে চালু: %1$s</string>
+    <string name="profiles_auto_mode_edit">সম্পাদনা</string>
+    <string name="smart_mode_network_switch_hint_desc">Wi-Fi বা মোবাইল ডেটায় এই মোড স্বয়ংক্রিয়ভাবে চালু করতে নেটওয়ার্ক ট্যাব থেকে এটি নির্বাচন করুন।</string>
 </resources>

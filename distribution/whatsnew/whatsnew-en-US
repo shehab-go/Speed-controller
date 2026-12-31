@@ -1,5 +1,4 @@
-v1.3.0 — Official Launch Release:
-• 100% on-device local VPN speed control from 0 (Block) to ∞ (Unlimited) — zero root, zero external servers, zero logging
-• Per-app & separate Wi-Fi / Mobile Data rules with live active-app monitor and built-in speed test
-• Custom & built-in Smart Modes with schedules, Wi-Fi/cellular auto-triggers & daily Data Budget Guard
-• Quick Settings tile, standby alert, Dark/Light themes, and full 22-language support
+v1.3.1-beta.1 (Closed & Open Testing):
+• Added a per-network Auto Smart Mode selector directly inside the Networks tab so Wi-Fi and Mobile Data each choose any Smart Mode or manual speed with zero conflicts
+• Instant switching when selected, tinted "Auto-activates" bar with quick Edit button, and automatic scope compatibility
+• Cleaner Smart Mode Automation tab with duplicate network-trigger removed and centralized in Networks

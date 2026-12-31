@@ -599,4 +599,8 @@
     <string name="smart_mode_badge_custom">Özelleştirildi</string>
     <string name="smart_mode_name_required_hint">Oluşturmak için bir mod adı girin</string>
     <string name="smart_mode_back_to_modes">Modlara dön</string>
+    <string name="profiles_auto_mode_label">Otomatik Akıllı Mod</string>
+    <string name="profiles_auto_mode_active_fmt">Otomatik etkinleşir: %1$s</string>
+    <string name="profiles_auto_mode_edit">Düzenle</string>
+    <string name="smart_mode_network_switch_hint_desc">Bu modu Wi-Fi veya Mobil veride otomatik etkinleştirmek için Ağlar sekmesinden seçin.</string>
 </resources>

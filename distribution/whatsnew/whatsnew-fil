@@ -1,5 +1,4 @@
-v1.3.0 — Opisyal na Release:
-• 100% on-device local VPN speed control mula 0 (Block) hanggang ∞ (Unlimited) — walang root, server, o logging
-• Hiwalay na rules para sa Wi-Fi / Mobile Data at bawat app, live active-app monitor, at built-in speed test
-• Custom at built-in Smart Modes na may schedule, auto-trigger, at daily Data Budget Guard
-• Quick Settings tile, Dark/Light theme, at suporta sa 22 wika
+v1.3.1-beta.1 (Closed at Open Testing):
+• Nagdagdag ng per-network Auto Smart Mode selector sa tab na Networks para sa magkahiwalay at walang-conflict na Wi-Fi at Mobile Data
+• Agarang pagpalit kapag pinili, mabilisang Edit button, at awtomatikong scope compatibility
+• Mas malinis na Automation tab na nakasentro na sa Networks

@@ -598,4 +598,8 @@
     <string name="smart_mode_badge_custom">ปรับแต่งแล้ว</string>
     <string name="smart_mode_name_required_hint">กรอกชื่อโหมดเพื่อสร้าง</string>
     <string name="smart_mode_back_to_modes">กลับไปยังโหมด</string>
+    <string name="profiles_auto_mode_label">โหมดอัจฉริยะอัตโนมัติ</string>
+    <string name="profiles_auto_mode_active_fmt">เปิดใช้อัตโนมัติ: %1$s</string>
+    <string name="profiles_auto_mode_edit">แก้ไข</string>
+    <string name="smart_mode_network_switch_hint_desc">หากต้องการเปิดโหมดนี้อัตโนมัติเมื่อเชื่อมต่อ Wi-Fi หรือเน็ตมือถือ ให้เลือกในแท็บเครือข่าย</string>
 </resources>

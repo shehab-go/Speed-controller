@@ -598,4 +598,8 @@
     <string name="smart_mode_badge_custom">ترمیم شدہ</string>
     <string name="smart_mode_name_required_hint">موڈ بنانے کے لیے نام درج کریں</string>
     <string name="smart_mode_back_to_modes">موڈز پر واپس جائیں</string>
+    <string name="profiles_auto_mode_label">خودکار اسمارٹ موڈ</string>
+    <string name="profiles_auto_mode_active_fmt">خودکار فعال: %1$s</string>
+    <string name="profiles_auto_mode_edit">ترمیم</string>
+    <string name="smart_mode_network_switch_hint_desc">اس موڈ کو Wi-Fi یا موبائل ڈیٹا پر خودکار فعال کرنے کے لیے اسے نیٹ ورکس ٹیب میں منتخب کریں۔</string>
 </resources>

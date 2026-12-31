@@ -598,4 +598,8 @@
     <string name="smart_mode_badge_custom">Kustom</string>
     <string name="smart_mode_name_required_hint">Masukkan nama mode untuk membuatnya</string>
     <string name="smart_mode_back_to_modes">Kembali ke mode</string>
+    <string name="profiles_auto_mode_label">Mode Pintar Otomatis</string>
+    <string name="profiles_auto_mode_active_fmt">Aktif otomatis: %1$s</string>
+    <string name="profiles_auto_mode_edit">Edit</string>
+    <string name="smart_mode_network_switch_hint_desc">Untuk mengaktifkan mode ini secara otomatis di Wi-Fi atau Data Seluler, pilih di tab Jaringan.</string>
 </resources>

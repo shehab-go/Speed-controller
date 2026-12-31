@@ -1,5 +1,4 @@
-v1.3.0 — Lancement officiel :
-• Contrôle de débit 100 % local via VPN (0 à ∞ illimité) — sans root, sans serveur externe ni journalisation
-• Règles par application et séparées Wi-Fi / données mobiles avec suivi en direct et test de débit intégré
-• Modes intelligents avec horaires, déclenchement auto et garde de forfait quotidien
-• Tuile de réglages rapides, thème clair/sombre et 22 langues
+v1.3.1-beta.1 (Test fermé et ouvert) :
+• Nouveau sélecteur « Mode intelligent auto » directement dans l’onglet Réseaux pour Wi-Fi et données mobiles séparément, sans conflit
+• Bascule immédiate, bandeau « Activation auto » avec bouton Modifier et compatibilité de portée automatique
+• Onglet Automatisation allégé et centralisé dans Réseaux

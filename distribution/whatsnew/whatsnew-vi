@@ -1,5 +1,4 @@
-v1.3.0 — Phiên bản chính thức:
-• Kiểm soát tốc độ bằng VPN cục bộ 100% trên thiết bị (0 đến ∞ không giới hạn) — không root, máy chủ ngoài hay lưu log
-• Quy tắc riêng cho từng ứng dụng & Wi-Fi / dữ liệu di động, theo dõi trực tiếp và đo tốc độ tích hợp
-• Chế độ thông minh có hẹn giờ, tự động bật và bảo vệ hạn mức dữ liệu hằng ngày
-• Ô Cài đặt nhanh, giao diện sáng/tối và hỗ trợ 22 ngôn ngữ
+v1.3.1-beta.1 (Thử nghiệm kín & mở):
+• Thêm bộ chọn Chế độ thông minh tự động ngay trong tab Mạng, tách riêng cho Wi-Fi và dữ liệu di động không xung đột
+• Chuyển đổi tức thì, nút Sửa nhanh và tự động tương thích phạm vi mạng
+• Tab Tự động hóa gọn gàng hơn khi bỏ tùy chọn mạng trùng lặp

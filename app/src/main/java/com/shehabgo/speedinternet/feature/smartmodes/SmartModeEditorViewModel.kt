@@ -16,6 +16,7 @@ import com.shehabgo.speedinternet.core.model.SmartModeIcon
 import com.shehabgo.speedinternet.core.model.SmartModeNetworkTrigger
 import com.shehabgo.speedinternet.core.model.SmartModeProfile
 import com.shehabgo.speedinternet.core.model.SmartModesConfig
+import com.shehabgo.speedinternet.core.model.NetworkTransport
 import com.shehabgo.speedinternet.core.model.SpeedLimitConfig
 import com.shehabgo.speedinternet.core.network.SmartModeScheduleManager
 import com.shehabgo.speedinternet.core.network.SmartScenario
@@ -60,6 +61,8 @@ data class SmartModeEditorUiState(
     val activeModeId: String? = null,
     val modes: List<SmartModeProfile> = emptyList(),
     val modeAppCounts: Map<String, Int> = emptyMap(),
+    val wifiAutoModeId: String? = null,
+    val cellularAutoModeId: String? = null,
     val editingDraft: SmartModeProfile? = null,
     val hasUnsavedChanges: Boolean = false,
     val activeTab: SmartModeEditorTab = SmartModeEditorTab.SPEED_RULES,
@@ -106,7 +109,6 @@ sealed interface SmartModeEditorEvent {
     data class ToggleSchedule(val enabled: Boolean) : SmartModeEditorEvent
     data class UpdateScheduleStart(val minuteOfDay: Int) : SmartModeEditorEvent
     data class UpdateScheduleEnd(val minuteOfDay: Int) : SmartModeEditorEvent
-    data class UpdateNetworkTrigger(val trigger: SmartModeNetworkTrigger) : SmartModeEditorEvent
     data class ToggleLockManualControls(val enabled: Boolean) : SmartModeEditorEvent
     data class SearchChanged(val query: String) : SmartModeEditorEvent
     data class SelectCategoryFilter(val category: AppCategory?, val selectedOnly: Boolean) : SmartModeEditorEvent
@@ -193,6 +195,20 @@ internal object SmartModeConfigUpdater {
             customModes = customList.take(SmartModeProfile.MAX_CUSTOM_MODES),
         )
     }
+
+    /**
+     * Ensures a Smart Mode assigned to [transport] is not restricted solely
+     * to the opposite network transport, expanding to [AppRuleScope.ALL] if needed.
+     */
+    fun ensureCompatibleScope(profile: SmartModeProfile, transport: NetworkTransport): SmartModeProfile {
+        val incompatible = (transport == NetworkTransport.WIFI && profile.networkScope == AppRuleScope.CELLULAR) ||
+            (transport == NetworkTransport.CELLULAR && profile.networkScope == AppRuleScope.WIFI)
+        return if (incompatible) {
+            profile.copy(networkScope = AppRuleScope.ALL, isCustomized = true)
+        } else {
+            profile
+        }
+    }
 }
 
 class SmartModeEditorViewModel(
@@ -250,7 +266,6 @@ class SmartModeEditorViewModel(
             is SmartModeEditorEvent.UpdateScheduleEnd -> mutateDraft {
                 it.copy(scheduleEndMinute = event.minuteOfDay.coerceIn(0, 1439), isCustomized = true)
             }
-            is SmartModeEditorEvent.UpdateNetworkTrigger -> updateNetworkTrigger(event.trigger)
             is SmartModeEditorEvent.ToggleLockManualControls -> mutateDraft {
                 it.copy(lockManualControls = event.enabled, isCustomized = true)
             }
@@ -312,6 +327,8 @@ class SmartModeEditorViewModel(
         viewModelScope.launch {
             val prefs = preferencesRepository.preferencesFlow.first()
             baseConfig = prefs.smartModesConfig
+            val wifiAutoId = if (prefs.networkProfiles.usePerNetworkProfiles) prefs.networkProfiles.wifiAutoModeId else null
+            val cellAutoId = if (prefs.networkProfiles.usePerNetworkProfiles) prefs.networkProfiles.cellularAutoModeId else null
             val targetMode = initialModeId?.let { baseConfig.findById(it) }
 
             when {
@@ -326,6 +343,8 @@ class SmartModeEditorViewModel(
                             openedDirectlyToEditor = true,
                             isCreatingNew = true,
                             activeModeId = prefs.activeSmartModeId,
+                            wifiAutoModeId = wifiAutoId,
+                            cellularAutoModeId = cellAutoId,
                             activeTab = SmartModeEditorTab.SPEED_RULES,
                             searchQuery = "",
                             selectedCategory = null,
@@ -347,6 +366,8 @@ class SmartModeEditorViewModel(
                             openedDirectlyToEditor = true,
                             isCreatingNew = false,
                             activeModeId = prefs.activeSmartModeId,
+                            wifiAutoModeId = wifiAutoId,
+                            cellularAutoModeId = cellAutoId,
                             activeTab = SmartModeEditorTab.SPEED_RULES,
                             searchQuery = "",
                             selectedCategory = null,
@@ -368,6 +389,8 @@ class SmartModeEditorViewModel(
                             openedDirectlyToEditor = false,
                             isCreatingNew = false,
                             activeModeId = prefs.activeSmartModeId,
+                            wifiAutoModeId = wifiAutoId,
+                            cellularAutoModeId = cellAutoId,
                             activeTab = SmartModeEditorTab.SPEED_RULES,
                             searchQuery = "",
                             selectedCategory = null,
@@ -495,21 +518,6 @@ class SmartModeEditorViewModel(
         emitSnapshot()
     }
 
-    private fun updateNetworkTrigger(trigger: SmartModeNetworkTrigger) {
-        mutateDraft { draft ->
-            val nextScope = when {
-                trigger == SmartModeNetworkTrigger.CELLULAR && draft.networkScope == AppRuleScope.ALL -> AppRuleScope.CELLULAR
-                trigger == SmartModeNetworkTrigger.WIFI && draft.networkScope == AppRuleScope.ALL -> AppRuleScope.WIFI
-                else -> draft.networkScope
-            }
-            draft.copy(
-                networkTrigger = trigger,
-                networkScope = nextScope,
-                isCustomized = true,
-            )
-        }
-    }
-
     private fun resolvedAppOverridesFor(profile: SmartModeProfile): Map<String, LimitPair> {
         return if (profile.useCustomApps || profile.isCustomMode) {
             profile.appOverrides
@@ -630,6 +638,16 @@ class SmartModeEditorViewModel(
                     _uiState.update {
                         it.copy(
                             activeModeId = refreshedPrefs.activeSmartModeId,
+                            wifiAutoModeId = if (refreshedPrefs.networkProfiles.usePerNetworkProfiles) {
+                                refreshedPrefs.networkProfiles.wifiAutoModeId
+                            } else {
+                                null
+                            },
+                            cellularAutoModeId = if (refreshedPrefs.networkProfiles.usePerNetworkProfiles) {
+                                refreshedPrefs.networkProfiles.cellularAutoModeId
+                            } else {
+                                null
+                            },
                             screen = SmartModeSheetScreen.HUB,
                             isCreatingNew = false,
                             editingDraft = null,
@@ -692,6 +710,16 @@ class SmartModeEditorViewModel(
                         it.copy(
                             isSaving = false,
                             activeModeId = prefs.activeSmartModeId,
+                            wifiAutoModeId = if (prefs.networkProfiles.usePerNetworkProfiles) {
+                                prefs.networkProfiles.wifiAutoModeId
+                            } else {
+                                null
+                            },
+                            cellularAutoModeId = if (prefs.networkProfiles.usePerNetworkProfiles) {
+                                prefs.networkProfiles.cellularAutoModeId
+                            } else {
+                                null
+                            },
                             screen = SmartModeSheetScreen.HUB,
                             isCreatingNew = false,
                             editingDraft = null,

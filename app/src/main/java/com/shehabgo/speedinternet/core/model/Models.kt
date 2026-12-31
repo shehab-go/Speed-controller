@@ -427,7 +427,15 @@ data class NetworkProfileRules(
         uploadBytesPerSec = 1L * SpeedUnit.BYTES_PER_MBIT,
         presetId = "social_lite",
     ),
-)
+    val wifiAutoModeId: String? = null,
+    val cellularAutoModeId: String? = null,
+) {
+    fun autoModeIdFor(transport: NetworkTransport): String? = when (transport) {
+        NetworkTransport.WIFI -> wifiAutoModeId
+        NetworkTransport.CELLULAR -> cellularAutoModeId
+        else -> null
+    }
+}
 
 @Immutable
 data class ScenarioCustomAppsConfig(
@@ -509,5 +517,11 @@ data class AppPreferences(
         NetworkTransport.WIFI -> wifiBudget
         NetworkTransport.CELLULAR -> cellularBudget
         else -> NetworkBudgetConfig()
+    }
+
+    fun resolveAutoModeForTransport(transport: NetworkTransport): SmartModeProfile? {
+        if (!networkProfiles.usePerNetworkProfiles) return null
+        val modeId = networkProfiles.autoModeIdFor(transport) ?: return null
+        return smartModesConfig.findById(modeId)
     }
 }

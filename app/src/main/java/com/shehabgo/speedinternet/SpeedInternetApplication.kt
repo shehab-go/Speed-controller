@@ -91,46 +91,32 @@ class SpeedInternetApplication : Application() {
                         val isAutoTriggerOwned = prefs.activeSmartModeId == null ||
                             prefs.activeModeTriggerSource == SmartModeTriggerSource.CELLULAR ||
                             prefs.activeModeTriggerSource == SmartModeTriggerSource.WIFI
-                        when (transport) {
-                            NetworkTransport.CELLULAR -> {
-                                val triggerMode = prefs.smartModesConfig.cellularTriggerMode()
-                                if (triggerMode != null && isAutoTriggerOwned) {
-                                    if (prefs.activeSmartModeId != triggerMode.id) {
-                                        val installed = installedAppsRepository.loadLaunchableApps().getOrNull().orEmpty()
-                                        val plan = SmartScenarioEngine.buildPlan(
-                                            profile = triggerMode,
-                                            installedApps = installed,
-                                            categorize = AppCategorizer::categorize,
-                                        )
-                                        preferencesRepository.applySmartScenario(plan, SmartModeTriggerSource.CELLULAR)
-                                    }
-                                } else if (prefs.activeSmartModeId != null &&
-                                    prefs.activeModeTriggerSource == SmartModeTriggerSource.WIFI
-                                ) {
-                                    preferencesRepository.restoreAutoPersonalMode()
-                                }
+                        if (transport == NetworkTransport.CELLULAR || transport == NetworkTransport.WIFI) {
+                            val expectedSource = if (transport == NetworkTransport.WIFI) {
+                                SmartModeTriggerSource.WIFI
+                            } else {
+                                SmartModeTriggerSource.CELLULAR
                             }
-
-                            NetworkTransport.WIFI -> {
-                                val triggerMode = prefs.smartModesConfig.wifiTriggerMode()
-                                if (triggerMode != null && isAutoTriggerOwned) {
-                                    if (prefs.activeSmartModeId != triggerMode.id) {
-                                        val installed = installedAppsRepository.loadLaunchableApps().getOrNull().orEmpty()
-                                        val plan = SmartScenarioEngine.buildPlan(
-                                            profile = triggerMode,
-                                            installedApps = installed,
-                                            categorize = AppCategorizer::categorize,
-                                        )
-                                        preferencesRepository.applySmartScenario(plan, SmartModeTriggerSource.WIFI)
-                                    }
-                                } else if (prefs.activeSmartModeId != null &&
-                                    prefs.activeModeTriggerSource == SmartModeTriggerSource.CELLULAR
+                            val triggerMode = prefs.resolveAutoModeForTransport(transport)
+                            if (triggerMode != null && isAutoTriggerOwned) {
+                                if (prefs.activeSmartModeId != triggerMode.id ||
+                                    prefs.activeModeTriggerSource != expectedSource
                                 ) {
-                                    preferencesRepository.restoreAutoPersonalMode()
+                                    val installed = installedAppsRepository.loadLaunchableApps().getOrNull().orEmpty()
+                                    val plan = SmartScenarioEngine.buildPlan(
+                                        profile = triggerMode,
+                                        installedApps = installed,
+                                        categorize = AppCategorizer::categorize,
+                                    )
+                                    preferencesRepository.applySmartScenario(plan, expectedSource)
                                 }
+                            } else if (triggerMode == null &&
+                                prefs.activeSmartModeId != null &&
+                                (prefs.activeModeTriggerSource == SmartModeTriggerSource.CELLULAR ||
+                                    prefs.activeModeTriggerSource == SmartModeTriggerSource.WIFI)
+                            ) {
+                                preferencesRepository.restoreAutoPersonalMode()
                             }
-
-                            else -> Unit
                         }
                     }
                 }
